@@ -1,0 +1,71 @@
+# Deployment and operational handover
+
+Use the ordered steps in README.md for initial setup. This guide explains release checks and operational ownership.
+
+## Two deployments
+
+The frontend is static HTML/CSS/JavaScript. Netlify builds it with `npm run build` and publishes only `dist`. The backend is a separately managed Supabase project: migrations, Auth configuration, functions, Storage and Realtime. Deploying one does not deploy the other.
+
+Use distinct development and production Supabase projects. Give the company ownership of the production Git repository, Netlify site, domain, Supabase organization, email sender and route-provider account. Do not tie recovery exclusively to a student's personal account.
+
+## Netlify configuration
+
+| Setting           | Value                                                           |
+| ----------------- | --------------------------------------------------------------- |
+| Base directory    | Folder containing package.json; blank if repository root        |
+| Build command     | `npm run build`                                                 |
+| Publish directory | `dist`                                                          |
+| Node              | 24                                                              |
+| Build environment | VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_APP_BASE |
+| Normal base path  | `/`                                                             |
+| SPA rewrite       | None                                                            |
+| Missing page      | `404.html`                                                      |
+
+`netlify.toml` includes the build settings and basic response headers. It does not include secrets. HTTPS is required in production. Check exact Auth recovery URLs and Edge `ALLOWED_ORIGINS` after you know the production domain. If the domain changes, update both, then rebuild any changed public environment values.
+
+## Before opening access to the company
+
+- Apply migrations and verify migration history, RLS, grants, view security and the private bucket. Review Supabase Advisors and `scripts/security-audit.sql`.
+- Deploy both Edge Functions and secrets to production. A driver must be denied when invoking manage-driver; a publishable key without a user session is insufficient.
+- Configure SMTP and confirm recovery mail arrives, opens in the requesting browser and returns to the production URL.
+- Create controlled test accounts with both roles. Exercise truck/driver/assignment, dispatch, coding, attendance, delivery and private maintenance upload flows.
+- Run the viewport/device matrix in TESTING.md. Check all direct HTML URLs and refreshes with both authorized and unauthorized users.
+- Test temporary offline state, recovery, stale labels and duplicate submission handling. Ensure hidden tabs pause polling and returned tabs reconcile.
+- Test anonymous/cross-driver API and Storage denial with the dedicated hosted test project. Do not point destructive test cases at company production.
+- Confirm notifications link to the correct role-specific module and read state is saved.
+- Remove or clearly identify test data through supported archive/cancel flows; do not delete operational history to hide a test failure.
+
+## Quotas and service choices
+
+Current provider terms and quotas must be checked before choosing a plan. This deliverable supplies a Netlify deployment target, not a promise of unlimited free hosting. Monitor build/bandwidth credits, Supabase database and Storage usage, egress, Auth/email limits, function invocations, realtime messages/connections, project pausing and backup availability.
+
+Leaflet renders the map; OpenStreetMap supplies tiles; OpenRouteService supplies geocoding and heavy-goods-vehicle route estimates. These are separate services. Keep visible attribution. Respect tile usage policies; for larger traffic, configure a suitable tile provider with an appropriate agreement. ORS output is a planning estimate and is not proof that a particular truck may legally or physically travel every segment. No truck dimensions/weight restrictions or live GPS collection are implemented.
+
+## Updates and rollback
+
+1. Make source/schema changes on development first. Keep existing data and history.
+2. Run unit/DOM/database tests, build and source checks. Run hosted and visual tests for affected workflows.
+3. Back up production and record the current frontend deploy and backend migration versions.
+4. Apply additive/backward-compatible database changes before deploying a frontend that depends on them.
+5. Deploy functions, then frontend as needed. Confirm the production smoke test.
+6. If frontend behavior regresses, restore the previous compatible Netlify deploy. For database changes use a reviewed forward fix or a rehearsed recovery process; never assume a frontend rollback reverses SQL.
+
+Do not modify applied migrations or run a remote reset. Schema updates should be reviewed with both old and new frontend versions in mind, especially when a user may still have a previous browser tab open.
+
+## Backup and restoration
+
+README.md includes CLI export commands and the required Docker/PostgreSQL-client prerequisites. Keep backups encrypted and outside Git. Test restoration in an isolated project. Preserve Auth users, application records, migration history and the customization that creates profiles when Auth users are inserted. During data restoration disable triggers in the restore session according to the official Supabase instructions to avoid duplicate profile creation.
+
+Database backups contain Storage metadata, not image bytes. Copy those separately and preserve object paths. Reconfigure production Auth URLs, SMTP, API keys, function secrets and hosting values after a recovery-project switch. Validate original user IDs, row counts, private-image access and generated ID sequences before declaring restoration successful.
+
+Useful official references:
+
+- https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/
+- https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
+- https://www.netlify.com/legal/terms-of-use/
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- https://supabase.com/docs/guides/auth/redirect-urls
+- https://supabase.com/docs/guides/functions/auth
+- https://operations.osmfoundation.org/policies/tiles/
+- https://openrouteservice.org/terms-of-service/

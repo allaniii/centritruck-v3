@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Truck Management" />
+    <title>Truck Management · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="trucks" data-title="Truck Management">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Truck Management</h1>
+        </div>
+        <div class="page-actions">
+          <button class="button primary" id="new-truck">＋ Add Truck</button>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="grid three">
+          <article class="card stat">
+            <div class="stat-icon dark" data-icon="truck"></div>
+            <div>
+              <div class="stat-value" id="total-trucks">—</div>
+              <small>Total Trucks</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon" data-icon="maintenance"></div>
+            <div>
+              <div class="stat-value" id="needs-maintenance">—</div>
+              <small>Needing Inspection / Check</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon green" data-icon="truck"></div>
+            <div>
+              <div class="stat-value" id="available-trucks">—</div>
+              <small>Available</small>
+            </div>
+          </article>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>Fleet Records</h2></div>
+          <form id="filters" class="toolbar">
+            <label class="search"
+              >Search plate<input
+                type="text"
+                name="search"
+                id="search"
+                placeholder="Search plate number…" /></label
+            ><label class=""
+              >Maintenance<select name="maintenance" id="maintenance">
+                <option value="">All</option>
+                <option value="Up to date">Up to date</option>
+                <option value="Due Soon">Due Soon</option>
+                <option value="Overdue">Overdue</option>
+                <option value="Not scheduled">Not scheduled</option>
+              </select></label
+            ><label class=""
+              >Records<select name="archived" id="archived">
+                <option value="active">Active</option>
+                <option value="archived">Archived</option>
+              </select></label
+            ><button type="reset" class="button">Reset</button>
+          </form>
+          <div id="trucks-table"></div>
+        </section>
+      </div>
+    </main>
+    <dialog class="dialog wide" id="truck-dialog" aria-labelledby="truck-dialog-title">
+      <div class="dialog-head">
+        <h2 id="truck-dialog-title">Truck Details</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">✕</button>
+      </div>
+      <div class="dialog-body">
+        <form id="truck-dialog-form" class="">
+          <div class="form-grid">
+            <input type="hidden" name="id" /><label class=""
+              >Truck ID (auto if blank)<input type="text" name="code" id="code" /></label
+            ><label class=""
+              >Plate Number *<input
+                type="text"
+                name="plate"
+                id="plate"
+                required
+                maxlength="20" /></label
+            ><label class=""
+              >Truck Type<select name="type" id="type">
+                <option value="">Select a type</option>
+                <option value="Cargo Truck">Cargo Truck</option>
+                <option value="Closed Van">Closed Van</option>
+                <option value="Refrigerated Van">Refrigerated Van</option>
+                <option value="Flatbed Truck">Flatbed Truck</option>
+                <option value="Tractor Head">Tractor Head</option>
+              </select></label
+            ><label class="">Make *<input type="text" name="make" id="make" required /></label
+            ><label class="">Model *<input type="text" name="model" id="model" required /></label
+            ><label class=""
+              >Year<input type="number" name="year" id="year" min="1900" max="2200" /></label
+            ><label class=""
+              >Mileage (km)<input
+                type="number"
+                name="mileage"
+                id="mileage"
+                min="0"
+                value="0"
+                step="0.1" /></label
+            ><label class=""
+              >Condition<select name="condition" id="condition">
+                <option value="">Select condition</option>
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+                <option value="Needs inspection">Needs inspection</option>
+              </select></label
+            ><label class=""
+              >Engine Number<input type="text" name="engine_number" id="engine_number" /></label
+            ><label class=""
+              >Registration Expiry (LTO)<input
+                type="date"
+                name="registration_expiry"
+                id="registration_expiry" /></label
+            ><label class=""
+              >Availability<select name="base_status" id="base_status">
+                <option value="">Select availability</option>
+                <option value="Available">Available</option>
+                <option value="Out of Service">Out of Service</option>
+              </select></label
+            ><label class=""
+              >Last Maintenance Date<input
+                type="date"
+                name="last_maintenance"
+                id="last_maintenance" /></label
+            ><label class=""
+              >Next Maintenance Date<input
+                type="date"
+                name="next_maintenance"
+                id="next_maintenance" /></label
+            ><label class="full"
+              >Notes<textarea name="notes" id="notes" maxlength="4000"></textarea>
+            </label>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer">
+            <button class="button primary" type="submit">Save Truck</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="dialog" id="assign-dialog" aria-labelledby="assign-dialog-title">
+      <div class="dialog-head">
+        <h2 id="assign-dialog-title">Assign Driver</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">✕</button>
+      </div>
+      <div class="dialog-body">
+        <form id="assign-dialog-form" class="">
+          <div class="form-grid">
+            <input type="hidden" name="truck_id" /><label class=""
+              >Driver<select name="driver_id" id="driver_id">
+                <option value="">Unassigned</option>
+              </select></label
+            >
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer">
+            <button class="button primary" type="submit">Save Assignment</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="truck-view" class="dialog" aria-label="Truck information">
+      <div class="dialog-head">
+        <h2>Truck Information</h2>
+        <button type="button" class="button" data-close>Close</button>
+      </div>
+      <div class="dialog-body">
+        <div id="truck-view-details" class="details"></div>
+        <h2 style="margin-top: 24px">Assignment History</h2>
+        <div id="assignment-history"></div>
+      </div>
+    </dialog>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/admin/trucks.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

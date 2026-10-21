@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Delivery Status" />
+    <title>Delivery Status · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="driver" data-page="delivery-status" data-title="Delivery Status">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Delivery Status</h1>
+          <p>Update your current delivery status.</p>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <div class="card-head"><h2>Current Delivery</h2></div>
+          <div id="current-delivery" class="details"></div>
+          <div class="actions" style="margin-top: 18px">
+            <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
+          <div id="coding-details" class="details"></div>
+          <p id="coding-context" class="footer-note"></p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Update Status</h2></div>
+          <form id="delivery-form">
+            <input type="hidden" name="id" />
+            <div class="status-choices">
+              <label
+                ><input type="radio" name="status" value="On the Way" required />On the Way</label
+              ><label
+                ><input type="radio" name="status" value="Delivered" required />Delivered</label
+              ><label
+                ><input type="radio" name="status" value="Not Yet Delivered" required />Not Yet
+                Delivered</label
+              >
+            </div>
+            <p class="form-message" role="alert"></p>
+            <button class="button primary full-button" type="submit">Confirm Status Update</button>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Route Progress</h2></div>
+          <ol class="timeline" id="delivery-timeline"></ol>
+          <div id="delivery-history"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Route Map</h2></div>
+          <div id="route-map" class="route-map"></div>
+          <p id="route-message" class="route-message">Route planning, not live GPS tracking.</p>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/driver/delivery-status.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

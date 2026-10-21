@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Welcome" />
+    <title>Welcome · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="driver" data-page="dashboard" data-title="Welcome">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Welcome</h1>
+          <p>Here is your driver overview for today.</p>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <div class="card-head"><h2>Driver Information</h2></div>
+          <div id="driver-info" class="details"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
+          <div id="coding-details" class="details"></div>
+          <p id="coding-context" class="footer-note"></p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Current Delivery</h2></div>
+          <div id="current-delivery" class="details"></div>
+          <div class="actions" style="margin-top: 18px">
+            <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Your Attendance</h2>
+            <a class="button link" href="attendance.html">View All</a>
+          </div>
+          <div id="active-shift" class="callout" hidden></div>
+          <div class="actions wide">
+            <button id="time-in" class="button primary">◷ Time In</button
+            ><button id="time-out" class="button">◷ Time Out</button>
+          </div>
+          <div id="recent-attendance"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Your Weekly Report</h2></div>
+          <div class="chart-box">
+            <canvas
+              id="weekly-chart"
+              role="img"
+              aria-label="Your trips over the last seven days"
+            ></canvas>
+          </div>
+          <p id="weekly-summary" class="muted"></p>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Assigned Truck Status</h2>
+            <a class="button link" href="my-truck.html">View Details</a>
+          </div>
+          <div id="assigned-truck" class="details"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/driver/dashboard.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

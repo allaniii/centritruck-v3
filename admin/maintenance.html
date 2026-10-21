@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Maintenance Monitoring" />
+    <title>Maintenance Monitoring · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="maintenance" data-title="Maintenance Monitoring">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Maintenance Monitoring</h1>
+        </div>
+        <div class="page-actions">
+          <button class="button primary" id="new-service">＋ Schedule Maintenance</button>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="grid three">
+          <article class="card stat">
+            <div class="stat-icon dark" data-icon="attendance"></div>
+            <div>
+              <div class="stat-value" id="scheduled">—</div>
+              <small>Scheduled Maintenance</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon" data-icon="maintenance"></div>
+            <div>
+              <div class="stat-value" id="open-repairs">—</div>
+              <small>Open Repairs</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon red" data-icon="empty"></div>
+            <div>
+              <div class="stat-value" id="urgent">—</div>
+              <small>Urgent Reports</small>
+            </div>
+          </article>
+        </div>
+        <section>
+          <div class="tabs" role="tablist" aria-label="Page sections">
+            <button
+              type="button"
+              role="tab"
+              data-tab="schedule"
+              aria-controls="maintenance-table"
+              aria-selected="true"
+            >
+              Schedule</button
+            ><button
+              type="button"
+              role="tab"
+              data-tab="history"
+              aria-controls="maintenance-table"
+              aria-selected="false"
+            >
+              Maintenance History</button
+            ><button
+              type="button"
+              role="tab"
+              data-tab="alerts"
+              aria-controls="maintenance-table"
+              aria-selected="false"
+            >
+              Alerts</button
+            ><button
+              type="button"
+              role="tab"
+              data-tab="reports"
+              aria-controls="maintenance-table"
+              aria-selected="false"
+            >
+              Driver Reports
+            </button>
+          </div>
+          <form id="filters" class="toolbar">
+            <label class="search"
+              >Search service / issue<input type="text" name="search" id="search" /></label
+            ><label class=""
+              >Priority<select name="priority">
+                <option value="">All</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select></label
+            ><label class="">Date<input type="date" name="date" id="date" /></label
+            ><button type="reset" class="button">Reset</button>
+          </form>
+          <div
+            id="maintenance-table"
+            role="tabpanel"
+            aria-label="Maintenance records"
+            class="card"
+          ></div>
+        </section>
+      </div>
+    </main>
+    <dialog class="dialog wide" id="service-dialog" aria-labelledby="service-dialog-title">
+      <div class="dialog-head">
+        <h2 id="service-dialog-title">Maintenance Service</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">✕</button>
+      </div>
+      <div class="dialog-body">
+        <form id="service-dialog-form" class="">
+          <div class="form-grid">
+            <input type="hidden" name="id" /><input type="hidden" name="report_id" /><label class=""
+              >Truck *<select name="truck_id" id="truck_id" required>
+                <option value="">Select…</option>
+              </select></label
+            ><label class=""
+              >Service Type *<input
+                type="text"
+                name="service_type"
+                id="service_type"
+                required /></label
+            ><label class=""
+              >Start (Asia/Manila) *<input
+                type="datetime-local"
+                name="starts_at"
+                id="starts_at"
+                required /></label
+            ><label class=""
+              >End (Asia/Manila) *<input
+                type="datetime-local"
+                name="ends_at"
+                id="ends_at"
+                required /></label
+            ><label class=""
+              >Priority *<select name="priority" required>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select></label
+            ><label class=""
+              >Status *<select name="status" required>
+                <option value="Scheduled">Scheduled</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select></label
+            ><label class=""
+              >Assigned Mechanic<input type="text" name="mechanic" id="mechanic" /></label
+            ><label class=""
+              >Cost (PHP)<input
+                type="number"
+                name="cost"
+                id="cost"
+                min="0"
+                step="0.01"
+                value="0" /></label
+            ><label class=""
+              >Next Maintenance (when completing)<input
+                type="date"
+                name="next_maintenance"
+                id="next_maintenance" /></label
+            ><label class="full"
+              >Service Notes / Action Taken<textarea
+                name="notes"
+                id="notes"
+                maxlength="4000"
+              ></textarea>
+            </label>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer">
+            <button class="button primary" type="submit">Save Service</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="dialog" id="review-dialog" aria-labelledby="review-dialog-title">
+      <div class="dialog-head">
+        <h2 id="review-dialog-title">Review Driver Report</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">✕</button>
+      </div>
+      <div class="dialog-body">
+        <form id="review-dialog-form" class="">
+          <div class="form-grid">
+            <input type="hidden" name="id" /><label class=""
+              >Status *<select name="status" required>
+                <option value="Reviewed">Reviewed</option>
+                <option value="Resolved">Resolved</option>
+              </select></label
+            ><label class="full"
+              >Action Taken *<textarea
+                name="action_taken"
+                id="action_taken"
+                required
+                maxlength="4000"
+              ></textarea>
+            </label>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer">
+            <button class="button primary" type="submit">Save Review</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/admin/maintenance.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

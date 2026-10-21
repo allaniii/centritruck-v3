@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Settings" />
+    <title>Settings · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="settings" data-title="Settings">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Settings</h1>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Page sections">
+        <button
+          type="button"
+          role="tab"
+          data-tab="account"
+          aria-controls="panel-account"
+          aria-selected="true"
+        >
+          Account</button
+        ><button
+          type="button"
+          role="tab"
+          data-tab="company"
+          aria-controls="panel-company"
+          aria-selected="false"
+        >
+          Company</button
+        ><button
+          type="button"
+          role="tab"
+          data-tab="drivers"
+          aria-controls="panel-drivers"
+          aria-selected="false"
+        >
+          Driver Accounts</button
+        ><button
+          type="button"
+          role="tab"
+          data-tab="coding"
+          aria-controls="panel-coding"
+          aria-selected="false"
+        >
+          Coding Schedule
+        </button>
+      </div>
+      <section id="panel-account" role="tabpanel" data-panel="account">
+        <section class="card narrow">
+          <div class="card-head"><h2>Account Settings</h2></div>
+          <form id="account-form" class="">
+            <div class="form-grid">
+              <label class=""
+                >Full Name *<input type="text" name="full_name" id="full_name" required /></label
+              ><label class="">Email Address<input type="email" name="email" readonly /></label>
+              <div class="full callout">
+                Roles are managed securely on the server. Change your password through the recovery
+                flow.
+              </div>
+              <label class="check-row full"
+                >Maintenance alerts<input type="checkbox" name="maintenance" checked /></label
+              ><label class="check-row full"
+                >Dispatch updates<input type="checkbox" name="dispatch" checked /></label
+              ><label class="check-row full"
+                >Driver reports<input type="checkbox" name="reports" checked
+              /></label>
+            </div>
+            <p class="form-message" role="alert"></p>
+            <div class="dialog-footer">
+              <button class="button primary" type="submit">Save Changes</button>
+            </div>
+          </form>
+        </section>
+      </section>
+      <section id="panel-company" role="tabpanel" data-panel="company" hidden>
+        <section class="card narrow">
+          <div class="card-head"><h2>Company & Dispatch Configuration</h2></div>
+          <form id="company-form" class="">
+            <div class="form-grid">
+              <label class="">Company Name *<input type="text" name="name" required /></label
+              ><label class="">Contact Number<input type="tel" name="phone" id="phone" /></label
+              ><label class="">Company Email<input type="email" name="email" /></label
+              ><label class="">Address<input type="text" name="address" id="address" /></label
+              ><label class=""
+                >Maintenance Due-soon Threshold (days) *<input
+                  type="number"
+                  name="due_soon_days"
+                  id="due_soon_days"
+                  required
+                  min="1"
+                  max="180"
+                  value="14" /></label
+              ><label class=""
+                >Default Coding Area<select name="default_area" id="default_area">
+                  <option value="">Select…</option>
+                </select></label
+              >
+            </div>
+            <p class="form-message" role="alert"></p>
+            <div class="dialog-footer">
+              <button class="button primary" type="submit">Save Changes</button>
+            </div>
+          </form>
+        </section>
+      </section>
+      <section id="panel-drivers" role="tabpanel" data-panel="drivers" hidden>
+        <section class="card">
+          <div class="card-head"><h2>Create Driver Account</h2></div>
+          <p class="muted">Provision accounts and manage access from the driver directory.</p>
+          <a class="button gold" href="drivers.html">Manage Driver Accounts</a>
+        </section>
+      </section>
+      <section id="panel-coding" role="tabpanel" data-panel="coding" hidden>
+        <div class="stack">
+          <div class="callout">
+            Rules are company configuration, not a universal traffic policy. Verify the applicable
+            local rules. Matching restrictions combine; overnight windows are supported. No
+            configured policy means dispatches are blocked. For split hours such as 7-10 AM and 5-8 PM, add two rules for the same day and plate digits. Times use Asia/Manila.
+          </div>
+          <section class="card">
+            <div class="card-head"><h2>Default Coding Area</h2></div>
+            <form id="coding-default-form" class="toolbar">
+              <label>Area for Coding Now<select name="default_area" id="coding-default-area" required><option value="">Choose an area</option></select></label>
+              <button type="submit" class="button primary">Save Default Area</button>
+              <p class="form-message" role="alert"></p>
+            </form>
+            <p class="muted">Trucks uses this area for Coding Now. Dispatches use the area and full travel interval selected in the dispatch form.</p>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Coding Areas</h2></div>
+            <form id="area-form" class="">
+              <div class="form-grid">
+                <label class="">Area Name *<input type="text" name="name" required /></label
+                ><label class=""
+                  >Policy *<select name="policy" id="policy" required>
+                    <option value="rules">Apply configured rules</option>
+                    <option value="unrestricted">Explicitly no restrictions</option>
+                  </select></label
+                ><label class="">Active<input type="checkbox" name="active" checked /></label>
+              </div>
+              <p class="form-message" role="alert"></p>
+              <div class="dialog-footer">
+                <button class="button primary" type="submit">Save Area</button>
+              </div>
+            </form>
+            <div id="areas-table"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Coding Schedule</h2><button id="new-rule" class="button" type="button">Add Rule</button></div>
+            <form id="rule-form" class="">
+              <div class="form-grid">
+                <input type="hidden" name="id" /><label class=""
+                  >Area *<select name="area" id="area" required>
+                    <option value="">Select…</option>
+                  </select></label
+                ><label class=""
+                  >Restricted Day *<select name="weekday" id="weekday" required>
+                    <option value="0">Sunday</option>
+                    <option value="1">Monday</option>
+                    <option value="2">Tuesday</option>
+                    <option value="3">Wednesday</option>
+                    <option value="4">Thursday</option>
+                    <option value="5">Friday</option>
+                    <option value="6">Saturday</option>
+                  </select></label
+                ><label class=""
+                  >Plate Digits (e.g. 1,2) *<input
+                    type="text"
+                    name="digits"
+                    id="digits"
+                    required /></label
+                ><label class=""
+                  >Start Time *<input
+                    type="time"
+                    name="start_time"
+                    id="start_time"
+                    required /></label
+                ><label class=""
+                  >End Time *<input type="time" name="end_time" id="end_time" required /></label
+                ><label class="">Active<input type="checkbox" name="active" checked /></label>
+              </div>
+              <p class="form-message" role="alert"></p>
+              <div class="dialog-footer">
+                <button class="button primary" type="submit">Save Rule</button>
+              </div>
+            </form>
+            <div id="rules-table"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/admin/settings.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

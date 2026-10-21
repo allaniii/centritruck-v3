@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Dispatch Management" />
+    <title>Dispatch Management · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/dispatch.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="dispatch" data-title="Dispatch Management">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Dispatch Management</h1>
+        </div>
+        <div class="page-actions">
+          <button id="new-dispatch" class="button primary">＋ New Dispatch</button>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="grid three">
+          <article class="card stat">
+            <div class="stat-icon green" data-icon="dispatch"></div>
+            <div>
+              <div class="stat-value" id="on-route">—</div>
+              <small>Active Dispatches</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon" data-icon="truck"></div>
+            <div>
+              <div class="stat-value" id="available">—</div>
+              <small>Available Trucks</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon red" data-icon="empty"></div>
+            <div>
+              <div class="stat-value" id="restricted">—</div>
+              <small>Coding Restricted Now</small>
+            </div>
+          </article>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>Philippine Route Map</h2></div>
+          <div class="dispatch-route-controls">
+            <label>Choose dispatch<select id="route-select"><option value="">Select a dispatch</option></select></label>
+            <button type="button" id="show-route" class="button gold" disabled>Show Route</button>
+          </div>
+          <div id="route-context" class="route-message">Choose a dispatch and click Show Route to view its road route.</div>
+          <div id="route-map" class="route-map" aria-label="Philippine route map"></div>
+          <p id="route-message" class="route-message">Route planning, not live GPS tracking.</p>
+        </section>
+        <section>
+          <div class="tabs" role="tablist" aria-label="Page sections">
+            <button
+              type="button"
+              role="tab"
+              data-tab="schedule"
+              aria-controls="dispatch-table"
+              aria-selected="true"
+            >
+              Dispatch Schedule</button
+            ><button
+              type="button"
+              role="tab"
+              data-tab="history"
+              aria-controls="dispatch-table"
+              aria-selected="false"
+            >
+              Trip History
+            </button>
+          </div>
+          <form id="filters" class="toolbar">
+            <label class="search"
+              >Search destination<input type="text" name="search" id="search" /></label
+            ><label class="">Date<input type="date" name="date" id="date" /></label
+            ><label class=""
+              >Status<select name="status" id="status">
+                <option value="">All</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="On the Way">On the Way</option>
+                <option value="Not Yet Delivered">Not Yet Delivered</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select></label
+            ><button type="reset" class="button">Reset</button>
+          </form>
+          <div class="card" id="dispatch-table" role="tabpanel" aria-label="Dispatch records"></div>
+        </section>
+      </div>
+    </main>
+    <dialog class="dialog dispatch-dialog" id="dispatch-dialog" aria-labelledby="dispatch-dialog-title">
+      <div class="dialog-head">
+        <div class="dispatch-heading">
+          <span class="dispatch-heading-icon" data-icon="dispatch"></span>
+          <div><h2 id="dispatch-dialog-title">Add New Dispatch</h2></div>
+        </div>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">&#215;</button>
+      </div>
+      <div class="dialog-body">
+        <form id="dispatch-dialog-form">
+          <input type="hidden" name="id" />
+          <div class="form-grid dispatch-fields">
+            <label>Dispatch ID <span class="field-hint">(auto if blank)</span><input type="text" name="code" id="code" placeholder="DSP-1043" /></label>
+            <label>Date<input type="date" id="dispatch-date" required /></label>
+            <label class="full">Coding Area<select name="area" id="area" required><option value="">Select area...</option></select><small>Coding rules are checked against this area.</small></label>
+            <label>Schedule <span class="required">*</span><input type="datetime-local" name="starts_at" id="starts_at" required /></label>
+            <label>Planned End (Manila) <span class="required">*</span><input type="datetime-local" name="ends_at" id="ends_at" required /><small>Coding checks the full trip, including any morning or evening window it overlaps.</small></label>
+            <div class="full dispatch-trucks">
+              <div class="dispatch-trucks-heading"><span id="truck-choice-label">Truck <span class="required">*</span></span><small id="truck-availability"></small></div>
+              <select name="truck_id" id="truck_id" hidden aria-label="Selected truck"><option value="">Select a truck...</option></select>
+              <div id="truck-choices" class="truck-choices" role="group" aria-labelledby="truck-choice-label"></div>
+              <div class="truck-legend"><span><i class="truck-dot available"></i>Available</span><span><i class="truck-dot restricted"></i>Coding restriction</span><span><i class="truck-dot maintenance"></i>Under maintenance</span></div>
+            </div>
+            <label class="full">Plate Number<input type="text" id="dispatch-plate" placeholder="ABC 1234" readonly /></label>
+            <label class="full">Client / Delivery<input type="text" name="client" id="client" placeholder="Metro Manila Distributors Inc." /></label>
+            <label>Pickup Location <span class="required">*</span><input type="text" name="pickup" id="pickup" placeholder="General Trias, Cavite" required /></label>
+            <label>Delivery Location <span class="required">*</span><input type="text" name="destination" id="destination" placeholder="Manila" required /></label>
+            <label>Delivery Status<input type="text" id="dispatch-initial-status" value="Scheduled" readonly /></label>
+            <label>Notes<input type="text" name="notes" id="notes" maxlength="4000" placeholder="Optional delivery notes" /></label>
+            <details class="full dispatch-route-options">
+              <summary>Route coordinates</summary>
+              <div class="form-grid">
+                <div class="full actions"><button type="button" id="lookup-locations" class="button">Find route locations</button></div>
+                <label>Pickup match<select id="pickup-match"><option value="">Search locations first</option></select></label>
+                <label>Destination match<select id="destination-match"><option value="">Search locations first</option></select></label>
+                <label>Pickup latitude<input type="number" name="pickup_lat" id="pickup_lat" step="any" min="4" max="22" /></label>
+                <label>Pickup longitude<input type="number" name="pickup_lng" id="pickup_lng" step="any" min="116" max="127" /></label>
+                <label>Destination latitude<input type="number" name="destination_lat" id="destination_lat" step="any" min="4" max="22" /></label>
+                <label>Destination longitude<input type="number" name="destination_lng" id="destination_lng" step="any" min="116" max="127" /></label>
+              </div>
+            </details>
+            <p class="full dispatch-eligibility" id="dispatch-eligibility" role="status">Select a truck to check its availability.</p>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer">
+            <button class="button" type="button" data-close>Cancel</button>
+            <button class="button gold" id="dispatch-submit" type="submit"><span data-icon="check"></span><span id="dispatch-submit-label">Create Dispatch</span></button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck...</div>
+    <script type="module" data-entry="./pages/admin/dispatch.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

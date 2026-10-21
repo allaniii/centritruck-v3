@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck My Truck" />
+    <title>My Truck · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="driver" data-page="my-truck" data-title="My Truck">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>My Truck</h1>
+          <p>View your assigned truck details.</p>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <div class="card-head"><h2>Assigned Vehicle</h2></div>
+          <div id="assigned-truck" class="details"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
+          <div id="coding-details" class="details"></div>
+          <p id="coding-context" class="footer-note"></p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Vehicle Details</h2></div>
+          <div id="vehicle-details" class="details"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Maintenance Notices</h2></div>
+          <div id="maintenance-notices"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/driver/my-truck.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

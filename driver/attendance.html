@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Attendance" />
+    <title>Attendance · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="driver" data-page="attendance" data-title="Attendance">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Attendance</h1>
+          <p>Track your daily time in and time out. Overnight shifts stay on their start date.</p>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <div class="card-head"><h2>Today’s Attendance</h2></div>
+          <div id="active-shift" class="callout" hidden></div>
+          <div class="actions wide">
+            <button id="time-in" class="button primary">◷ Time In</button
+            ><button id="time-out" class="button">◷ Time Out</button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Attendance History</h2></div>
+          <div id="attendance-table"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/driver/attendance.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

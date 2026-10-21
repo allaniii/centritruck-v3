@@ -1,0 +1,113 @@
+# Database and authorization
+
+## Relationships
+
+`auth.users → profiles → drivers`. Every newly created Auth account gets a driver profile and preferences in an Auth trigger transaction. Only a project owner can bootstrap an administrator. Admin-role profiles may retain an unused driver row; the driver directory and assignment validators exclude admin roles.
+
+`trucks ↔ driver_truck_assignments ↔ drivers` stores assignment history. Partial unique indexes permit one current truck per driver and one current driver per truck. `dispatches` references both resources; delivery status logs reference dispatches. Attendance references drivers. Reports reference their submitting driver and the truck resolved at submission. Services reference trucks and optionally a report. Foreign keys preserve operational history.
+
+| Table                       | Purpose / visibility                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| profiles                    | Server-controlled role and active flag; admins see directory, drivers see own active profile |
+| drivers                     | License/contact details; own driver or admin                                                 |
+| trucks                      | Vehicle details; admin or assigned/historically related driver                               |
+| driver_truck_assignments    | Assignment periods and actor; own driver or admin                                            |
+| dispatches                  | Planned interval, route, owner, lifecycle and actual timestamps; own driver or admin         |
+| delivery_status_logs        | Immutable accepted transitions; authorized dispatch owner/admin                              |
+| attendance                  | Server time in/out and Manila local start date; own driver/admin                             |
+| maintenance_reports         | Issue, retained vehicle association, image path and review; own driver/admin                 |
+| maintenance_schedules       | Service reservations, cost and completion; related truck driver/admin                        |
+| coding_areas / coding_rules | Company-wide policy configuration readable by active accounts                                |
+| company_settings            | Company contact, threshold and default area readable by active accounts                      |
+| notification_preferences    | Own preferences only                                                                         |
+| notifications               | Own messages only; even admins cannot read other recipients' notices                         |
+| audit_logs                  | Actor/action/record/time, administrator read only                                            |
+| private.requests            | Retry/idempotency ledger, not exposed                                                        |
+| private.rate_limits         | Route-proxy minute buckets, not exposed                                                      |
+
+All application tables have RLS. Browser roles have SELECT only on application tables. They have no direct INSERT/UPDATE/DELETE permissions, so protected workflows cannot be bypassed. SQL writes enter `public.command(action,payload,request_id)`, a security-invoker wrapper around `private.command`. Its security-definer implementation has an empty search path, qualified references, revoked default execution, current authenticated actor checks, role/ownership validation and explicit action allowlisting. This privilege boundary is needed because browser roles deliberately lack direct write grants.
+
+`private.actor_role`, `private.is_admin` and `private.owns_truck` are narrowly scoped definer helpers that avoid recursive profile RLS. They return no private row data and require an authenticated active actor. `private` is not a Data API schema. Authorization never uses editable `user_metadata` or a localStorage role flag. Signed-out static HTML contains no private records.
+
+## Atomic command operations
+
+| Action                                         | Actor               | Writes / invariants                                                                                     |
+| ---------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| truck_save                                     | Admin               | Validated details; active trips block plate/availability changes                                        |
+| truck_archive / truck_restore / truck_delete   | Admin               | Ends current assignment on archive; blocks active work; deletion only without history                   |
+| assign                                         | Admin               | Closes old current assignments and inserts new assignment atomically; blocks active dispatches          |
+| dispatch_save                                  | Admin               | Checks active accounts/license/truck/assignment, coding and overlaps; rescheduling only while Scheduled |
+| dispatch_cancel                                | Admin               | Closes dispatch and appends status log                                                                  |
+| delivery                                       | Own driver or admin | Allowed transition, server timestamps and status log in one transaction                                 |
+| attendance                                     | Driver              | Driver lock, unique open shift, server time in/out                                                      |
+| report                                         | Driver              | Resolves current truck; validates own uploaded image; inserts report and notifications                  |
+| report_review                                  | Admin               | Requires action notes; linked active service must complete first                                        |
+| service_save                                   | Admin               | Service reservation/status/cost; conflicts blocked; completion resolves linked report                   |
+| driver_save                                    | Admin               | Details and archive/restore; active shift/trips block deactivation                                      |
+| settings / area_save / rule_save / rule_delete | Admin               | Persist configuration; policy changes revalidate active dispatches                                      |
+| profile                                        | Self                | Name and notification preferences only, never role/email/ownership                                      |
+| notification                                   | Recipient           | Marks only own notification read                                                                        |
+
+The transaction takes a fleet-wide advisory lock before the idempotency check and mutations, plus row locks on relevant resources. This deliberately serializes writes for a single small fleet, including competing dispatch, maintenance, policy and account actions. The unique current-assignment/open-shift indexes provide extra guarantees. It is a clear correctness choice, not a high-throughput multi-tenant design. Before scaling, design one deterministic per-resource lock order across **all** interacting workflows and run actual multi-connection stress tests.
+
+Request IDs are unique per actor. Reusing an ID with the same action and payload returns the previous committed result; different input with the same ID is rejected. Errors roll back the whole operation. Audit and retry records commit with the operation. An ambiguous network error must be retried with the same request ID. Retain the idempotency ledger unless a reviewed retention policy defines a safe retry horizon; it is not periodically cleared by the app.
+
+## Status and eligibility rules
+
+- Truck base availability: Available or Out of Service. On Delivery and Under Maintenance are derived from operational records. Archive is separate.
+- Dispatch: Scheduled → On the Way → Delivered. Not Yet Delivered is an active state and may occur before/after departure; Delivered requires recorded departure. Cancelled is admin-only. Delivered/Cancelled are terminal. Repeat transitions are rejected unless they are the same idempotent retry.
+- Intervals are half-open: `existing_start < proposed_end AND existing_end > proposed_start`. End exactly equal to another start does not overlap.
+- Any overdue unfinished dispatch blocks new reservation of its truck/driver, even if planned end has passed. Departure checks again for overdue or conflicting work; planned time does not automatically release a truck.
+- Active maintenance reservation overlaps block dispatch. An overdue unfinished service remains blocking. Creating conflicting maintenance never silently cancels a dispatch.
+- Services: Scheduled → In Progress → Completed, or explicit Cancelled. A completed/cancelled service cannot be edited through the normal flow. Completion updates last maintenance and the supplied next-maintenance date.
+- Reports: Open → Reviewed / Scheduled → Resolved. Service completion resolves linked reports. Cancelling a linked service returns the report to Reviewed.
+- Truck maintenance labels compare next-maintenance date to today's Manila date and the company threshold. A missing date is Not scheduled, not Up to date.
+
+## Configurable coding
+
+The last numeric character of a plate is evaluated. Weekdays use PostgreSQL 0=Sunday through 6=Saturday. Rules are area-specific, active/inactive, and contain digit strings plus local start/end times. A window whose end is earlier than start crosses midnight; the previous day's rules are evaluated too. All matching restrictions combine: **any** intersecting rule blocks the interval.
+
+An active area uses either `rules` or an explicit `unrestricted` policy. A rules-based area needs at least one active rule; outside those configured windows, travel is Allowed. Missing/inactive areas or no active rules return Policy not configured and block dispatch. Equal rule start/end times are invalid; use two explicit rules for a full-day restriction rather than guessing an interpretation. Maximum planned dispatch length is 31 days.
+
+`private.coding_check` is reused by views, read-only eligibility and protected writes. `public.truck_eligibility` respects RLS and reports both coding and operational state. An “Allowed” coding result alone is not proof of truck/driver availability.
+
+## Time and metrics
+
+Instants are `timestamptz`. UI datetime-local fields are explicitly converted from Asia/Manila (+08:00) to UTC. Attendance local date is generated from time-in; an overnight shift belongs to its start day. Durations use server timestamps. The browser only displays the last server-calculated active duration and cannot set attendance/history timestamps.
+
+- Total Trucks: nonarchived trucks.
+- Active Dispatches: statuses other than Delivered/Cancelled, including future Scheduled trips.
+- Maintenance Alerts: nonarchived trucks with next-maintenance dates Due Soon/Overdue.
+- Weekly operations: noncancelled dispatches scheduled in the last seven Manila calendar days; driver results obey driver RLS.
+- Reports: departures in inclusive selected date range (implemented with an exclusive next-day boundary); repairs/cost by actual completion; completed attendance hours by shift start day; availability is current.
+- Completion rate excludes cancelled trips from its denominator. On-time rate compares delivered completion time to planned end. Zero denominators show an em dash.
+
+Aggregates run in PostgreSQL through invoker RPCs. Reports allow a bounded 367-day inclusive range. Tables default to 20 rows; exports page through authorized queries and stop above 50,000 rows. Selector lists are bounded to 500 trucks/drivers, 100 coding areas and 200 rules; introduce searchable remote selectors before exceeding these small-fleet bounds. Dashboard monitoring lists are recent records, not a replacement for the paginated module tables.
+
+## Storage and orphan cleanup
+
+`maintenance-images` is private, limited to 5 MB per object and JPEG/PNG/WebP. Paths are `<auth-user-id>/<random-uuid>.<extension>`. Upload policy requires an active assigned driver and their own folder. Read/download policy permits the owner or active administrator. The app uses signed URLs with 60-second lifetimes. Existing signed URLs remain valid until expiry even after account deactivation; keep this short lifetime in mind.
+
+Uploads are immutable: no UPDATE policy and `upsert=false`. A delete policy allows only unlinked objects, so report evidence is retained. A report's vehicle is resolved server-side and remains associated with that truck after reassignment. During an uncertain submit response, the UI retains the uploaded path and request ID for a safe retry. Abandoned/network-interrupted uploads may leave unlinked objects.
+
+To review objects older than seven days, set these process environment values using your secure local credential process: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `CT_ADMIN_EMAIL`, `CT_ADMIN_PASSWORD`. Run:
+
+```powershell
+node scripts/cleanup-uploads.mjs
+```
+
+This is a dry run. Review its object paths. Only if those are the intended old unlinked uploads, run:
+
+```powershell
+node scripts/cleanup-uploads.mjs --delete
+```
+
+The script signs in as an administrator user, **not** service_role, so the linked-image delete policy remains in force. Clear password environment variables after use; never commit a credential file. The cleanup utility was source-checked but not executed against hosted Storage during preparation.
+
+## Realtime and operational limits
+
+The migration adds selected application tables to `supabase_realtime`. Subscribers use their authenticated session; SELECT RLS filters delivery. No public broadcast channels are used. The client subscribes, reconciles on subscription/reconnection, debounces changes and refetches aggregates. Visible tabs also reconcile every 30 seconds; requests do not overlap. Page exit removes channels/listeners. Failed refreshes display stale/retry feedback instead of claiming a live success.
+
+A notification channel and bounded polling update unread messages. Profile polling discovers deactivation; the database/Edge checks already enforce it immediately on protected requests. Auth user deletion is deliberately not a normal account workflow. Archive/deactivate accounts to preserve foreign-key history.
+
+The route proxy allows only fixed ORS endpoints, validates Philippines coordinates, verifies active users and uses a database limit of 20 calls per user per minute. It is a planning integration, not vehicle telemetry. Provider limits/road restrictions still apply.

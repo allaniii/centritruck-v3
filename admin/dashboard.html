@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Dashboard" />
+    <title>Dashboard · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="dashboard" data-title="Dashboard">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Dashboard</h1>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <div class="grid three">
+          <article class="card stat">
+            <div class="stat-icon green" data-icon="truck"></div>
+            <div>
+              <div class="stat-value" id="total-trucks">—</div>
+              <small>Total Trucks</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon" data-icon="dispatch"></div>
+            <div>
+              <div class="stat-value" id="active-dispatches">—</div>
+              <small>Active Dispatch</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon red" data-icon="maintenance"></div>
+            <div>
+              <div class="stat-value" id="maintenance-alerts">—</div>
+              <small>Maintenance Alert</small>
+            </div>
+          </article>
+        </div>
+        <div class="grid dashboard-middle">
+          <section class="card">
+            <div class="card-head"><h2>Truck Information</h2></div>
+            <div id="truck-info"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Weekly Operations Activity</h2></div>
+            <div class="chart-box">
+              <canvas
+                id="weekly-chart"
+                role="img"
+                aria-label="Dispatches scheduled during the last seven Manila calendar days"
+              ></canvas>
+            </div>
+            <p class="muted" id="weekly-summary"></p>
+          </section>
+        </div>
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head">
+              <h2>Recent Dispatch</h2>
+              <a class="button link" href="dispatch.html">View All</a>
+            </div>
+            <div id="recent-dispatch"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <h2>Maintenance Alert</h2>
+              <a class="button link" href="maintenance.html">View All</a>
+            </div>
+            <div id="maintenance-alert-list"></div>
+          </section>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>Driver Attendance Monitoring</h2></div>
+          <div id="attendance-monitor"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Delivery Monitoring</h2></div>
+          <div id="delivery-monitor"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Driver Maintenance Queue</h2></div>
+          <div id="maintenance-queue"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/admin/dashboard.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

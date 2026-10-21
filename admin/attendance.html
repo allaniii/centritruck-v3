@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Attendance" />
+    <title>Attendance · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="attendance" data-title="Attendance">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Attendance</h1>
+        </div>
+        <div class="page-actions"><button class="button" id="export">Export CSV</button></div>
+      </div>
+      <div class="stack">
+        <div class="grid three">
+          <article class="card stat">
+            <div class="stat-icon dark" data-icon="attendance"></div>
+            <div>
+              <div class="stat-value" id="total-records">—</div>
+              <small>Total Records</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon" data-icon="user"></div>
+            <div>
+              <div class="stat-value" id="drivers-tracked">—</div>
+              <small>Drivers Tracked</small>
+            </div>
+          </article>
+          <article class="card stat">
+            <div class="stat-icon green" data-icon="attendance"></div>
+            <div>
+              <div class="stat-value" id="showing">—</div>
+              <small>Showing</small>
+            </div>
+          </article>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>Attendance Records</h2></div>
+          <form id="filters" class="toolbar">
+            <label class="">Date (Manila)<input type="date" name="date" id="date" /></label
+            ><label class=""
+              >Driver<select name="driver_id" id="driver_id">
+                <option value="">All</option>
+              </select></label
+            ><button type="reset" class="button">Reset</button>
+          </form>
+          <div id="attendance-table"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/admin/attendance.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

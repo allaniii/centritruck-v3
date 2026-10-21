@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Reports" />
+    <title>Reports · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="admin" data-page="reports" data-title="Reports">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Reports</h1>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <form id="filters" class="toolbar">
+          <label class="">From *<input type="date" name="from" id="from" required /></label
+          ><label class="">To *<input type="date" name="to" id="to" required /></label
+          ><button class="button primary" type="submit">Apply Range</button
+          ><button type="button" class="button" id="export">Export Summary CSV</button
+          ><button type="button" class="button" id="print">Print / Save as PDF</button>
+        </form>
+        <p class="callout">
+          Dates use Asia/Manila. Dispatch metrics use planned departure date. Repair metrics use
+          completion date. Attendance uses shift start date; only completed shifts contribute hours.
+          Availability is current.
+        </p>
+        <section class="card">
+          <div class="card-head"><h2>Operational Insights</h2></div>
+          <div class="grid three">
+            <article class="card stat">
+              <div class="stat-icon" data-icon="truck"></div>
+              <div>
+                <div class="stat-value" id="utilization">—</div>
+                <small>Fleet Currently Unavailable</small>
+              </div>
+            </article>
+            <article class="card stat">
+              <div class="stat-icon green" data-icon="dispatch"></div>
+              <div>
+                <div class="stat-value" id="on-time">—</div>
+                <small>On-time Deliveries</small>
+              </div>
+            </article>
+            <article class="card stat">
+              <div class="stat-icon" data-icon="attendance"></div>
+              <div>
+                <div class="stat-value" id="attendance-hours">—</div>
+                <small>Completed Shift Hours</small>
+              </div>
+            </article>
+          </div>
+        </section>
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head"><h2>Dispatch Summaries</h2></div>
+            <div class="details" id="dispatch-summary"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Maintenance Analytics</h2></div>
+            <div class="details" id="maintenance-summary"></div>
+          </section>
+        </div>
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head"><h2>Repairs per Truck</h2></div>
+            <div id="repairs-table"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Common Failure Categories</h2></div>
+            <div class="chart-box">
+              <canvas
+                id="categories-chart"
+                aria-label="Maintenance reports by issue category"
+                role="img"
+              ></canvas>
+            </div>
+            <p id="category-summary" class="muted"></p>
+          </section>
+        </div>
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head"><h2>Deliveries — Completed vs Cancelled</h2></div>
+            <div class="chart-box">
+              <canvas
+                id="deliveries-chart"
+                role="img"
+                aria-label="Monthly completed and cancelled dispatches"
+              ></canvas>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Maintenance Costs (PHP)</h2></div>
+            <div class="chart-box">
+              <canvas
+                id="costs-chart"
+                role="img"
+                aria-label="Monthly completed maintenance costs"
+              ></canvas>
+            </div>
+          </section>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>Operational Records</h2></div>
+          <div class="toolbar">
+            <label class=""
+              >Report<select name="report-type" id="report-type">
+                <option value="">Choose report</option>
+                <option value="Dispatches">Dispatches</option>
+                <option value="Deliveries">Deliveries</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Attendance">Attendance</option>
+                <option value="Truck availability">Truck availability</option>
+              </select></label
+            ><button id="export-records" class="button" type="button">
+              Export Selected Records
+            </button>
+          </div>
+          <div id="report-records"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/admin/reports.js" src="/src/js/boot.js"></script>
+  </body>
+</html>

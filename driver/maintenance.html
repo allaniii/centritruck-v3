@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CentriTruck Report Maintenance" />
+    <title>Report Maintenance · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-role="driver" data-page="maintenance" data-title="Report Maintenance">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div>
+          <h1>Report Maintenance</h1>
+          <p>Report a problem with your assigned truck — it reaches the owner after submission.</p>
+        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="stack">
+        <div class="contact-banner">
+          <div>
+            <h2>Having a problem with the truck?</h2>
+            <small id="company-contact"></small>
+          </div>
+          <a id="contact-owner" class="button gold" hidden>Contact Owner</a>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>Submit Maintenance Report</h2></div>
+          <form id="report-form" class="">
+            <div class="form-grid">
+              <div class="full details" id="report-vehicle"></div>
+              <label class=""
+                >Problem Category *<select name="category" id="category" required>
+                  <option value="Engine">Engine</option>
+                  <option value="Brakes">Brakes</option>
+                  <option value="Cooling System">Cooling System</option>
+                  <option value="Lights">Lights</option>
+                  <option value="Tires">Tires</option>
+                  <option value="Transmission">Transmission</option>
+                  <option value="Other">Other</option>
+                </select></label
+              ><label class=""
+                >Priority *<select name="priority" id="priority" required>
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                  <option value="Urgent">Urgent</option>
+                </select></label
+              ><label class="full"
+                >Location / Route<input type="text" name="location" id="location" /></label
+              ><label class="full"
+                >Problem Description *<textarea
+                  name="description"
+                  id="description"
+                  required
+                  minlength="5"
+                  maxlength="4000"
+                ></textarea>
+              </label>
+              <div class="full upload-zone">
+                <label
+                  >Photo Upload (optional, maximum 5 MB)<input
+                    name="image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp" /></label
+                ><img
+                  id="image-preview"
+                  class="image-preview"
+                  alt="Selected maintenance photo"
+                  hidden
+                />
+                <p id="upload-status" role="status" class="muted"></p>
+              </div>
+            </div>
+            <p class="form-message" role="alert"></p>
+            <div class="dialog-footer">
+              <button class="button primary" type="submit">Submit Maintenance Report</button>
+            </div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Submitted Reports History</h2></div>
+          <div id="report-history"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck?</div>
+    <script type="module" data-entry="./pages/driver/maintenance.js" src="/src/js/boot.js"></script>
+  </body>
+</html>
