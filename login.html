@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign In · CentriTruck</title>
+    <link rel="icon" href="/icons/truck.svg" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/login.css" />
+  </head>
+  <body data-auth="login">
+    <main class="login-layout">
+      <section class="login-scene" aria-label="Truck on a mountain highway at sunset">
+        <div class="brand">CentriTruck</div>
+        <div class="scene-copy">
+          <h1>Centralized Trucking<br />Resource Management</h1>
+          <p>
+            A comprehensive platform for managing dispatching, truck records, attendance, and
+            maintenance.
+          </p>
+        </div>
+      </section>
+      <section class="login-panel">
+        <div>
+          <div class="login-card">
+            <div class="login-brand">CentriTruck</div>
+            <h1>Sign In</h1>
+            <p>Enter your CentriTruck email and password to continue.</p>
+            <form id="auth-form">
+              <label class=""
+                >Email *<input
+                  type="email"
+                  name="email"
+                  id="email"
+                  required
+                  autocomplete="username" /></label
+              ><label class=""
+                >Password *<input
+                  type="password"
+                  name="password"
+                  id="password"
+                  required
+                  autocomplete="current-password" /></label
+              ><label class="check-row"
+                >Show password<input id="show-password" type="checkbox"
+              /></label>
+              <p class="form-message" role="alert"></p>
+              <button type="submit" class="button primary">Sign In</button>
+            </form>
+            <div class="callout">
+              Your assigned role opens the appropriate administrator or driver portal. Contact your
+              administrator for access.
+            </div>
+            <div class="recovery">
+              <button id="forgot-password" type="button" class="button link">
+                Forgot password?
+              </button>
+            </div>
+          </div>
+          <p class="login-copyright">CentriTruck · Fleet Management</p>
+        </div>
+      </section>
+    </main>
+    <noscript>JavaScript is required to sign in.</noscript>
+    <script type="module" src="/src/js/auth/login.js"></script>
+  </body>
+</html>

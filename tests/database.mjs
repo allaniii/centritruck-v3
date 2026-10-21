@@ -1,0 +1,421 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync, readdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const db = new PGlite();
+await db.exec(`
+  create role anon; create role authenticated; create role service_role bypassrls;
+  create schema auth; create schema storage;
+  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+  grant usage on schema auth to authenticated,anon,service_role;
+  grant execute on function auth.uid() to authenticated,anon,service_role;
+  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated;
+  grant select,insert,delete on storage.objects to authenticated;
+  create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;
+`);
+for (const name of readdirSync('supabase/migrations')
+  .filter((n) => n.endsWith('.sql'))
+  .sort()) {
+  await db.exec(readFileSync(`supabase/migrations/${name}`, 'utf8'));
+}
+console.log(
+  'PASS fresh schema, functions, RLS, views, storage policies and publication installation',
+);
+await db.exec('begin');
+const provisionedDriver = crypto.randomUUID();
+const provisionKey = crypto.randomUUID();
+await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'provision-test@example.test',$2::jsonb)", [provisionedDriver, JSON.stringify({ full_name: 'Provision Test' })]);
+await db.query('update auth.users set raw_app_meta_data=$2::jsonb where id=$1', [provisionedDriver, JSON.stringify({ provision_key: provisionKey, phone: '09171234567', license_number: 'N01-23-456789', license_expiry: '2030-12-31' })]);
+const savedDriver = (await db.query('select phone,license_number,license_expiry::text from public.drivers where id=$1', [provisionedDriver])).rows[0];
+assert.deepEqual(savedDriver, { phone: '09171234567', license_number: 'N01-23-456789', license_expiry: '2030-12-31' });
+assert.equal((await db.query('select provision_key::text from public.profiles where id=$1', [provisionedDriver])).rows[0].provision_key, provisionKey);
+await db.query("update public.drivers set phone='09999999999',license_number='EDITED',license_expiry='2031-01-01' where id=$1", [provisionedDriver]);
+await db.query("update auth.users set raw_app_meta_data=raw_app_meta_data || '{\"provider\":\"email\"}'::jsonb where id=$1", [provisionedDriver]);
+assert.equal((await db.query('select phone,license_number from public.drivers where id=$1', [provisionedDriver])).rows[0].phone, '09999999999');
+assert.equal((await db.query('select license_number from public.drivers where id=$1', [provisionedDriver])).rows[0].license_number, 'EDITED');
+await db.exec('rollback');
+console.log('PASS staged Auth provisioning saves contact/license details and request key without overwriting later edits');
+
+const admin = '00000000-0000-4000-8000-000000000001',
+  driver = '00000000-0000-4000-8000-000000000002',
+  other = '00000000-0000-4000-8000-000000000003';
+await db.query(
+  `insert into auth.users(id,email,raw_user_meta_data) values($1,'admin@example.test','{"full_name":"Test Admin"}'),($2,'driver@example.test','{"full_name":"Driver One","role":"admin"}'),($3,'other@example.test','{"full_name":"Driver Two"}')`,
+  [admin, driver, other],
+);
+await db.query(`update public.profiles set role='admin' where id=$1`, [admin]);
+let current = admin;
+async function as(id, role = 'authenticated') {
+  await db.exec('reset role');
+  await db.query(`select set_config('request.jwt.claim.sub',$1,false)`, [id || '']);
+  await db.exec(`set role ${role}`);
+  current = id;
+}
+async function cmd(action, payload, key = crypto.randomUUID()) {
+  return (
+    await db.query('select public.command($1,$2::jsonb,$3::uuid) as result', [
+      action,
+      JSON.stringify(payload),
+      key,
+    ])
+  ).rows[0].result;
+}
+async function fails(fn, pattern) {
+  let failed = false;
+  try {
+    await fn();
+  } catch (e) {
+    failed = true;
+    if (pattern) assert.match(e.message, pattern);
+  }
+  assert.ok(failed, 'Expected rejection');
+}
+await as(admin);
+await cmd('area_save', { name: 'Test unrestricted', policy: 'unrestricted', active: true });
+await cmd('settings', {
+  name: 'Test Fleet',
+  phone: '',
+  email: '',
+  address: '',
+  due_soon_days: 14,
+  default_area: 'Test unrestricted',
+});
+const truck = await cmd('truck_save', {
+  plate: 'TEST 1234',
+  type: 'Cargo Truck',
+  make: 'Test',
+  model: 'One',
+  base_status: 'Available',
+});
+await cmd('assign', { truck_id: truck.id, driver_id: driver });
+await as(driver);
+assert.equal((await db.query('select role from public.profiles')).rows[0].role, 'driver');
+assert.equal((await db.query('select count(*)::int n from public.profiles')).rows[0].n, 1);
+await fails(() => db.exec(`update public.profiles set role='admin'`), /permission denied/);
+await fails(() => cmd('truck_save', { plate: 'FORGED 9', type: 'Cargo Truck' }), /Administrator/);
+await fails(
+  () => db.query('insert into public.attendance(driver_id) values($1)', [other]),
+  /permission denied/,
+);
+console.log('PASS driver role cannot be forged with metadata, direct writes or admin RPCs');
+const inKey = crypto.randomUUID();
+const shift = await cmd('attendance', { mode: 'in' }, inKey);
+assert.deepEqual(await cmd('attendance', { mode: 'in' }, inKey), shift);
+await fails(() => cmd('attendance', { mode: 'in' }), /active shift/);
+await fails(() => cmd('attendance', { mode: 'out' }, inKey), /reused/);
+await cmd('attendance', { mode: 'out' });
+await fails(() => cmd('attendance', { mode: 'out' }), /Time in/);
+assert.equal((await db.query('select count(*)::int n from public.attendance')).rows[0].n, 1);
+await as(other);
+assert.equal((await db.query('select count(*)::int n from public.attendance')).rows[0].n, 0);
+assert.equal((await db.query('select count(*)::int n from public.trucks')).rows[0].n, 0);
+console.log('PASS attendance idempotency, duplicate prevention and cross-driver isolation');
+await as(admin);
+const start = new Date(Date.now() - 60000).toISOString(),
+  end = new Date(Date.now() + 3600000).toISOString();
+const payload = {
+  truck_id: truck.id,
+  driver_id: driver,
+  area: 'Test unrestricted',
+  starts_at: start,
+  ends_at: end,
+  pickup: 'Cavite',
+  destination: 'Manila',
+};
+const dispatch = await cmd('dispatch_save', payload);
+await fails(() => cmd('dispatch_save', payload), /overlapping/);
+await fails(
+  () =>
+    cmd('service_save', {
+      truck_id: truck.id,
+      service_type: 'Oil',
+      starts_at: start,
+      ends_at: end,
+      status: 'Scheduled',
+      priority: 'Medium',
+    }),
+  /conflicts/,
+);
+await fails(
+  () => cmd('driver_save', { id: driver, full_name: 'Driver One', active: false }),
+  /Close active/,
+);
+await fails(() => cmd('assign', { truck_id: truck.id, driver_id: other }), /Finish or cancel/);
+await as(other);
+assert.equal((await db.query('select count(*)::int n from public.dispatches')).rows[0].n, 0);
+await fails(() => cmd('delivery', { id: dispatch.id, status: 'On the Way' }), /unavailable/);
+await as(driver);
+await fails(() => cmd('delivery', { id: dispatch.id, status: 'Delivered' }), /On the Way/);
+const departKey = crypto.randomUUID();
+await cmd('delivery', { id: dispatch.id, status: 'On the Way' }, departKey);
+await cmd('delivery', { id: dispatch.id, status: 'On the Way' }, departKey);
+await cmd('delivery', { id: dispatch.id, status: 'Not Yet Delivered' });
+assert.equal(
+  (await db.query(`select status from public.dispatches`)).rows[0].status,
+  'Not Yet Delivered',
+);
+await cmd('delivery', { id: dispatch.id, status: 'Delivered' });
+await fails(() => cmd('delivery', { id: dispatch.id, status: 'On the Way' }), /already closed/);
+assert.equal(
+  (await db.query('select count(*)::int n from public.delivery_status_logs')).rows[0].n,
+  4,
+);
+console.log(
+  'PASS dispatch overlap, assignment/service conflicts, ownership, lifecycle and atomic idempotent history',
+);
+const reportKey = crypto.randomUUID();
+const report = await cmd(
+  'report',
+  { category: 'Brakes', description: 'Test brake inspection needed', priority: 'Urgent' },
+  reportKey,
+);
+assert.equal(
+  (await db.query('select truck_id from public.maintenance_reports')).rows[0].truck_id,
+  truck.id,
+);
+await db.query(`insert into storage.objects(bucket_id,name) values('maintenance-images',$1)`, [
+  `${driver}/sample.png`,
+]);
+await fails(
+  () =>
+    db.query(`insert into storage.objects(bucket_id,name) values('maintenance-images',$1)`, [
+      `${other}/sample.png`,
+    ]),
+  /row-level security/,
+);
+await cmd('report', {
+  category: 'Lights',
+  description: 'Test lights problem',
+  priority: 'Low',
+  image_path: `${driver}/sample.png`,
+});
+assert.equal(
+  (
+    await db.query(`delete from storage.objects where name=$1 returning id`, [
+      `${driver}/sample.png`,
+    ])
+  ).rows.length,
+  0,
+);
+await as(other);
+assert.equal((await db.query(`select * from storage.objects`)).rows.length, 0);
+assert.equal(
+  (await db.query('select count(*)::int n from public.maintenance_reports')).rows[0].n,
+  0,
+);
+console.log(
+  'PASS maintenance assignment resolution, private image ownership and linked-image retention',
+);
+await as(admin);
+await cmd('area_save', { name: 'Test coding', policy: 'rules', active: true });
+assert.equal(
+  (
+    await db.query(
+      `select private.coding_check('TEST 1234','Missing',now(),now()+interval '1 hour') s`,
+    )
+  ).rows[0].s,
+  'Policy not configured',
+);
+await cmd('rule_save', {
+  area: 'Test coding',
+  weekday: 1,
+  digits: '4',
+  start_time: '22:00',
+  end_time: '02:00',
+  active: true,
+});
+for (const [from, to, expected] of [
+  ['2026-10-19T23:00:00+08:00', '2026-10-20T01:00:00+08:00', 'Coding Restriction'],
+  ['2026-10-20T01:00:00+08:00', '2026-10-20T02:00:00+08:00', 'Coding Restriction'],
+  ['2026-10-20T02:00:00+08:00', '2026-10-20T03:00:00+08:00', 'Allowed'],
+]) {
+  assert.equal(
+    (await db.query(`select private.coding_check('TEST 1234','Test coding',$1,$2) s`, [from, to]))
+      .rows[0].s,
+    expected,
+  );
+}
+assert.equal(
+  (
+    await db.query(
+      `select private.coding_check('TEST 1235','Test coding','2026-10-19T23:00:00+08:00','2026-10-20T01:00:00+08:00') s`,
+    )
+  ).rows[0].s,
+  'Allowed',
+);
+console.log(
+  'PASS coding unknown policy, digit, weekday, midnight crossing and half-open boundaries',
+);
+// Check split morning/evening windows and all truck choices in one server query.
+await db.exec('begin');
+await db.exec('reset role');
+await db.exec("insert into public.coding_areas(name,policy,active) values('Split window regression','rules',true)");
+await db.exec("insert into public.coding_rules(area,weekday,digits,start_time,end_time) values('Split window regression',3,'56','07:00','10:00'),('Split window regression',3,'56','17:00','20:00')");
+const matchingTruck = (await db.query("insert into public.trucks(plate,type) values('SPLIT 1235','Van') returning id")).rows[0].id;
+const differentTruck = (await db.query("insert into public.trucks(plate,type) values('SPLIT 1237','Van') returning id")).rows[0].id;
+await as(admin);
+for (const [start, end, expected] of [
+  ['2026-10-21T06:00:00+08:00', '2026-10-21T07:00:00+08:00', 'Available'],
+  ['2026-10-21T07:00:00+08:00', '2026-10-21T10:00:00+08:00', 'Coding Restriction'],
+  ['2026-10-21T10:00:00+08:00', '2026-10-21T17:00:00+08:00', 'Available'],
+  ['2026-10-21T17:00:00+08:00', '2026-10-21T20:00:00+08:00', 'Coding Restriction'],
+  ['2026-10-21T20:00:00+08:00', '2026-10-21T21:00:00+08:00', 'Available'],
+  ['2026-10-22T07:00:00+08:00', '2026-10-22T10:00:00+08:00', 'Available'],
+  ['2026-10-24T07:00:00+08:00', '2026-10-24T20:00:00+08:00', 'Available'],
+  ['2026-10-20T23:00:00Z', '2026-10-21T00:00:00Z', 'Coding Restriction'],
+  ['2026-10-21T13:00:00+08:00', '2026-10-21T21:00:00+08:00', 'Coding Restriction'],
+]) {
+  const rows = (await db.query('select * from public.dispatch_truck_options($1,$2,$3)', ['Split window regression', start, end])).rows;
+  assert.equal(rows.find((row) => row.truck_id === matchingTruck).status, expected, start);
+  assert.equal(rows.find((row) => row.truck_id === differentTruck).status, 'Available', start);
+}
+const unknownPolicy = (await db.query("select * from public.dispatch_truck_options('Unknown area','2026-10-21T12:00:00+08:00','2026-10-21T13:00:00+08:00')")).rows;
+assert.equal(unknownPolicy.find((row) => row.truck_id === matchingTruck).status, 'Policy not configured');
+await as(driver);
+await fails(() => db.query("select * from public.dispatch_truck_options('Split window regression',now(),now()+interval '1 hour')"), /Administrator/);
+await db.exec('rollback');
+await as(admin);
+console.log('PASS selected-trip truck options: split windows, gaps, plate suffix, weekday/weekend, Manila timezone and unknown-policy distinction');
+
+const service = await cmd('service_save', {
+  truck_id: truck.id,
+  report_id: report.id,
+  service_type: 'Brakes',
+  starts_at: start,
+  ends_at: end,
+  status: 'In Progress',
+  priority: 'Urgent',
+});
+await fails(() => cmd('dispatch_save', payload), /maintenance/);
+await cmd('service_save', {
+  id: service.id,
+  truck_id: truck.id,
+  report_id: report.id,
+  service_type: 'Brakes',
+  starts_at: start,
+  ends_at: end,
+  status: 'Completed',
+  priority: 'Urgent',
+  cost: 1200,
+  notes: 'Repaired',
+});
+assert.equal(
+  (await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0]
+    .status,
+  'Resolved',
+);
+await cmd('truck_archive', { id: truck.id });
+await fails(() => cmd('truck_delete', { id: truck.id }), /operational history/);
+await cmd('truck_restore', { id: truck.id });
+await cmd('driver_save', { id: driver, full_name: 'Driver One', active: false });
+await as(driver);
+assert.equal((await db.query('select count(*)::int n from public.profiles')).rows[0].n, 0);
+await fails(() => cmd('attendance', { mode: 'in' }), /active account/);
+console.log(
+  'PASS maintenance completion, preserved history, archive/restore and immediate deactivation',
+);
+await as(admin);
+const summary = (await db.query('select public.dashboard_summary() s')).rows[0].s;
+assert.equal(summary.total_trucks, 1);
+assert.equal(summary.active_dispatches, 0);
+const metrics = (
+  await db.query(
+    `select public.report_summary((now() at time zone 'Asia/Manila')::date-1,(now() at time zone 'Asia/Manila')::date+1) s`,
+  )
+).rows[0].s;
+assert.equal(metrics.delivered, 1);
+assert.equal(Number(metrics.maintenance_cost), 1200);
+await as(other);
+await fails(
+  () => db.query(`select public.report_summary(current_date,current_date)`),
+  /Administrator/,
+);
+await as(admin);
+await cmd('driver_save', { id: driver, full_name: 'Driver One', active: true });
+await cmd('assign', { truck_id: truck.id, driver_id: driver });
+const hour = 3600000;
+const instant = (delta) => new Date(Date.now() + delta * hour).toISOString();
+const planned = { ...payload, starts_at: instant(1), ends_at: instant(2) };
+const firstPlanned = await cmd('dispatch_save', planned);
+const secondPlanned = await cmd('dispatch_save', {
+  ...planned,
+  starts_at: instant(3),
+  ends_at: instant(4),
+});
+await fails(
+  () =>
+    cmd('dispatch_save', {
+      ...planned,
+      id: secondPlanned.id,
+      starts_at: instant(1.5),
+      ends_at: instant(3.5),
+    }),
+  /overlapping/,
+);
+await fails(
+  () => cmd('dispatch_save', { ...planned, area: 'Unknown area' }),
+  /Policy not configured/,
+);
+await fails(() => cmd('dispatch_save', { ...planned, ends_at: planned.starts_at }), /valid future/);
+await as(driver);
+await fails(() => cmd('delivery', { id: firstPlanned.id, status: 'On the Way' }), /departure time/);
+// Fixture-only clock manipulation makes an unfinished earlier trip overdue while a
+// separately planned trip is ready to depart. Production callers cannot set these fields.
+await db.exec('reset role');
+await db.query(
+  `update public.dispatches set starts_at=now()-interval '2 hours', ends_at=now()-interval '1 hour' where id=$1`,
+  [firstPlanned.id],
+);
+await db.query(
+  `update public.dispatches set starts_at=now()-interval '1 minute', ends_at=now()+interval '1 hour' where id=$1`,
+  [secondPlanned.id],
+);
+await as(driver);
+await fails(
+  () => cmd('delivery', { id: secondPlanned.id, status: 'On the Way' }),
+  /active or overdue/,
+);
+await as(admin);
+await cmd('dispatch_cancel', { id: firstPlanned.id });
+await as(driver);
+await cmd('delivery', { id: secondPlanned.id, status: 'On the Way' });
+await as(admin);
+await cmd('dispatch_cancel', { id: secondPlanned.id });
+await db.exec('reset role');
+await db.query(
+  `insert into public.attendance(driver_id,time_in,time_out) values($1,'2026-10-19T22:00:00+08:00','2026-10-20T08:00:00+08:00')`,
+  [driver],
+);
+await as(driver);
+const overnight = (
+  await db.query(
+    `select hours,local_date::text from public.attendance_overview where local_date='2026-10-19'`,
+  )
+).rows[0];
+assert.equal(Number(overnight.hours), 10);
+assert.equal(overnight.local_date, '2026-10-19');
+await as(admin);
+assert.equal((await db.query(`select private.padded_counter(100000,5) s`)).rows[0].s, '100000');
+console.log(
+  'PASS rescheduling, unknown policy, early departure, overdue-trip recheck, overnight duration and nontruncating identifiers',
+);
+await as(null, 'anon');
+await fails(() => db.exec('select * from public.profiles'), /permission denied/);
+await fails(
+  () =>
+    db.query('select public.command($1,$2,$3)', [
+      'attendance',
+      '{"mode":"in"}',
+      crypto.randomUUID(),
+    ]),
+  /permission denied/,
+);
+console.log('PASS aggregates and anonymous RPC/table denial');
+await db.close();
+console.log(
+  'Database integration checks passed (PGlite PostgreSQL; hosted Auth/network/concurrency not simulated).',
+);

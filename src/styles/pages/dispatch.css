@@ -1,0 +1,61 @@
+/* Dispatch editor based on the supplied reference, sized for comfortable use. */
+#dispatch-dialog { width: min(640px, calc(100vw - 24px)); color: #141823; }
+#dispatch-dialog .dialog-head { padding: 18px 24px; }
+.dispatch-heading { display: flex; align-items: center; gap: 12px; }
+.dispatch-heading-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; background: #101010; color: #d4b23d; flex-shrink: 0; }
+.dispatch-heading-icon .icon { width: 20px; height: 20px; }
+#dispatch-dialog h2 { font-size: 17px; letter-spacing: -.2px; }
+.dispatch-heading p { font-size: 11px; color: #a6a9b2; margin-top: 3px; }
+#dispatch-dialog .dialog-head > .icon-button { min-width: 36px; min-height: 36px; color: #a6a9b2; font-size: 18px; }
+#dispatch-dialog .dialog-body { padding: 22px 24px; }
+#dispatch-dialog .dispatch-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 17px 18px; }
+#dispatch-dialog label { display: block; font-size: 13px; font-weight: 400; }
+#dispatch-dialog label > input, #dispatch-dialog label > select { margin-top: 5px; }
+#dispatch-dialog input:not([type=radio]), #dispatch-dialog select { width: 100%; min-height: 42px; height: 42px; padding: 9px 12px; background: #f9f9fa; border: 1px solid #e9e9ed; border-radius: 6px; font-size: 13px; color: #252936; }
+#dispatch-dialog input::placeholder { color: #a0a5b1; }
+#dispatch-dialog input[readonly] { color: #9399a5; }
+#dispatch-dialog .field-hint, #dispatch-dialog label small { color: #aaafbc; font-size: 11px; }
+#dispatch-dialog label small { display: block; margin-top: 4px; line-height: 1.4; }
+#dispatch-dialog .required { color: #f24c59; }
+.dispatch-trucks-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+.dispatch-trucks-heading small { font-size: 11px; color: #a5aab6; text-align: right; }
+.truck-choices { max-height: 210px; overflow-y: auto; border: 1px solid #e9e9ed; border-radius: 6px; scrollbar-width: thin; }
+#dispatch-dialog label.truck-choice { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px; min-height: 62px; cursor: pointer; border-bottom: 1px solid #f0f0f2; }
+#dispatch-dialog label.truck-choice:last-child { border-bottom: 0; }
+.truck-choice:hover { background: #faf9f4; }
+.truck-choice:has(:checked) { background: #fcf8e9; box-shadow: inset 3px 0 #cfad35; }
+.truck-choice:focus-within { outline: 2px solid #b8992c; outline-offset: -2px; }
+.truck-choice input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.truck-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c5c7cb; flex-shrink: 0; }
+.truck-dot.available { background: #11bb91; }
+.truck-dot.restricted { background: #f24c59; }
+.truck-dot.maintenance { background: #ffba46; }
+.truck-plate { background: #171717; color: white; border-radius: 2px; padding: 2px 4px; font: 700 11px monospace; white-space: nowrap; }
+.truck-description { min-width: 0; flex: 1; }
+.truck-description strong { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.truck-description small { display: block; font-size: 11px; color: #b0b2ba; margin-top: 2px; }
+.truck-status { padding: 3px 7px; border-radius: 12px; font-size: 11px; white-space: nowrap; color: #9a9ca2; background: #f5f5f5; }
+.truck-status.available { background: #eafff6; color: #078b76; }
+.truck-status.maintenance { background: #fff8e8; color: #cd8c24; }
+.truck-status.restricted { background: #fff0f1; color: #c03c4b; }
+.truck-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; font-size: 11px; color: #a5aab6; }
+.truck-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.truck-empty { padding: 15px; font-size: 11px; color: #8b8f99; }
+.dispatch-route-options { font-size: 13px; color: #8a7847; }
+.dispatch-route-options summary { cursor: pointer; }
+.dispatch-route-options .form-grid { margin-top: 10px; gap: 10px; }
+#dispatch-dialog .dispatch-eligibility { font-size: 11px; line-height: 1.5; color: #8c919e; }
+#dispatch-dialog .dialog-footer { padding-top: 20px; gap: 10px; }
+#dispatch-dialog .dialog-footer .button { min-height: 42px; padding: 10px 18px; font-size: 13px; font-weight: 500; }
+#dispatch-dialog .button.gold { background: #d3ad2e; border-color: #d3ad2e; color: #17130a; }
+#dispatch-dialog .button.gold:hover { background: #c29c20; }
+#dispatch-dialog .button .icon { width: 16px; height: 16px; }
+#dispatch-dialog form > .form-message { margin: 10px 0 0; }
+@media (max-width: 540px) {
+  #dispatch-dialog .dispatch-fields { grid-template-columns: minmax(0, 1fr); }
+  #dispatch-dialog input:not([type=radio]), #dispatch-dialog select { font-size: 16px; height: 44px; }
+  .truck-status { white-space: normal; max-width: 100px; }
+}
+
+.dispatch-route-controls { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.dispatch-route-controls label { flex: 1; min-width: 180px; }

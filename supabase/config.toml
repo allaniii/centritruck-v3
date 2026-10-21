@@ -1,0 +1,19 @@
+project_id = "centritruck"
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+[db]
+major_version = 17
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reset-password.html", "http://127.0.0.1:5173/reset-password.html"]
+enable_signup = false
+[functions.manage-driver]
+# The handler validates the USER JWT with Auth.getUser and checks active admin role.
+verify_jwt = false
+[functions.route-proxy]
+# The handler validates the USER JWT with Auth.getUser and checks active profile.
+verify_jwt = false

@@ -1,0 +1,50 @@
+.main {
+  animation: page-enter 240ms ease-out;
+}
+.main > .stack > .card:nth-child(2) {
+  animation: page-enter 280ms ease-out;
+}
+.button,
+.nav-link,
+.icon-button {
+  transition:
+    background-color 150ms,
+    color 150ms,
+    box-shadow 150ms;
+}
+.button:active {
+  transform: translateY(1px);
+}
+.dialog[open],
+.drawer[open] {
+  animation: dialog-enter 200ms ease-out;
+}
+@keyframes page-enter {
+  from {
+    opacity: 0.3;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes dialog-enter {
+  from {
+    opacity: 0.2;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,3 @@
+-- Intentionally empty: no real people, passwords, fleet counts or universal coding policy.
+-- Create a company and coding policy through Settings after the first admin is bootstrapped.
+-- Test fixtures live only in tests/ and are never included in production migrations.

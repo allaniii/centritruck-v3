@@ -1,0 +1,184 @@
+import { startPage } from '../../app.js';
+import {
+  $,
+  el,
+  badge,
+  button,
+  handleForm,
+  fillForm,
+  showDialog,
+  closeDialog,
+  options,
+  confirmAction,
+  details,
+  setText,
+} from '../../components/ui.js';
+import { dataTable, renderTable, filterEvents } from '../../components/table.js';
+import { list, rpc, command } from '../../services/api.js';
+import { liveUpdates } from '../../services/realtime.js';
+import { date, dateTime } from '../../utils/format.js';
+const context = await startPage();
+if (context) {
+  const filters = $('#filters');
+  const form = $('#truck-dialog-form');
+  const assignment = $('#assign-dialog-form');
+  const table = dataTable($('#trucks-table'), {
+    table: 'truck_overview',
+    options: () => ({
+      search: filters.elements.search.value,
+      searchColumn: 'plate',
+      filters: [
+        filters.elements.archived.value === 'archived'
+          ? ['notNull', 'archived_at', null]
+          : ['is', 'archived_at', null],
+        ...(filters.elements.maintenance.value
+          ? [['eq', 'maintenance_status', filters.elements.maintenance.value]]
+          : []),
+      ],
+    }),
+    columns: [
+      { label: 'Truck ID', key: 'code' },
+      { label: 'Plate Number', render: (r) => el('span', 'plate', r.plate) },
+      { label: 'Truck Type', key: 'type' },
+      { label: 'Assigned Driver', render: (r) => r.driver_name || 'Unassigned' },
+      { label: 'Maintenance', render: (r) => badge(r.maintenance_status) },
+      { label: 'Coding Now', render: (r) => badge(r.coding_today) },
+      { label: 'Next Maintenance', render: (r) => date(r.next_maintenance) },
+      { label: 'Actions', render: actions },
+    ],
+  });
+  function actions(row) {
+    const node = el('div', 'actions');
+    node.append(
+      button('View', async () => {
+        details(
+          $('#truck-view-details'),
+          Object.entries({
+            Truck: row.code,
+            Plate: row.plate,
+            Type: row.type,
+            Make: row.make,
+            Model: row.model,
+            Year: row.year,
+            Mileage: row.mileage,
+            Status: row.status,
+            Notes: row.notes,
+          }),
+        );
+        const history = await list('driver_truck_assignments', {
+          filters: [['eq', 'truck_id', row.id]],
+          order: 'started_at',
+          pageSize: 50,
+        });
+        renderTable(
+          $('#assignment-history'),
+          [
+            { label: 'Driver ID', key: 'driver_id' },
+            { label: 'From', render: (r) => dateTime(r.started_at) },
+            { label: 'Until', render: (r) => dateTime(r.ended_at) },
+          ],
+          history.rows,
+        );
+        showDialog($('#truck-view'));
+      }),
+    );
+    if (row.archived_at)
+      node.append(
+        button('Restore', async () => {
+          await command('truck_restore', { id: row.id });
+          await refresh();
+        }),
+        button(
+          'Delete',
+          async () => {
+            if (
+              await confirmAction(
+                'Permanently delete truck?',
+                'Deletion is allowed only when the truck has no operational history.',
+                'Delete',
+              )
+            ) {
+              await command('truck_delete', { id: row.id });
+              await refresh();
+            }
+          },
+          'danger',
+        ),
+      );
+    else
+      node.append(
+        button('Edit', () => {
+          fillForm(form, row);
+          showDialog($('#truck-dialog'));
+        }),
+        button('Assign', async () => {
+          const drivers = await list('driver_overview', {
+            filters: [['eq', 'active', true]],
+            pageSize: 500,
+            order: 'full_name',
+            ascending: true,
+          });
+          fillForm(assignment, { truck_id: row.id, driver_id: row.driver_id || '' });
+          options(
+            assignment.elements.driver_id,
+            drivers.rows,
+            (r) => `${r.full_name}${r.plate ? ` · ${r.plate}` : ''}`,
+            'Unassigned',
+          );
+          assignment.elements.driver_id.value = row.driver_id || '';
+          showDialog($('#assign-dialog'));
+        }),
+        button('Archive', async () => {
+          if (
+            await confirmAction(
+              'Archive truck?',
+              'The truck will leave the active fleet. Its history will be preserved.',
+            )
+          ) {
+            await command('truck_archive', { id: row.id });
+            await refresh();
+          }
+        }),
+      );
+    return node;
+  }
+  $('#new-truck').onclick = () => {
+    fillForm(form, {
+      base_status: 'Available',
+      condition: 'Good',
+      type: 'Cargo Truck',
+      mileage: 0,
+    });
+    showDialog($('#truck-dialog'));
+  };
+  handleForm(
+    form,
+    (data, id) => command('truck_save', data, id),
+    async () => {
+      closeDialog($('#truck-dialog'));
+      await refresh();
+    },
+  );
+  handleForm(
+    assignment,
+    (data, id) => command('assign', data, id),
+    async () => {
+      closeDialog($('#assign-dialog'));
+      await refresh();
+    },
+  );
+  filterEvents(filters, () => table.load(true));
+  async function refresh() {
+    const [summary] = await Promise.all([
+      rpc('dashboard_summary'),
+      table.load(),
+    ]);
+    setText('#total-trucks', summary.total_trucks);
+    setText('#needs-maintenance', summary.maintenance_alerts);
+    setText('#available-trucks', summary.available);
+  }
+  await liveUpdates(
+    ['trucks', 'driver_truck_assignments', 'dispatches', 'maintenance_schedules', 'coding_rules', 'coding_areas', 'company_settings'],
+    refresh,
+  );
+}

@@ -1,0 +1,212 @@
+import { startPage } from '../../app.js';
+import {
+  $,
+  el,
+  button,
+  badge,
+  fillForm,
+  showDialog,
+  closeDialog,
+  handleForm,
+  options,
+  tabs,
+  setText,
+  toast,
+} from '../../components/ui.js';
+import { dataTable, filterEvents } from '../../components/table.js';
+import { list, rpc, command } from '../../services/api.js';
+import { requireClient } from '../../lib/supabase-client.js';
+import { liveUpdates } from '../../services/realtime.js';
+import { dateTime, date, localInput, toInstant, errorMessage } from '../../utils/format.js';
+if (await startPage()) {
+  const form = $('#service-dialog-form');
+  const review = $('#review-dialog-form');
+  const filters = $('#filters');
+  let tab = 'schedule';
+  let table;
+  async function openService(row = {}, report = null) {
+    const trucks = await list('truck_overview', {
+      filters: [['is', 'archived_at', null]],
+      pageSize: 500,
+      order: 'code',
+    });
+    options(form.elements.truck_id, trucks.rows, (r) => `${r.code} · ${r.plate}`);
+    fillForm(form, {
+      status: 'Scheduled',
+      priority: 'Medium',
+      ...row,
+      starts_at: localInput(row.starts_at),
+      ends_at: localInput(row.ends_at),
+    });
+    if (report) {
+      form.elements.report_id.value = report.id;
+      form.elements.truck_id.value = report.truck_id;
+      form.elements.service_type.value = report.category;
+      form.elements.priority.value = report.priority;
+      form.elements.notes.value = report.description;
+    }
+    showDialog($('#service-dialog'));
+  }
+  function serviceActions(row) {
+    return button('View / Update', () => openService(row));
+  }
+  function reportActions(row) {
+    const node = el('div', 'actions');
+    node.append(
+      button('Review', () => {
+        fillForm(review, { id: row.id, status: 'Reviewed', action_taken: row.action_taken });
+        showDialog($('#review-dialog'));
+      }),
+      button('Schedule', () => openService({}, row)),
+    );
+    if (row.image_path)
+      node.append(
+        button('Photo', async () => {
+          const { data, error } = await requireClient()
+            .storage.from('maintenance-images')
+            .createSignedUrl(row.image_path, 60);
+          if (error) throw error;
+          const dialog = el('dialog', 'dialog');
+          const body = el('div', 'dialog-body');
+          const img = el('img');
+          img.src = data.signedUrl;
+          img.alt = row.description;
+          body.append(
+            img,
+            button('Close', () => dialog.close()),
+          );
+          dialog.append(body);
+          document.body.append(dialog);
+          dialog.addEventListener('close', () => {
+            document.body.classList.remove('locked');
+            dialog.remove();
+          });
+          showDialog(dialog);
+        }),
+      );
+    return node;
+  }
+  function makeTable() {
+    const reportTab = tab === 'reports';
+    const alertTab = tab === 'alerts';
+    table = dataTable($('#maintenance-table'), {
+      table: alertTab ? 'truck_overview' : reportTab ? 'report_overview' : 'service_overview',
+      options: () => ({
+        order: alertTab ? 'next_maintenance' : 'created_at',
+        search: filters.elements.search.value,
+        searchColumn: alertTab ? 'plate' : reportTab ? 'category' : 'service_type',
+        filters: [
+          ...(alertTab
+            ? [
+                ['is', 'archived_at', null],
+                ['in', 'maintenance_status', ['Due Soon', 'Overdue']],
+              ]
+            : reportTab
+              ? []
+              : [
+                  [
+                    'in',
+                    'status',
+                    tab === 'history' ? ['Completed', 'Cancelled'] : ['Scheduled', 'In Progress'],
+                  ],
+                ]),
+          ...(!alertTab && filters.elements.priority.value
+            ? [['eq', 'priority', filters.elements.priority.value]]
+            : []),
+          ...(filters.elements.date.value && !alertTab
+            ? [
+                [
+                  'gte',
+                  reportTab ? 'created_at' : 'starts_at',
+                  `${filters.elements.date.value}T00:00:00+08:00`,
+                ],
+                [
+                  'lt',
+                  reportTab ? 'created_at' : 'starts_at',
+                  new Date(
+                    new Date(`${filters.elements.date.value}T00:00:00+08:00`).getTime() + 86400000,
+                  ).toISOString(),
+                ],
+              ]
+            : []),
+        ],
+      }),
+      columns: alertTab
+        ? [
+            { label: 'Truck', key: 'code' },
+            { label: 'Plate', key: 'plate' },
+            { label: 'Maintenance', render: (r) => badge(r.maintenance_status) },
+            { label: 'Next Service', render: (r) => date(r.next_maintenance) },
+            {
+              label: 'Actions',
+              render: (r) => button('Schedule', () => openService({ truck_id: r.id })),
+            },
+          ]
+        : reportTab
+          ? [
+              { label: 'Report ID', key: 'code' },
+              { label: 'Driver', key: 'driver_name' },
+              { label: 'Truck', key: 'truck_code' },
+              { label: 'Plate', key: 'plate' },
+              {
+                label: 'Issue',
+                render: (r) => {
+                  const n = el('div');
+                  n.append(el('strong', '', r.category), el('p', 'muted', r.description));
+                  return n;
+                },
+              },
+              { label: 'Priority', render: (r) => badge(r.priority) },
+              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Actions', render: reportActions },
+            ]
+          : [
+              { label: 'ID', key: 'code' },
+              { label: 'Truck', key: 'truck_code' },
+              { label: 'Service Type', key: 'service_type' },
+              { label: 'Scheduled Date', render: (r) => dateTime(r.starts_at) },
+              { label: 'Priority', render: (r) => badge(r.priority) },
+              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Mechanic', key: 'mechanic' },
+              { label: 'Actions', render: serviceActions },
+            ],
+    });
+    return table.load();
+  }
+  $('#new-service').onclick = () => openService().catch((e) => toast(errorMessage(e), true));
+  handleForm(
+    form,
+    (data, id) =>
+      command(
+        'service_save',
+        { ...data, starts_at: toInstant(data.starts_at), ends_at: toInstant(data.ends_at) },
+        id,
+      ),
+    async () => {
+      closeDialog($('#service-dialog'));
+      await refresh();
+    },
+  );
+  handleForm(
+    review,
+    (data, id) => command('report_review', data, id),
+    async () => {
+      closeDialog($('#review-dialog'));
+      await refresh();
+    },
+  );
+  tabs((value) => {
+    tab = value;
+    makeTable().catch(() => {});
+  });
+  filterEvents(filters, () => table.load(true));
+  await makeTable().catch(() => {});
+  async function refresh() {
+    const summary = await rpc('dashboard_summary');
+    setText('#scheduled', summary.scheduled_services);
+    setText('#open-repairs', summary.open_repairs);
+    setText('#urgent', summary.urgent_reports);
+    await table.load();
+  }
+  await liveUpdates(['maintenance_schedules', 'maintenance_reports', 'trucks'], refresh);
+}

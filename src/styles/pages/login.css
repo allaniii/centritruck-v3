@@ -1,0 +1,125 @@
+.login-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+}
+.login-scene {
+  position: relative;
+  background:
+    linear-gradient(180deg, #221b1366, #05050544 40%, #050505b3),
+    url('/images/login-truck.jpg') right/cover;
+  color: white;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 56px;
+}
+.login-scene .brand {
+  border: 0;
+  padding: 0;
+  height: auto;
+}
+.scene-copy {
+  margin-top: auto;
+  max-width: 440px;
+  padding: 60px 0 20px;
+}
+.scene-copy h1 {
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -0.9px;
+}
+.scene-copy p {
+  font-size: 14px;
+  color: #ddd;
+  max-width: 360px;
+  margin-top: 18px;
+}
+.login-panel {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: #fafafa;
+}
+.login-card {
+  background: white;
+  padding: 40px;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 9px;
+  box-shadow: 0 10px 45px #00000003;
+}
+.login-card h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+.login-card > p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+.login-card form {
+  display: grid;
+  gap: 20px;
+}
+.login-card .callout {
+  margin-top: 20px;
+  font-size: 11px;
+}
+.login-card .foot {
+  display: block;
+  text-align: center;
+  margin-top: 25px;
+  font-size: 12px;
+  color: #a18b42;
+}
+.password-field {
+  display: flex;
+  position: relative;
+}
+.password-field input {
+  padding-right: 52px;
+}
+.password-field button {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.login-brand {
+  display: none;
+  margin-bottom: 25px;
+}
+.recovery {
+  margin-top: 16px;
+  text-align: center;
+}
+.login-copyright {
+  margin-top: 25px;
+  text-align: center;
+  color: #aaa;
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .login-layout {
+    display: block;
+  }
+  .login-scene {
+    display: none;
+  }
+  .login-panel {
+    min-height: 100dvh;
+    padding: 22px 16px;
+  }
+  .login-card {
+    padding: 26px 22px;
+  }
+  .login-brand {
+    display: block;
+    color: #ae8b27;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .login-card input {
+    font-size: 16px;
+  }
+}
