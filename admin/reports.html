@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="CentriTruck Reports" />
     <title>Reports · CentriTruck</title>
-    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/layout.css" />
@@ -35,11 +35,6 @@
           ><button type="button" class="button" id="export">Export Summary CSV</button
           ><button type="button" class="button" id="print">Print / Save as PDF</button>
         </form>
-        <p class="callout">
-          Dates use Asia/Manila. Dispatch metrics use planned departure date. Repair metrics use
-          completion date. Attendance uses shift start date; only completed shifts contribute hours.
-          Availability is current.
-        </p>
         <section class="card">
           <div class="card-head"><h2>Operational Insights</h2></div>
           <div class="grid three">
@@ -47,21 +42,21 @@
               <div class="stat-icon" data-icon="truck"></div>
               <div>
                 <div class="stat-value" id="utilization">—</div>
-                <small>Fleet Currently Unavailable</small>
+                <small>Unavailable Trucks </small>
               </div>
             </article>
             <article class="card stat">
               <div class="stat-icon green" data-icon="dispatch"></div>
               <div>
                 <div class="stat-value" id="on-time">—</div>
-                <small>On-time Deliveries</small>
+                <small>Active Trucks</small>
               </div>
             </article>
             <article class="card stat">
               <div class="stat-icon" data-icon="attendance"></div>
               <div>
                 <div class="stat-value" id="attendance-hours">—</div>
-                <small>Completed Shift Hours</small>
+                <small>Completed Hours Delivery </small>
               </div>
             </article>
           </div>

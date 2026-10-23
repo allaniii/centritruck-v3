@@ -45,7 +45,7 @@ if (context) {
     );
     setText(
       '#weekly-summary',
-      `${summary.weekly.reduce((n, r) => n + Number(r.trips), 0)} trips scheduled over the last seven Manila calendar days.`,
+      `${summary.weekly.reduce((n, r) => n + Number(r.trips), 0)} trips scheduled over the last seven days.`,
     );
     renderTable(
       $('#recent-attendance'),

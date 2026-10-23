@@ -75,7 +75,7 @@ export async function renderCoding(truck, company, delivery) {
   ]);
   setText(
     '#coding-context',
-    `Evaluated ${dateTime(now)} · ${area || 'No area configured'} · Asia/Manila. Coding permission does not override maintenance or dispatch restrictions.`,
+    `Evaluated ${dateTime(now)} · ${area || 'No area configured'} · Asia/Manila. `,
   );
 }
 export function attendanceControls(getState, refresh) {
@@ -90,8 +90,8 @@ export function attendanceControls(getState, refresh) {
         !(await confirmAction(
           i ? 'Time out?' : 'Time in?',
           i
-            ? 'This will close your current shift using the server time.'
-            : 'This will start your shift using the server time.',
+            ? 'Close your current shift using the server time.'
+            : 'Start your shift using the server time.',
         ))
       )
         return;

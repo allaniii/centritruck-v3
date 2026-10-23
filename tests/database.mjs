@@ -281,6 +281,24 @@ await db.exec('rollback');
 await as(admin);
 console.log('PASS selected-trip truck options: split windows, gaps, plate suffix, weekday/weekend, Manila timezone and unknown-policy distinction');
 
+await db.exec('begin');
+const scheduledRepair = {
+  truck_id: truck.id,
+  report_id: report.id,
+  service_type: 'Brakes',
+  starts_at: start,
+  ends_at: end,
+  status: 'Scheduled',
+  priority: 'Urgent',
+};
+const scheduledService = await cmd('service_save', scheduledRepair);
+assert.equal((await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0].status, 'Scheduled');
+assert.equal((await db.query("select count(*)::int n from public.report_overview where id=$1 and status in ('Open','Reviewed')", [report.id])).rows[0].n, 0);
+await cmd('service_save', { ...scheduledRepair, id: scheduledService.id, status: 'Cancelled' });
+assert.equal((await db.query("select count(*)::int n from public.report_overview where id=$1 and status in ('Open','Reviewed')", [report.id])).rows[0].n, 1);
+await db.exec('rollback');
+console.log('PASS scheduling removes reports from the pending queue; cancellation restores them');
+
 const service = await cmd('service_save', {
   truck_id: truck.id,
   report_id: report.id,

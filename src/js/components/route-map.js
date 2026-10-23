@@ -57,7 +57,7 @@ export function routeMap(target, message) {
       if (!summary) throw new Error('No road route returned. Verify the pickup and delivery locations.');
       route = L.geoJSON(result, { style: { color: '#c19c25', weight: 5 } }).addTo(map);
       const estimate = (summary.distance / 1000).toFixed(1) + ' km - about ' + Math.round(summary.duration / 60) + ' min.';
-      message.textContent = estimate + (locations.estimated ? ' Endpoints estimated from location names; verify the map pins or save exact coordinates.' : '') + ' OpenRouteService estimate, not live GPS. Verify truck access and local restrictions.';
+      message.textContent = estimate + 'The route is not live tracking. Also cannot detect if trucks are allowed on this route.';
     } catch (error) {
       if (current === version) message.textContent = errorMessage(error);
     }

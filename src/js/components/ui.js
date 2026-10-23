@@ -176,7 +176,8 @@ export function handleForm(form, submit, after = () => {}) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (form.dataset.pending === 'true' || !form.reportValidity()) return;
-    const buttons = $$('button[type=submit]', form);
+    const buttons = Array.from(form.elements).filter((field) => field.tagName === 'BUTTON' && field.type === 'submit');
+    const disabledStates = buttons.map((button) => button.disabled);
     const message = $('.form-message', form);
     form.dataset.pending = 'true';
     buttons.forEach((b) => (b.disabled = true));
@@ -191,7 +192,7 @@ export function handleForm(form, submit, after = () => {}) {
       else toast(errorMessage(error), true);
     } finally {
       form.dataset.pending = 'false';
-      buttons.forEach((b) => (b.disabled = false));
+      buttons.forEach((b, index) => (b.disabled = disabledStates[index]));
     }
   });
 }

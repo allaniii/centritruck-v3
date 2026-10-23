@@ -7,15 +7,7 @@ export async function liveUpdates(tables, refresh) {
   let timer;
   let busy = false;
   let rerun = false;
-  let subscribed = false;
   let stopped = false;
-  const state = (text, stale = false) => {
-    const node = $('#live-state');
-    if (node) {
-      node.textContent = text;
-      node.classList.toggle('stale', stale);
-    }
-  };
   async function reconcile() {
     if (stopped || document.hidden) return;
     if (busy) {
@@ -26,9 +18,7 @@ export async function liveUpdates(tables, refresh) {
     try {
       await refresh();
       $('#live-error')?.remove();
-      state(subscribed ? 'Live updates' : 'Polling · 30 seconds', !subscribed);
     } catch (error) {
-      state('Stale · reconnecting', true);
       let notice = $('#live-error');
       if (!notice) {
         notice = el('div', 'callout error-box setup-notice');
@@ -53,10 +43,8 @@ export async function liveUpdates(tables, refresh) {
   for (const table of tables)
     channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, schedule);
   channel.subscribe((status) => {
-    subscribed = status === 'SUBSCRIBED';
-    state(subscribed ? 'Live updates' : 'Reconnecting', !subscribed);
     // Subscribe then fetch: reconciles changes made while initial state was loading.
-    if (subscribed) schedule();
+    if (status === 'SUBSCRIBED') schedule();
   });
   const poll = setInterval(reconcile, 30000);
   const onVisible = () => {

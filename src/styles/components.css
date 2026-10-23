@@ -280,19 +280,6 @@ td .button {
 .setup-notice {
   margin-bottom: 20px;
 }
-.live-state {
-  font-size: 11px;
-  color: var(--green);
-  white-space: nowrap;
-}
-.live-state.stale {
-  color: var(--amber);
-}
-.live-state:before {
-  content: '●';
-  font-size: 8px;
-  margin-right: 6px;
-}
 .dialog {
   border: 0;
   border-radius: 12px;
@@ -328,6 +315,25 @@ td .button {
   gap: 10px;
   padding-top: 20px;
   flex-wrap: wrap;
+}
+.service-footer {
+  padding: 18px 22px;
+  border-top: 1px solid var(--line);
+  flex-direction: column;
+  align-items: stretch;
+}
+.service-save-actions,
+.service-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.service-status-actions #save-service {
+  margin-left: 260px;
+}
+.service-save-actions {
+  justify-content: space-between;
 }
 .dialog form > .form-message {
   margin: 0 22px 20px;

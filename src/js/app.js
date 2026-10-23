@@ -27,8 +27,6 @@ export async function startPage() {
       );
     // Inbox requests must not delay the operational page's initial fetch.
     void notifications(profile).catch(() => toast('Notifications are temporarily unavailable.', true));
-    $('#live-state').textContent = 'Connected';
-    $('#live-state').classList.remove('stale');
     watchInbox(profile);
     void openLinkedRecord();
     return { profile, company };

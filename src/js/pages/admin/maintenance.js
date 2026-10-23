@@ -14,16 +14,19 @@ import {
   toast,
 } from '../../components/ui.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { list, rpc, command } from '../../services/api.js';
+import { list, command } from '../../services/api.js';
+import { maintenanceSummary, pendingReportStatuses } from '../../services/maintenance.js';
 import { requireClient } from '../../lib/supabase-client.js';
 import { liveUpdates } from '../../services/realtime.js';
-import { dateTime, date, localInput, toInstant, errorMessage } from '../../utils/format.js';
+import { date, localDay, errorMessage } from '../../utils/format.js';
+import { maintenanceInterval, configureServiceActions } from '../../components/maintenance-service.js';
 if (await startPage()) {
   const form = $('#service-dialog-form');
   const review = $('#review-dialog-form');
   const filters = $('#filters');
   let tab = 'schedule';
   let table;
+  let originalService = {};
   async function openService(row = {}, report = null) {
     const trucks = await list('truck_overview', {
       filters: [['is', 'archived_at', null]],
@@ -35,8 +38,7 @@ if (await startPage()) {
       status: 'Scheduled',
       priority: 'Medium',
       ...row,
-      starts_at: localInput(row.starts_at),
-      ends_at: localInput(row.ends_at),
+      scheduled_date: row.starts_at ? localDay(row.starts_at) : '',
     });
     if (report) {
       form.elements.report_id.value = report.id;
@@ -45,6 +47,8 @@ if (await startPage()) {
       form.elements.priority.value = report.priority;
       form.elements.notes.value = report.description;
     }
+    originalService = row;
+    configureServiceActions($('#service-dialog'), row);
     showDialog($('#service-dialog'));
   }
   function serviceActions(row) {
@@ -52,7 +56,7 @@ if (await startPage()) {
   }
   function reportActions(row) {
     const node = el('div', 'actions');
-    node.append(
+    if (pendingReportStatuses.includes(row.status)) node.append(
       button('Review', () => {
         fillForm(review, { id: row.id, status: 'Reviewed', action_taken: row.action_taken });
         showDialog($('#review-dialog'));
@@ -89,6 +93,7 @@ if (await startPage()) {
   function makeTable() {
     const reportTab = tab === 'reports';
     const alertTab = tab === 'alerts';
+    $('#report-status-filter').hidden = !reportTab;
     table = dataTable($('#maintenance-table'), {
       table: alertTab ? 'truck_overview' : reportTab ? 'report_overview' : 'service_overview',
       options: () => ({
@@ -102,7 +107,11 @@ if (await startPage()) {
                 ['in', 'maintenance_status', ['Due Soon', 'Overdue']],
               ]
             : reportTab
-              ? []
+              ? (filters.elements.report_status.value === 'pending'
+                  ? [['in', 'status', pendingReportStatuses]]
+                  : filters.elements.report_status.value
+                    ? [['eq', 'status', filters.elements.report_status.value]]
+                    : [])
               : [
                   [
                     'in',
@@ -164,7 +173,7 @@ if (await startPage()) {
               { label: 'ID', key: 'code' },
               { label: 'Truck', key: 'truck_code' },
               { label: 'Service Type', key: 'service_type' },
-              { label: 'Scheduled Date', render: (r) => dateTime(r.starts_at) },
+              { label: 'Scheduled Date', render: (r) => date(r.starts_at) },
               { label: 'Priority', render: (r) => badge(r.priority) },
               { label: 'Status', render: (r) => badge(r.status) },
               { label: 'Mechanic', key: 'mechanic' },
@@ -174,12 +183,19 @@ if (await startPage()) {
     return table.load();
   }
   $('#new-service').onclick = () => openService().catch((e) => toast(errorMessage(e), true));
+  form.addEventListener('submit', (event) => {
+    const status = event.submitter?.dataset.serviceStatus;
+    if (status && status !== form.elements.status.value && form.dataset.pending !== 'true') {
+      form.elements.status.value = status;
+      form.dataset.requestId = crypto.randomUUID();
+    }
+  });
   handleForm(
     form,
     (data, id) =>
       command(
         'service_save',
-        { ...data, starts_at: toInstant(data.starts_at), ends_at: toInstant(data.ends_at) },
+        { ...data, ...maintenanceInterval(data.scheduled_date, originalService) },
         id,
       ),
     async () => {
@@ -202,10 +218,10 @@ if (await startPage()) {
   filterEvents(filters, () => table.load(true));
   await makeTable().catch(() => {});
   async function refresh() {
-    const summary = await rpc('dashboard_summary');
+    const summary = await maintenanceSummary(requireClient());
     setText('#scheduled', summary.scheduled_services);
     setText('#open-repairs', summary.open_repairs);
-    setText('#urgent', summary.urgent_reports);
+    setText('#urgent', summary.urgent_maintenance);
     await table.load();
   }
   await liveUpdates(['maintenance_schedules', 'maintenance_reports', 'trucks'], refresh);

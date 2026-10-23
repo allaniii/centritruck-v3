@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="CentriTruck Maintenance Monitoring" />
     <title>Maintenance Monitoring · CentriTruck</title>
-    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/layout.css" />
@@ -42,14 +42,14 @@
             <div class="stat-icon" data-icon="maintenance"></div>
             <div>
               <div class="stat-value" id="open-repairs">—</div>
-              <small>Open Repairs</small>
+              <small title="Pending driver reports plus scheduled and in-progress services">Repairs</small>
             </div>
           </article>
           <article class="card stat">
             <div class="stat-icon red" data-icon="empty"></div>
             <div>
               <div class="stat-value" id="urgent">—</div>
-              <small>Urgent Reports</small>
+              <small title="Urgent pending reports plus urgent scheduled and in-progress services">Urgent Maintenance</small>
             </div>
           </article>
         </div>
@@ -90,8 +90,18 @@
             </button>
           </div>
           <form id="filters" class="toolbar">
+            <label id="report-status-filter" hidden>
+              Report status<select name="report_status">
+                <option value="pending">Awaiting action</option>
+                <option value="">All reports</option>
+                <option value="Open">Open</option>
+                <option value="Reviewed">Reviewed</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </label>
             <label class="search"
-              >Search service / issue<input type="text" name="search" id="search" /></label
+              >Search maintenance<input type="text" name="search" id="search" /></label
             ><label class=""
               >Priority<select name="priority">
                 <option value="">All</option>
@@ -120,7 +130,7 @@
       <div class="dialog-body">
         <form id="service-dialog-form" class="">
           <div class="form-grid">
-            <input type="hidden" name="id" /><input type="hidden" name="report_id" /><label class=""
+            <input type="hidden" name="id" /><input type="hidden" name="report_id" /><input type="hidden" name="status" /><label class=""
               >Truck *<select name="truck_id" id="truck_id" required>
                 <option value="">Select…</option>
               </select></label
@@ -131,16 +141,10 @@
                 id="service_type"
                 required /></label
             ><label class=""
-              >Start (Asia/Manila) *<input
-                type="datetime-local"
-                name="starts_at"
-                id="starts_at"
-                required /></label
-            ><label class=""
-              >End (Asia/Manila) *<input
-                type="datetime-local"
-                name="ends_at"
-                id="ends_at"
+              >Scheduled Date (Asia/Manila) *<input
+                type="date"
+                name="scheduled_date"
+                id="scheduled_date"
                 required /></label
             ><label class=""
               >Priority *<select name="priority" required>
@@ -148,13 +152,6 @@
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
                 <option value="Urgent">Urgent</option>
-              </select></label
-            ><label class=""
-              >Status *<select name="status" required>
-                <option value="Scheduled">Scheduled</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-                <option value="Cancelled">Cancelled</option>
               </select></label
             ><label class=""
               >Assigned Mechanic<input type="text" name="mechanic" id="mechanic" /></label
@@ -180,10 +177,19 @@
             </label>
           </div>
           <p class="form-message" role="alert"></p>
-          <div class="dialog-footer">
-            <button class="button primary" type="submit">Save Service</button>
-          </div>
         </form>
+      </div>
+      <div class="dialog-footer service-footer">
+        <div class="service-save-actions">
+          <span id="service-current-status" role="status"></span>
+        </div>
+        <div class="service-status-actions" role="group" aria-label="Maintenance status actions">
+          <button class="button" type="submit" form="service-dialog-form" data-service-status="Scheduled">Scheduled</button>
+          <button class="button" type="submit" form="service-dialog-form" data-service-status="In Progress">In Progress</button>
+          <button class="button" type="submit" form="service-dialog-form" data-service-status="Completed">Complete</button>
+          <button class="button danger" type="submit" form="service-dialog-form" data-service-status="Cancelled">Cancelled</button>
+          <button class="button primary" type="submit" form="service-dialog-form" id="save-service">Save Changes</button>
+        </div>
       </div>
     </dialog>
     <dialog class="dialog" id="review-dialog" aria-labelledby="review-dialog-title">

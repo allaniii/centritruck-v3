@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="CentriTruck Welcome" />
     <title>Welcome · CentriTruck</title>
-    <link rel="icon" href="/icons/truck.svg" type="image/svg+xml" />
+    <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/layout.css" />
@@ -24,7 +24,6 @@
       <div class="page-header">
         <div>
           <h1>Welcome</h1>
-          <p>Here is your driver overview for today.</p>
         </div>
         <div class="page-actions"></div>
       </div>
@@ -39,7 +38,7 @@
           <p id="coding-context" class="footer-note"></p>
         </section>
         <section class="card">
-          <div class="card-head"><h2>Current Delivery</h2></div>
+          <div class="card-head"><h2>On Delivery</h2></div>
           <div id="current-delivery" class="details"></div>
           <div class="actions" style="margin-top: 18px">
             <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
@@ -59,14 +58,15 @@
         </section>
         <section class="card">
           <div class="card-head"><h2>Your Weekly Report</h2></div>
+          <p id="weekly-chart-label" class="muted">Your trips over the last seven days</p>
           <div class="chart-box">
             <canvas
               id="weekly-chart"
               role="img"
-              aria-label="Your trips over the last seven days"
+              aria-labelledby="weekly-chart-label"
             ></canvas>
           </div>
-          <p id="weekly-summary" class="muted"></p>
+          <p id="weekly-summary" class="muted" hidden></p>
         </section>
         <section class="card">
           <div class="card-head">

@@ -29,8 +29,8 @@ export function mountLayout(profile, company) {
   sidebar.setAttribute('aria-label', 'Main navigation');
   const brand = el('a', 'brand');
   brand.href = appUrl(`${role}/dashboard.html`);
-  const name = el('span', '', 'CentriTruck');
-  name.append(el('small', '', 'Fleet management'));
+  const name = el('span', '', 'Owens Trucking');
+  name.append(el('small', '', 'Centritruck '));
   const logo = el('img', 'brand-logo');
   logo.src = appUrl('images/logo.jpg');
   logo.alt = '';
@@ -95,9 +95,6 @@ export function mountLayout(profile, company) {
   );
   left.append(menu, crumb);
   const right = el('div', 'header-right');
-  const live = el('span', 'live-state stale', 'Connecting');
-  live.id = 'live-state';
-  live.setAttribute('role', 'status');
   const bell = button(
     '',
     async () => {
@@ -124,7 +121,7 @@ export function mountLayout(profile, company) {
     .slice(0, 2)
     .join('');
   user.append(el('span', 'avatar', initials), userInfo);
-  right.append(live, bell, user);
+  right.append(bell, user);
   header.append(left, right);
   const drawer = el('dialog', 'drawer');
   drawer.id = 'nav-drawer';
