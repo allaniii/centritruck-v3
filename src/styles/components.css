@@ -1,8 +1,8 @@
 .card {
   background: white;
-  border: 1px solid #f0f0f3;
+  border: 1px solid #f1f1f3;
   border-radius: var(--radius);
-  padding: 22px;
+  padding: 20px;
   box-shadow: var(--shadow);
   min-width: 0;
 }
@@ -11,13 +11,13 @@
   border: 1px solid var(--line);
   background: white;
   color: #444;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 10px 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: normal;
 }
@@ -34,9 +34,9 @@
   background: #303030;
 }
 .button.gold {
-  background: #d1ae36;
-  border-color: #d1ae36;
-  color: #31270d;
+  background: #d4af30;
+  border-color: #d4af30;
+  color: #111;
 }
 .button.danger {
   color: #b73d44;
@@ -44,7 +44,7 @@
   background: #fff8f8;
 }
 .button.link {
-  color: #9a7b1e;
+  color: #c49406;
   border-color: transparent;
   background: transparent;
 }
@@ -53,7 +53,7 @@
   min-height: 44px;
   border: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,21 +63,21 @@
   background: #f1f1f3;
 }
 .stat-icon {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
-  background: #f3f1e7;
+  background: #fdf8e6;
   color: var(--gold);
   display: grid;
   place-items: center;
   margin-bottom: 20px;
 }
 .stat-icon.green {
-  background: #e7f8f2;
+  background: #ecfdf6;
   color: var(--green);
 }
 .stat-icon.red {
-  background: #fff0f1;
+  background: #fff2f3;
   color: var(--red);
 }
 .stat-icon.dark {
@@ -85,7 +85,7 @@
   color: white;
 }
 .stat-value {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.6px;
   margin-bottom: 4px;
@@ -94,7 +94,7 @@
   display: block;
 }
 .stat .hint {
-  font-size: 10px;
+  font-size: 11px;
   color: #a5a6ac;
   margin-top: 5px;
 }
@@ -104,23 +104,23 @@
   gap: 4px;
   padding: 4px 7px;
   background: #f3f4f6;
-  border-radius: 5px;
+  border-radius: 999px;
   color: #60646c;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 .badge.green {
-  color: #147d65;
-  background: #e8f7f2;
+  color: #008c76;
+  background: #ecfdf5;
 }
 .badge.red {
-  color: #c64a50;
+  color: #ef303e;
   background: #fff0f0;
 }
 .badge.amber {
-  color: #9b721c;
-  background: #fff7df;
+  color: #c29200;
+  background: #fffae9;
 }
 .plate {
   background: #111;
@@ -141,20 +141,20 @@ table {
   border-collapse: collapse;
   min-width: 680px;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
 }
 th {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: #9b9da5;
+  color: #a7adb7;
   font-weight: 500;
   border-bottom: 1px solid var(--line);
-  padding: 14px 10px;
+  padding: 16px 20px;
   white-space: nowrap;
 }
 td {
-  padding: 15px 10px;
+  padding: 18px 20px;
   border-bottom: 1px solid #f2f2f5;
   vertical-align: middle;
   line-height: 1.5;
@@ -190,8 +190,8 @@ td .button {
   display: flex;
   gap: 4px;
   margin: 4px 0 20px;
-  background: #f1f2f4;
-  border-radius: 20px;
+  background: #f5f5f5;
+  border-radius: 999px;
   padding: 4px;
   width: max-content;
   max-width: 100%;
@@ -200,10 +200,10 @@ td .button {
   padding: 10px 16px;
   min-height: 44px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 999px;
   background: transparent;
   color: #868992;
-  font-size: 12px;
+  font-size: 13px;
 }
 .tabs button[aria-selected='true'] {
   color: #222;
@@ -216,13 +216,13 @@ td .button {
   align-items: center;
   gap: 10px;
   margin-top: 18px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .chart-box {
   position: relative;
-  min-height: 230px;
-  height: 230px;
+  min-height: 210px;
+  height: 210px;
   max-width: 100%;
 }
 .chart-box canvas {
@@ -235,14 +235,14 @@ td .button {
 }
 .detail {
   padding: 14px;
-  background: #fafafb;
-  border-radius: 6px;
+  background: #fafafa;
+  border-radius: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .detail small {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 8px;
@@ -255,7 +255,7 @@ td .button {
   justify-content: space-between;
   gap: 20px;
   padding: 13px 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .key-value span {
   color: #9a9ca5;
@@ -268,7 +268,7 @@ td .button {
   background: #fffbed;
   border-radius: 7px;
   padding: 13px 15px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: #8a7229;
 }
@@ -307,7 +307,7 @@ td .button {
   z-index: 2;
 }
 .dialog-body {
-  padding: 22px;
+  padding: 20px;
 }
 .dialog-footer {
   display: flex;
@@ -432,7 +432,7 @@ td .button {
   justify-content: center;
   border: 1px solid var(--line);
   padding: 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
 }
 .status-choices label:has(:checked) {
@@ -448,7 +448,7 @@ td .button {
 .route-message {
   padding: 10px 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .contact-banner {
   background: #0e0e0e;
@@ -466,7 +466,7 @@ td .button {
 .notification-count {
   background: #d75050;
   color: white;
-  border-radius: 20px;
+  border-radius: 999px;
   padding: 2px 5px;
   font-size: 9px;
 }
@@ -505,4 +505,135 @@ td .button {
   position: absolute;
   top: 2px;
   right: 0;
+}
+
+/* Reference components shared by both portals. */
+.stat small { font-size: 14px; }
+.stat-icon .icon { width: 18px; height: 18px; }
+.badge { font-weight: 400; padding: 3px 8px; }
+.plate { font-family: ui-monospace, Consolas, monospace; }
+th { background: #fafafa; }
+td { color: #78818d; }
+td:first-child { color: var(--ink); }
+td strong { color: var(--ink); font-weight: 500; }
+td .button { min-height: 36px; }
+.tabs { padding: 4px; gap: 0; margin: 0 0 24px; }
+.tabs button { min-height: 36px; padding: 8px 20px; font-size: 14px; }
+.tabs button[aria-selected='true'] { font-weight: 500; box-shadow: none; }
+.button { transition: background-color 150ms, border-color 150ms; font-weight: 500; }
+.button.gold:hover { background: #c5a128; border-color: #c5a128; }
+.card-head .button.link { min-height: 24px; padding: 0; font-size: 12px; }
+.dialog-head { padding: 18px 24px; }
+.dialog-body { padding: 20px 24px 24px; }
+.dialog-footer .button.primary,
+body[data-page='settings'] form .button.primary {
+  background: var(--gold); border-color: var(--gold); color: var(--ink);
+}
+.service-status-actions #save-service { margin-left: auto; }
+.detail { padding: 16px; border-radius: 8px; }
+.detail small { font-size: 11px; font-weight: 400; color: #a5abb4; }
+.detail strong { font-size: 14px; font-weight: 600; }
+.empty { padding: 56px 16px; color: #a5abb4; }
+.empty svg { background: #f5f5f5; border-radius: 50%; padding: 10px; width: 40px; height: 40px; }
+.empty small { color: #b6bdc7; }
+.report-item { border-color: #f0f0f2; padding: 16px; }
+.upload-zone { border: 2px dashed var(--line); padding: 30px 24px; }
+.contact-banner { border-radius: 12px; padding: 24px 20px; }
+.contact-banner .button { flex-shrink: 0; }
+
+/* Horizontal management summaries and vertical dashboard metrics. */
+body[data-role='admin']:not([data-page='dashboard']):not([data-page='reports']) .stat {
+  display: flex; align-items: center; gap: 16px; min-height: 94px; box-shadow: none;
+}
+body[data-role='admin']:not([data-page='dashboard']):not([data-page='reports']) .stat-icon {
+  margin: 0; width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+}
+body[data-role='admin'][data-page='attendance'] .stat-icon:not(.dark):not(.green) {
+  background: var(--gold); color: white;
+}
+body[data-role='admin'][data-page='attendance'] .stat-icon.green { background: #10b981; color: white; }
+body[data-role='admin'][data-page='maintenance'] .stat-icon:not(.dark):not(.red),
+body[data-role='admin'][data-page='trucks'] .stat-icon:not(.dark):not(.green) {
+  background: #f59e0b; color: white;
+}
+body[data-role='admin'][data-page='maintenance'] .stat-icon.red { background: #f43f46; color: white; }
+body[data-role='admin'][data-page='dashboard'] .stat { min-height: 164px; }
+#truck-info .detail {
+  display: flex; justify-content: space-between; gap: 16px; padding: 16px 0;
+  border-radius: 0; border-bottom: 1px solid #fafafa; background: white;
+}
+#truck-info .detail small { text-transform: none; font-size: 14px; margin: 0; }
+#truck-info .detail strong { text-align: right; }
+#truck-info .detail .badge { background: transparent; }
+#recent-dispatch table, #maintenance-alert-list table { min-width: 420px; }
+body[data-role='admin'][data-page='dashboard'] .card:has(#attendance-monitor),
+body[data-role='admin'][data-page='dashboard'] .card:has(#delivery-monitor) { min-height: 300px; }
+body[data-role='admin'][data-page='dispatch'] #filters,
+body[data-role='admin'][data-page='maintenance'] #filters {
+  background: white; padding: 16px; border: 1px solid #f1f1f3; border-radius: 12px;
+}
+#dispatch-table, #maintenance-table { padding: 0; overflow: hidden; }
+#dispatch-table > .pager, #maintenance-table > .pager { padding: 0 20px 20px; }
+#dispatch-table > .empty, #maintenance-table > .empty { margin: 0; }
+#account-form .check-row { padding: 12px 0; }
+#account-form input[type='checkbox'] {
+  appearance: none; width: 36px; height: 20px; min-height: 20px; padding: 2px;
+  border: 0; border-radius: 999px; background: #d9dce1; cursor: pointer;
+}
+#account-form input[type='checkbox']::before {
+  content: ''; display: block; width: 16px; height: 16px;
+  background: white; border-radius: 50%; transition: transform 150ms;
+}
+#account-form input[type='checkbox']:checked { background: var(--gold); }
+#account-form input[type='checkbox']:checked::before { transform: translateX(16px); }
+
+/* Driver information groups and large shift/status actions. */
+body[data-role='driver'] #driver-info,
+body[data-role='driver'] #current-delivery,
+body[data-role='driver'] #assigned-truck,
+body[data-role='driver'] #coding-details,
+body[data-role='driver'] #report-vehicle { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body[data-role='driver'] #driver-info .detail,
+body[data-role='driver'][data-page='dashboard'] #assigned-truck .detail { background: white; padding: 4px 0; }
+body[data-role='driver'] .actions.wide { flex-wrap: nowrap; gap: 16px; }
+body[data-role='driver'] .actions.wide > .button { flex: 1; min-height: 64px; border-radius: 12px; }
+body[data-role='driver'] .status-choices { gap: 16px; }
+body[data-role='driver'] .status-choices label {
+  min-height: 72px; background: #fafafa; border-color: transparent; font-weight: 500;
+}
+body[data-role='driver'] .status-choices label:has(:checked) {
+  background: #fffbeb; border-color: #f5b800; color: #b76b00;
+}
+#vehicle-details .detail {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  border-bottom: 1px solid #f8f8f8; background: white; padding: 16px 0;
+}
+#vehicle-details .detail small { font-size: 14px; text-transform: none; margin: 0; }
+#vehicle-details .detail strong { text-align: right; }
+body[data-role='driver'][data-page='maintenance'] #report-form > .dialog-footer { justify-content: flex-start; }
+@media (max-width: 800px) {
+  body[data-role='driver'] #driver-info,
+  body[data-role='driver'] #current-delivery,
+  body[data-role='driver'] #assigned-truck,
+  body[data-role='driver'] #coding-details,
+  body[data-role='driver'] #report-vehicle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contact-banner { flex-wrap: wrap; }
+}
+@media (max-width: 540px) {
+  body[data-role='driver'] #driver-info,
+  body[data-role='driver'] #current-delivery,
+  body[data-role='driver'] #assigned-truck,
+  body[data-role='driver'] #coding-details,
+  body[data-role='driver'] #report-vehicle,
+  .details { grid-template-columns: minmax(0, 1fr); }
+  body[data-role='driver'] .actions.wide { flex-wrap: wrap; }
+  .tabs button { padding: 8px 16px; font-size: 13px; }
+  body[data-role='admin'][data-page='dashboard'] .stat { min-height: auto; }
+  .service-status-actions #save-service { margin-left: 0; }
+}
+
+.tabs { overflow-x: auto; flex-wrap: nowrap; }
+.tabs button { flex-shrink: 0; }
+@media print {
+  .app-header { display: none; }
 }

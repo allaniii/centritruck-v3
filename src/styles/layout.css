@@ -2,14 +2,14 @@
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--sidebar);
-  background: #0c0c0c;
-  color: #a8a8a8;
+  background: #0a0a0a;
+  color: #c5c9d0;
   display: flex;
   flex-direction: column;
   z-index: 30;
 }
 .brand {
-  height: 76px;
+  height: 64px;
   padding: 24px;
   display: flex;
   align-items: center;
@@ -19,7 +19,7 @@
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.6px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font);
 }
 .brand span small {
   display: block;
@@ -40,7 +40,7 @@
   height: 29px;
 }
 .sidebar nav {
-  padding: 18px 14px;
+  padding: 16px 12px;
   display: grid;
   gap: 4px;
 }
@@ -48,10 +48,10 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 12px 13px;
-  min-height: 46px;
-  font-size: 13px;
-  border-radius: 6px;
+  padding: 12px 14px;
+  min-height: 48px;
+  font-size: 14px;
+  border-radius: 8px;
 }
 .nav-link:hover {
   background: #181818;
@@ -59,8 +59,8 @@
   color: #eee;
 }
 .nav-link.active {
-  color: #d2b244;
-  background: #2e2711;
+  color: #e0b820;
+  background: #292411;
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -78,14 +78,14 @@
   display: block;
   padding: 12px;
   background: #28220f;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
   color: #d1b649;
   margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
 .app-header {
-  height: 76px;
+  height: 64px;
   margin-left: var(--sidebar);
   background: white;
   border-bottom: 1px solid var(--line);
@@ -93,7 +93,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 28px;
+  padding: 0 24px;
 }
 .breadcrumb {
   display: flex;
@@ -115,10 +115,10 @@
   gap: 10px;
 }
 .avatar {
-  height: 34px;
-  width: 34px;
+  height: 36px;
+  width: 36px;
   border-radius: 50%;
-  background: #d4b443;
+  background: #d4af30;
   color: #352b0e;
   display: grid;
   place-items: center;
@@ -136,7 +136,7 @@
 }
 .main {
   margin-left: var(--sidebar);
-  padding: 28px;
+  padding: 24px;
   max-width: 2300px;
   min-width: 0;
 }
@@ -145,20 +145,20 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-bottom: 25px;
+  margin-bottom: 24px;
 }
 .page-header p {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 5px;
 }
 .stack {
   display: grid;
-  gap: 20px;
+  gap: 24px;
 }
 .grid {
   display: grid;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
 }
 .grid.two {
@@ -182,7 +182,7 @@
   grid-column: 1/-1;
 }
 .narrow {
-  max-width: 860px;
+  max-width: 1024px;
 }
 .toolbar {
   display: flex;
@@ -266,10 +266,10 @@
 }
 @media (min-width: 1800px) {
   .main {
-    padding: 32px;
+    padding: 24px;
   }
   .card {
-    padding: 25px;
+    padding: 20px;
   }
   .grid {
     gap: 24px;
@@ -473,4 +473,28 @@
 .sidebar .button.drawer-close {
   background: transparent;
   border-color: #333;
+}
+
+/* Shared reference shell; preserve navigation labels and actions. */
+.app-header { position: sticky; top: 0; z-index: 20; }
+.breadcrumb { gap: 10px; font-size: 14px; }
+.user-block { border-left: 1px solid var(--line); padding-left: 12px; }
+.user-block strong { font-size: 14px; font-weight: 500; }
+.user-block small { font-size: 12px; margin-top: 0; }
+.sidebar nav { overflow-y: auto; }
+.sidebar-bottom .nav-link { color: #c5c9d0; }
+.nav-link.active { font-weight: 500; }
+.brand { font-size: 16px; letter-spacing: -0.4px; padding: 16px 24px; }
+.brand span small { font-size: 8px; }
+.sidebar-contact { border: 1px solid #493d0f; }
+@media (max-width: 800px) {
+  .user-block { padding-left: 8px; }
+  .breadcrumb { font-size: 12px; }
+}
+
+/* Grid children may shrink around scrollable tabs and record tables. */
+.stack > *, .grid > * { min-width: 0; }
+.app-header .mobile-menu { display: none; }
+@media (max-width: 800px) {
+  .app-header .mobile-menu { display: inline-flex; }
 }

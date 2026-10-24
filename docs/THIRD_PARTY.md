@@ -15,4 +15,4 @@ The generated truck photo lives in `public/images/login-truck.png`; see SCREENSH
 
 OpenStreetMap data/tiles and OpenRouteService responses have separate attribution and usage requirements. Keep the visible map attribution and the provider credit in route estimates. Neither maps nor charts are fabricated screenshot images.
 
-No custom font file was supplied. Arial / Helvetica / sans-serif is used as a system fallback, avoiding an undisclosed font download or license dependency.
+Poppins (400, 500, 600, 700) is bundled locally in `public/fonts` to match the reference typography. It is distributed under the SIL Open Font License 1.1; see `public/fonts/OFL.txt`. Arial / Helvetica / sans-serif remains the fallback.

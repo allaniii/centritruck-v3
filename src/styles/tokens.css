@@ -1,15 +1,44 @@
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Poppins-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Poppins-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Poppins-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: Poppins;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Poppins-Bold.ttf') format('truetype');
+}
+
 :root {
   --ink: #111111;
-  --muted: #74777f;
-  --gold: #c5a534;
-  --gold-light: #fff9e4;
-  --bg: #f7f8fa;
-  --line: #e9eaee;
-  --green: #168c70;
-  --red: #d4545a;
-  --amber: #aa7616;
+  --muted: #969da9;
+  --gold: #d4af30;
+  --gold-light: #fdf8e6;
+  --bg: #fafafa;
+  --line: #ededf0;
+  --green: #008c76;
+  --red: #f43f46;
+  --amber: #c9980c;
   --sidebar: 260px;
-  --radius: 10px;
-  --shadow: 0 2px 8px #15203304;
-  --font: Arial, Helvetica, sans-serif;
+  --radius: 12px;
+  --shadow: 0 2px 2px #11111104;
+  --font: Poppins, Arial, Helvetica, sans-serif;
 }

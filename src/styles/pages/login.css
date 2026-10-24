@@ -7,12 +7,12 @@
   position: relative;
   background:
     linear-gradient(180deg, #221b1366, #05050544 40%, #050505b3),
-    url('/images/login-truck.jpg') right/cover;
+    url('/images/login-truck2.png') center/cover;
   color: white;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 48px 56px;
+  padding: 64px;
 }
 .login-scene .brand {
   border: 0;
@@ -25,7 +25,7 @@
   padding: 60px 0 20px;
 }
 .scene-copy h1 {
-  font-size: 34px;
+  font-size: 30px;
   line-height: 1.2;
   letter-spacing: -0.9px;
 }
@@ -43,14 +43,15 @@
 }
 .login-card {
   background: white;
-  padding: 40px;
+  padding: 32px;
   width: 100%;
   max-width: 440px;
-  border-radius: 9px;
-  box-shadow: 0 10px 45px #00000003;
+  border-radius: 16px;
+  border: 1px solid #f1f1f3;
+  box-shadow: none;
 }
 .login-card h1 {
-  font-size: 25px;
+  font-size: 24px;
   margin-bottom: 8px;
 }
 .login-card > p {
@@ -122,4 +123,20 @@
   .login-card input {
     font-size: 16px;
   }
+}
+
+.login-panel > div { width: 100%; max-width: 420px; }
+.login-card { max-width: 420px; }
+.login-card > p { font-size: 14px; line-height: 1.5; }
+.login-card form { gap: 18px; }
+.login-card form > .button.primary { min-height: 56px; border-radius: 8px; }
+.login-card input:not([type='checkbox']) { min-height: 48px; }
+.login-scene { background-position: center; }
+.login-scene .brand { font-family: var(--font); color: var(--gold); font-weight: 700; }
+.scene-copy { max-width: 480px; padding-bottom: 0; }
+.scene-copy p { max-width: 420px; color: #eee; }
+.recovery { border-top: 1px solid #f4f4f4; padding-top: 16px; margin-top: 24px; }
+.login-copyright { color: #aab0bb; }
+@media (max-width: 760px) {
+  .login-card { padding: 28px 24px; }
 }
