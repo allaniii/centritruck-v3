@@ -637,3 +637,10 @@ body[data-role='driver'][data-page='maintenance'] #report-form > .dialog-footer 
 @media print {
   .app-header { display: none; }
 }
+
+body[data-page='trucks'] td .truck-action { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; padding: 8px; border: 0; background: transparent; color: #929ba8; border-radius: 7px; }
+body[data-page='trucks'] td .truck-action:hover { background: #f3f4f6; color: #171717; }
+body[data-page='trucks'] td .truck-action.danger:hover { background: #fff2f3; color: #e43e50; }
+body[data-page='trucks'] td .truck-action:focus-visible { outline: 2px solid #c9a52a; outline-offset: 2px; }
+body[data-page='trucks'] td .truck-action .icon { width: 16px; height: 16px; }
+body[data-page='trucks'] td .actions { gap: 2px; }

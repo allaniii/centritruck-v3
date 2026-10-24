@@ -31,28 +31,10 @@
         </div>
       </div>
       <div class="stack">
-        <div class="grid three">
-          <article class="card stat">
-            <div class="stat-icon green" data-icon="dispatch"></div>
-            <div>
-              <div class="stat-value" id="on-route">—</div>
-              <small>Active Dispatches</small>
-            </div>
-          </article>
-          <article class="card stat">
-            <div class="stat-icon" data-icon="truck"></div>
-            <div>
-              <div class="stat-value" id="available">—</div>
-              <small>Available Trucks</small>
-            </div>
-          </article>
-          <article class="card stat">
-            <div class="stat-icon red" data-icon="empty"></div>
-            <div>
-              <div class="stat-value" id="restricted">—</div>
-              <small>Coding Restricted Now</small>
-            </div>
-          </article>
+        <div class="grid three dispatch-summary">
+          <article class="card fleet-summary green"><div class="fleet-heading"><div class="stat-icon green" data-icon="dispatch"></div><div class="fleet-title"><h2>On Route</h2><p id="on-route-description">Loading?</p></div><strong class="fleet-count" id="on-route">?</strong></div><ul class="fleet-records" id="on-route-records" aria-label="On Route"></ul></article>
+          <article class="card fleet-summary "><div class="fleet-heading"><div class="stat-icon " data-icon="check"></div><div class="fleet-title"><h2>Available</h2><p id="available-description">Loading?</p></div><strong class="fleet-count" id="available">?</strong></div><ul class="fleet-records" id="available-records" aria-label="Available"></ul></article>
+          <article class="card fleet-summary red"><div class="fleet-heading"><div class="stat-icon red" data-icon="empty"></div><div class="fleet-title"><h2>Coding Restricted Now</h2><p id="restricted-description">Loading?</p></div><strong class="fleet-count" id="restricted">?</strong></div><ul class="fleet-records" id="restricted-records" aria-label="Coding Restricted Now"></ul></article>
         </div>
         <section class="card">
           <div class="card-head"><h2>Philippine Route Map</h2></div>

@@ -1,4 +1,5 @@
 import { requireClient } from '../lib/supabase-client.js';
+import { searchAny } from '../utils/search.js';
 export async function rpc(name, params = {}) {
   const { data, error } = await requireClient().rpc(name, params);
   if (error) throw error;
@@ -13,6 +14,7 @@ export async function list(
     pageSize = 20,
     search = '',
     searchColumn,
+    searchColumns = [],
     filters = [],
     order = 'created_at',
     ascending = false,
@@ -22,7 +24,9 @@ export async function list(
   for (const [method, column, value] of filters) {
     query = method === 'notNull' ? query.not(column, 'is', null) : query[method](column, value);
   }
-  if (search && searchColumn)
+  if (search.trim() && searchColumns.length)
+    query = query.or(searchAny(searchColumns, search));
+  else if (search && searchColumn)
     query = query.ilike(searchColumn, `%${search.replace(/[%_\\]/g, '\\$&')}%`);
   query = query.order(order, { ascending }).range(page * pageSize, page * pageSize + pageSize - 1);
   const { data, error, count } = await query;

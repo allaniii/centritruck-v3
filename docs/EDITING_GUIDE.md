@@ -12,7 +12,7 @@ Every page has its own HTML and JavaScript. The HTML contains editable headings,
 | Root redirect            | `index.html`                        | `src/js/auth/index.js`                   |
 | Administrator dashboard  | `admin/dashboard.html`              | `src/js/pages/admin/dashboard.js`        |
 | Trucks                   | `admin/trucks.html`                 | `src/js/pages/admin/trucks.js`           |
-| Drivers                  | `admin/drivers.html`                | `src/js/pages/admin/drivers.js`          |
+| Driver Accounts (Settings) | `admin/settings.html`                | `src/js/pages/admin/drivers.js`          |
 | Dispatch                 | `admin/dispatch.html`               | `src/js/pages/admin/dispatch.js`         |
 | Maintenance              | `admin/maintenance.html`            | `src/js/pages/admin/maintenance.js`      |
 | Administrator attendance | `admin/attendance.html`             | `src/js/pages/admin/attendance.js`       |

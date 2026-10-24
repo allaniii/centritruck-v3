@@ -274,14 +274,29 @@ if (context) {
     table.load(true).catch(() => {});
   });
   filterEvents(filters, () => table.load(true));
+  function renderFleet(key, rows, count, description, empty, detail) {
+    setText('#' + key, count);
+    setText('#' + key + '-description', count + (count === 1 ? ' truck ' : ' trucks ') + description);
+    const records = $('#' + key + '-records');
+    records.replaceChildren();
+    for (const row of rows) {
+      const item = el('li', 'fleet-record');
+      item.append(el('strong', 'fleet-plate', row.plate), el('span', 'fleet-detail', detail(row)), el('span', 'fleet-driver', row.driver_name || 'Unassigned'));
+      records.append(item);
+    }
+    if (!count) records.append(el('li', 'fleet-empty', empty));
+    if (count > rows.length) records.append(el('li', 'fleet-empty', 'Showing ' + rows.length + ' of ' + count + ' records.'));
+  }
   async function refresh() {
-    const [summary, routes] = await Promise.all([
-      rpc('dashboard_summary'),
+    const [restricted, routes, available, active] = await Promise.all([
+      list('truck_overview', { filters: [['is', 'archived_at', null], ['eq', 'coding_today', 'Coding Restriction']], pageSize: 50, order: 'code', ascending: true }),
       list('dispatch_overview', { pageSize: 100, order: 'starts_at' }),
+      list('truck_overview', { filters: [['is', 'archived_at', null], ['eq', 'status', 'Available'], ['eq', 'coding_today', 'Allowed']], pageSize: 50, order: 'code', ascending: true }),
+      list('dispatch_overview', { filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']], ['lte', 'starts_at', new Date().toISOString()]], pageSize: 50, order: 'starts_at' }),
     ]);
-    setText('#on-route', summary.active_dispatches);
-    setText('#available', summary.available);
-    setText('#restricted', summary.restricted);
+    renderFleet('on-route', active.rows, active.count, 'currently dispatched', 'No trucks are currently on route.', (r) => r.pickup + ' ? ' + r.destination);
+    renderFleet('available', available.rows, available.count, 'ready to dispatch', 'No trucks are available to dispatch.', (r) => r.code);
+    renderFleet('restricted', restricted.rows, restricted.count, 'barred by coding schedule', 'No trucks are under coding right now.', (r) => r.code);
     routeRows = routes.rows;
     options(
       $('#route-select'),

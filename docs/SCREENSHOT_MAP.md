@@ -21,7 +21,7 @@ The application uses the black sidebar, gold active navigation, white header/car
 | 11-Reports1.png          | Administrator reports top                          | `admin/reports.html`, operations/dispatch/maintenance summaries                    |
 | 12-Reports2.png          | Administrator reports lower                        | `admin/reports.html`, repairs/category/delivery/cost charts and record export      |
 | 13-Settings1.png         | Administrator account preferences                  | `admin/settings.html`, Account tab                                                 |
-| 14-Settings2.png         | Driver provisioning                                | `admin/drivers.html`, Create Driver Account; Settings Driver Accounts links here   |
+| 14-Settings2.png         | Driver provisioning                                | `admin/settings.html`, Driver Accounts tab: creation form and registered drivers   |
 | 15-Settings3.png         | Coding rules                                       | `admin/settings.html`, Coding Schedule tab and area configuration                  |
 | 16-Trucks.png            | Administrator fleet list                           | `admin/trucks.html`, filters, table and archived records selector                  |
 | 17-Trucks2.png           | Add/edit truck dialog                              | `admin/trucks.html`, `truck-dialog`                                                |

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { readFileSync } from 'node:fs';
-import { el, badge, details, tabs, fillForm } from '../src/js/components/ui.js';
+import { el, badge, details, tabs, fillForm, handleForm } from '../src/js/components/ui.js';
 import { renderTable } from '../src/js/components/table.js';
 import { renderTruckChoices, truckTone, truckStatus, updateTruckChoices, assignedDriverId } from '../src/js/components/truck-choices.js';
 function dom(html = '<html><body><main id="test"></main></body></html>') {
@@ -51,6 +51,39 @@ test('Settings tab selection changes panel visibility and selected state', () =>
   assert.equal(document.querySelector('[data-panel="coding"]').hidden, false);
   assert.equal(document.querySelector('[data-panel="account"]').hidden, true);
 });
+test('Driver accounts open inside Settings and preserve the audit tab', () => {
+  const document = dom(readFileSync('admin/settings.html', 'utf8'));
+  tabs();
+  document.querySelector('[data-tab="drivers"]').click();
+  const panel = document.querySelector('[data-panel="drivers"]');
+  assert.equal(panel.hidden, false);
+  assert.equal(document.querySelector('[data-panel="account"]').hidden, true);
+  assert.ok(panel.querySelector('#driver-create-form'));
+  assert.ok(panel.querySelector('#drivers-table'));
+  assert.equal(panel.querySelector('[name="password"]').getAttribute('minlength'), '12');
+  assert.equal(panel.querySelector('#driver-create-plate').hasAttribute('readonly'), true);
+  document.querySelector('[data-tab="audit"]').click();
+  assert.equal(panel.hidden, true);
+  assert.equal(document.querySelector('[data-panel="audit"]').hidden, false);
+  assert.doesNotMatch(readFileSync('src/js/components/layout.js', 'utf8'), /\['drivers',\s*'Drivers'/);
+  assert.match(readFileSync('admin/drivers.html', 'utf8'), /url=settings\.html#drivers/);
+});
+
+test('Settings driver forms bind successfully before the registered drivers load', () => {
+  const document = dom(readFileSync('admin/settings.html', 'utf8'));
+  for (const id of ['driver-create-form', 'driver-edit-form']) {
+    const form = document.getElementById(id);
+    assert.ok(form, `Missing ${id} prevents driver initialization`);
+    assert.doesNotThrow(() => handleForm(form, async () => {}));
+    assert.ok(form.dataset.requestId);
+  }
+  const edit = document.getElementById('driver-edit-form');
+  assert.equal(edit.closest('dialog').id, 'driver-edit');
+  for (const name of ['id', 'full_name', 'phone', 'license_number', 'license_expiry', 'active']) {
+    assert.ok(edit.querySelector(`[name="${name}"]`), `Missing edit field ${name}`);
+  }
+});
+
 test('All supplied reference screenshots are packaged as source-only assets', () => {
   const manifest = readFileSync('docs/SCREENSHOT_MAP.md', 'utf8');
   for (let i = 1; i <= 25; i++)

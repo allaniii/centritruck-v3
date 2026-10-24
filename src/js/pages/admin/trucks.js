@@ -4,6 +4,7 @@ import {
   el,
   badge,
   button,
+  icon,
   handleForm,
   fillForm,
   showDialog,
@@ -26,7 +27,7 @@ if (context) {
     table: 'truck_overview',
     options: () => ({
       search: filters.elements.search.value,
-      searchColumn: 'plate',
+      searchColumns: ['code', 'plate', 'type', 'make', 'model', 'driver_name', 'condition', 'engine_number', 'notes', 'status', 'maintenance_status', 'coding_today'],
       filters: [
         filters.elements.archived.value === 'archived'
           ? ['notNull', 'archived_at', null]
@@ -49,8 +50,16 @@ if (context) {
   });
   function actions(row) {
     const node = el('div', 'actions');
+    function action(label, fn, style = '') {
+      const names = { View: 'eye', Edit: 'edit', Assign: 'user', Archive: 'archive', Restore: 'restore', Delete: 'trash' };
+      const control = button('', fn, 'truck-action ' + style);
+      control.setAttribute('aria-label', label + ' ' + row.plate);
+      control.title = label;
+      control.append(icon(names[label]));
+      return control;
+    }
     node.append(
-      button('View', async () => {
+      action('View', async () => {
         details(
           $('#truck-view-details'),
           Object.entries({
@@ -84,11 +93,11 @@ if (context) {
     );
     if (row.archived_at)
       node.append(
-        button('Restore', async () => {
+        action('Restore', async () => {
           await command('truck_restore', { id: row.id });
           await refresh();
         }),
-        button(
+        action(
           'Delete',
           async () => {
             if (
@@ -107,11 +116,11 @@ if (context) {
       );
     else
       node.append(
-        button('Edit', () => {
+        action('Edit', () => {
           fillForm(form, row);
           showDialog($('#truck-dialog'));
         }),
-        button('Assign', async () => {
+        action('Assign', async () => {
           const drivers = await list('driver_overview', {
             filters: [['eq', 'active', true]],
             pageSize: 500,
@@ -128,7 +137,7 @@ if (context) {
           assignment.elements.driver_id.value = row.driver_id || '';
           showDialog($('#assign-dialog'));
         }),
-        button('Archive', async () => {
+        action('Archive', async () => {
           if (
             await confirmAction(
               'Archive truck?',

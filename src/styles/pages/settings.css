@@ -1,0 +1,35 @@
+.driver-settings { max-width: 1024px; }
+.driver-create-card { padding: 24px; }
+.driver-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.driver-card-heading h2 { margin: 0; font-size: 16px; }
+.driver-card-heading p { margin: 4px 0 0; color: #98a0ae; font-size: 12px; }
+.driver-account-icon { display: grid; place-items: center; width: 36px; height: 36px; background: #fff2c5; color: #c6a022; border-radius: 8px; flex-shrink: 0; }
+.driver-settings .form-grid { gap: 18px 16px; }
+.driver-form-section { margin: 4px 0 -6px; color: #969da9; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+.driver-settings label { font-size: 13px; font-weight: 400; }
+.driver-settings input, .driver-settings select { background: #fafafa; border-color: #ebedf0; border-radius: 8px; }
+.driver-settings input::placeholder { color: #99a3b3; }
+.driver-settings .required { color: #ef4655; }
+.driver-form-note { margin: -7px 0 0; color: #98a0ae; font-size: 12px; }
+.driver-password-field { display: block; position: relative; }
+.driver-password-field input { padding-right: 46px; }
+.driver-password-field .icon-button { position: absolute; top: 0; right: 0; color: #a2aab7; }
+.driver-settings .dialog-footer { margin-top: 20px; padding: 0; border: 0; }
+.driver-settings .dialog-footer .button { gap: 8px; }
+.driver-directory { padding: 0; overflow: hidden; }
+.driver-directory .card-head { padding: 20px; margin: 0; border-bottom: 1px solid #f1f2f4; }
+.driver-directory .card-head h2 { font-size: 14px; }
+.driver-directory .card-head > span { font-size: 12px; }
+.driver-directory .toolbar { padding: 16px 20px; margin: 0; }
+.driver-identity { display: flex; align-items: center; gap: 10px; }
+.driver-identity strong { display: block; font-size: 13px; font-weight: 500; }
+.driver-identity small, .driver-license small { display: block; color: #98a0ae; font-size: 11px; margin-top: 3px; }
+.driver-avatar { display: grid; place-items: center; width: 32px; height: 32px; background: #fff2c5; color: #c6a022; border-radius: 50%; flex-shrink: 0; }
+.driver-assignment { display: grid; gap: 5px; justify-items: start; }
+.driver-assignment select { min-height: 34px; padding: 6px 24px 6px 8px; font-size: 11px; max-width: 200px; }
+.driver-license { font-family: monospace; font-size: 12px; color: #7d8797; }
+.driver-directory .pager { padding: 16px 20px; }
+@media (max-width: 640px) {
+  .driver-create-card { padding: 18px; }
+  .driver-settings .form-grid { grid-template-columns: minmax(0, 1fr); }
+}

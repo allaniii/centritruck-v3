@@ -7,7 +7,7 @@
   position: relative;
   background:
     linear-gradient(180deg, #221b1366, #05050544 40%, #050505b3),
-    url('/images/login-truck2.png') center/cover;
+    url('/images/login-truck.jpg') right/cover;
   color: white;
   min-height: 100dvh;
   display: flex;
@@ -131,7 +131,7 @@
 .login-card form { gap: 18px; }
 .login-card form > .button.primary { min-height: 56px; border-radius: 8px; }
 .login-card input:not([type='checkbox']) { min-height: 48px; }
-.login-scene { background-position: center; }
+.login-scene { background-position: right center; }
 .login-scene .brand { font-family: var(--font); color: var(--gold); font-weight: 700; }
 .scene-copy { max-width: 480px; padding-bottom: 0; }
 .scene-copy p { max-width: 420px; color: #eee; }

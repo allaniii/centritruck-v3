@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/settings.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -61,6 +62,7 @@
         >
           Coding Schedule
         </button>
+        <button type="button" role="tab" data-tab="audit" aria-controls="panel-audit" aria-selected="false">Audit Log</button>
       </div>
       <section id="panel-account" role="tabpanel" data-panel="account">
         <section class="card narrow">
@@ -120,11 +122,39 @@
         </section>
       </section>
       <section id="panel-drivers" role="tabpanel" data-panel="drivers" hidden>
-        <section class="card">
-          <div class="card-head"><h2>Create Driver Account</h2></div>
-          <p class="muted">Provision accounts and manage access from the driver directory.</p>
-          <a class="button gold" href="drivers.html">Manage Driver Accounts</a>
-        </section>
+        <div class="driver-settings stack">
+          <section class="card driver-create-card">
+            <div class="driver-card-heading"><span class="driver-account-icon" data-icon="user"></span><div><h2>Create Driver Account</h2><p>Set login credentials so the driver can sign in to the driver portal</p></div></div>
+            <form id="driver-create-form">
+              <div class="form-grid">
+                <h3 class="full driver-form-section">Login Credentials</h3>
+                <label>Login Email <span class="required">*</span><input type="email" name="email" required maxlength="254" placeholder="driver@owenstruckservices.com" autocomplete="off" /></label>
+                <label>Password <span class="required">*</span><span class="driver-password-field"><input type="password" name="password" id="driver-password" required minlength="12" maxlength="128" placeholder="Minimum 12 characters" autocomplete="new-password" /><button class="icon-button" type="button" id="driver-password-toggle" aria-label="Show password" aria-pressed="false" data-icon="eye"></button></span></label>
+                <p class="full driver-form-note">Drivers use their login email and password to sign in.</p>
+                <h3 class="full driver-form-section">Contact Details</h3>
+                <label>Driver Name <span class="required">*</span><input type="text" name="full_name" required maxlength="120" placeholder="James Wilson" /></label>
+                <label>Contact Number<input type="tel" name="phone" maxlength="40" placeholder="+63 9XX XXX XXXX" /></label>
+                <h3 class="full driver-form-section">Driver License Details</h3>
+                <label>License Number<input type="text" name="license_number" maxlength="80" placeholder="CDL-000000" /></label>
+                <label>License Expiry<input type="date" name="license_expiry" /></label>
+                <h3 class="full driver-form-section">Truck Assignment</h3>
+                <label>Assigned Truck<select name="truck_id" id="driver-create-truck"><option value="">Unassigned</option></select></label>
+                <label>Plate Number<input type="text" id="driver-create-plate" placeholder="Auto-filled from truck" readonly /></label>
+              </div>
+              <p class="form-message" role="alert"></p>
+              <div class="dialog-footer"><button class="button gold" type="submit"><span data-icon="user"></span>Create Driver Account</button></div>
+            </form>
+          </section>
+          <section class="card driver-directory">
+            <div class="card-head"><h2>Registered Drivers</h2><span id="driver-account-count" class="muted" aria-live="polite"></span></div>
+            <form id="driver-filters" class="toolbar">
+              <label class="search">Search driver<input type="search" name="search" placeholder="Search driver name..." /></label>
+              <label>Status<select name="active"><option value="">All accounts</option><option value="true">Active</option><option value="false">Archived</option></select></label>
+              <button type="reset" class="button">Reset</button>
+            </form>
+            <div id="drivers-table"></div>
+          </section>
+        </div>
       </section>
       <section id="panel-coding" role="tabpanel" data-panel="coding" hidden>
         <div class="stack">
@@ -204,7 +234,42 @@
           </section>
         </div>
       </section>
+      <section id="panel-audit" role="tabpanel" data-panel="audit" hidden>
+        <section class="card">
+          <div class="card-head"><h2>Audit Log</h2><button type="button" id="audit-refresh" class="button">Refresh</button></div>
+          <p class="muted">Recorded account, fleet, dispatch, maintenance, and configuration actions. Times are shown in Asia/Manila.</p>
+          <form id="audit-filters" class="toolbar">
+            <label class="search">Search action<input type="search" name="search" placeholder="e.g. truck_save or dispatch" /></label>
+            <label>User<select name="actor"><option value="">All users</option></select></label>
+            <label>From<input type="date" name="from" /></label>
+            <label>Through<input type="date" name="through" /></label>
+            <button type="reset" class="button">Reset</button>
+          </form>
+          <div id="audit-table" aria-label="Audit records"></div>
+        </section>
+      </section>
     </main>
+    <dialog class="dialog" id="driver-edit" aria-labelledby="driver-edit-title">
+      <div class="dialog-head">
+        <h2 id="driver-edit-title">Edit Driver</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">&#215;</button>
+      </div>
+      <div class="dialog-body">
+        <form id="driver-edit-form">
+          <div class="form-grid">
+            <input type="hidden" name="id" />
+            <label>Driver Name *<input type="text" name="full_name" required maxlength="120" /></label>
+            <label>Contact Number<input type="tel" name="phone" maxlength="40" /></label>
+            <label>License Number<input type="text" name="license_number" maxlength="80" /></label>
+            <label>License Expiry<input type="date" name="license_expiry" /></label>
+            <label>Account Status<select name="active"><option value="true">Active</option><option value="false">Archived / Inactive</option></select></label>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer"><button class="button primary" type="submit">Save Driver</button></div>
+        </form>
+      </div>
+    </dialog>
+
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
     <div id="page-loading" role="status">Loading CentriTruck?</div>
     <script type="module" data-entry="./pages/admin/settings.js" src="/src/js/boot.js"></script>

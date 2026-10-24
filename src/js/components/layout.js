@@ -7,7 +7,6 @@ import { dateTime } from '../utils/format.js';
 const admin = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['trucks', 'Trucks', 'truck'],
-  ['drivers', 'Drivers', 'user'],
   ['dispatch', 'Dispatch', 'dispatch'],
   ['maintenance', 'Maintenance', 'maintenance'],
   ['attendance', 'Attendance', 'attendance'],
