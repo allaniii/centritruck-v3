@@ -18,6 +18,8 @@
   border: 0;
   padding: 0;
   height: auto;
+  font-size: clamp(1.5rem, 2vw, 2.25rem);
+  line-height: 1.1;
 }
 .scene-copy {
   margin-top: auto;
@@ -89,6 +91,8 @@
 .login-brand {
   display: none;
   margin-bottom: 25px;
+  font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+  line-height: 1.1;
 }
 .recovery {
   margin-top: 16px;
@@ -117,7 +121,7 @@
   .login-brand {
     display: block;
     color: #ae8b27;
-    font-size: 22px;
+    font-size: clamp(1.5rem, 5vw, 2rem);
     font-weight: 700;
   }
   .login-card input {
