@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Truck Management" />
     <title>Truck Management · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -53,9 +57,14 @@
             </div>
           </article>
         </div>
-        <section class="card">
-          <div class="card-head"><h2>Fleet Records</h2></div>
-          <form id="filters" class="toolbar">
+        <div class="page-split">
+<div class="page-primary">
+<section class="card"><div class="card-head"><h2>Fleet Records</h2></div>
+<div id="trucks-table"></div></section>
+</div>
+<aside class="page-secondary" aria-label="Record filters">
+<section class="card"><div class="card-head"><h2>Filters</h2></div>
+<form id="filters" class="toolbar">
             <label class="search"
               >Search trucks<input
                 type="text"
@@ -76,9 +85,9 @@
                 <option value="archived">Archived</option>
               </select></label
             ><button type="reset" class="button">Reset</button>
-          </form>
-          <div id="trucks-table"></div>
-        </section>
+          </form></section>
+</aside>
+</div>
       </div>
     </main>
     <dialog class="dialog wide" id="truck-dialog" aria-labelledby="truck-dialog-title">

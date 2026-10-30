@@ -33,7 +33,7 @@ export async function setupDriverAccounts() {
         : [],
     }),
     columns: [
-      { label: 'Driver', render: (r) => {
+      { label: 'Driver', sortKey: 'full_name', render: (r) => {
         const node = el('div', 'driver-identity');
         const avatar = el('span', 'driver-avatar', (r.full_name || '?').slice(0, 1).toUpperCase());
         const text = el('div');
@@ -66,12 +66,12 @@ export async function setupDriverAccounts() {
           return node;
         },
       },
-      { label: 'License', render: (r) => {
+      { label: 'License', sortKey: 'license_number', render: (r) => {
         const node = el('div', 'driver-license');
         node.append(el('span', '', r.license_number || '-'), el('small', '', r.license_expiry ? 'Exp ' + date(r.license_expiry) : 'No expiry recorded'));
         return node;
       } },
-      { label: 'Status', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
+      { label: 'Status', sortKey: 'active', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
       {
         label: 'Actions',
         render: (r) => {

@@ -77,8 +77,8 @@ if (context) {
       renderTable(
         $('#delivery-history'),
         [
-          { label: 'Recorded Status', render: (r) => badge(r.status) },
-          { label: 'Server Timestamp', render: (r) => dateTime(r.created_at) },
+          { label: 'Recorded Status', sortKey: 'status', render: (r) => badge(r.status) },
+          { label: 'Server Timestamp', sortKey: 'created_at', render: (r) => dateTime(r.created_at) },
         ],
         logs.rows,
       );

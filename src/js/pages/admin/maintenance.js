@@ -144,8 +144,8 @@ if (await startPage()) {
         ? [
             { label: 'Truck', key: 'code' },
             { label: 'Plate', key: 'plate' },
-            { label: 'Maintenance', render: (r) => badge(r.maintenance_status) },
-            { label: 'Next Service', render: (r) => date(r.next_maintenance) },
+            { label: 'Maintenance', sortKey: 'maintenance_status', render: (r) => badge(r.maintenance_status) },
+            { label: 'Next Service', sortKey: 'next_maintenance', render: (r) => date(r.next_maintenance) },
             {
               label: 'Actions',
               render: (r) => button('Schedule', () => openService({ truck_id: r.id })),
@@ -165,17 +165,17 @@ if (await startPage()) {
                   return n;
                 },
               },
-              { label: 'Priority', render: (r) => badge(r.priority) },
-              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Priority', sortKey: 'priority', render: (r) => badge(r.priority) },
+              { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
               { label: 'Actions', render: reportActions },
             ]
           : [
               { label: 'ID', key: 'code' },
               { label: 'Truck', key: 'truck_code' },
               { label: 'Service Type', key: 'service_type' },
-              { label: 'Scheduled Date', render: (r) => date(r.starts_at) },
-              { label: 'Priority', render: (r) => badge(r.priority) },
-              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Scheduled Date', sortKey: 'starts_at', render: (r) => date(r.starts_at) },
+              { label: 'Priority', sortKey: 'priority', render: (r) => badge(r.priority) },
+              { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
               { label: 'Mechanic', key: 'mechanic' },
               { label: 'Actions', render: serviceActions },
             ],
@@ -225,4 +225,5 @@ if (await startPage()) {
     await table.load();
   }
   await liveUpdates(['maintenance_schedules', 'maintenance_reports', 'trucks'], refresh);
+  if (new URLSearchParams(location.search).get('action') === 'new') $('#new-service').click();
 }

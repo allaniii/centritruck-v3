@@ -39,12 +39,12 @@ if (context) {
     }),
     columns: [
       { label: 'Truck ID', key: 'code' },
-      { label: 'Plate Number', render: (r) => el('span', 'plate', r.plate) },
+      { label: 'Plate Number', sortKey: 'plate', render: (r) => el('span', 'plate', r.plate) },
       { label: 'Truck Type', key: 'type' },
-      { label: 'Assigned Driver', render: (r) => r.driver_name || 'Unassigned' },
-      { label: 'Maintenance', render: (r) => badge(r.maintenance_status) },
-      { label: 'Coding Now', render: (r) => badge(r.coding_today) },
-      { label: 'Next Maintenance', render: (r) => date(r.next_maintenance) },
+      { label: 'Assigned Driver', sortKey: 'driver_name', render: (r) => r.driver_name || 'Unassigned' },
+      { label: 'Maintenance', sortKey: 'maintenance_status', render: (r) => badge(r.maintenance_status) },
+      { label: 'Coding Now', sortKey: 'coding_today', render: (r) => badge(r.coding_today) },
+      { label: 'Next Maintenance', sortKey: 'next_maintenance', render: (r) => date(r.next_maintenance) },
       { label: 'Actions', render: actions },
     ],
   });
@@ -190,4 +190,5 @@ if (context) {
     ['trucks', 'driver_truck_assignments', 'dispatches', 'maintenance_schedules', 'coding_rules', 'coding_areas', 'company_settings'],
     refresh,
   );
+  if (new URLSearchParams(location.search).get('action') === 'new') $('#new-truck').click();
 }

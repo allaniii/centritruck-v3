@@ -8,3 +8,4 @@ supabase/.branches/
 *.log
 *.zip
 test-results/
+.local-backups/

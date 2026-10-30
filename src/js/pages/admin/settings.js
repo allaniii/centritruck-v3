@@ -62,10 +62,18 @@ if (context) {
     await auditTable.load(reset);
   }
   tabs((value) => {
+    history.replaceState(null, '', `#${value}`);
+    window.dispatchEvent(new Event('hashchange'));
     if (value === 'audit') void loadAudit().catch(() => {});
   });
   filterEvents(auditFilters, () => loadAudit(true));
-  if (location.hash === '#drivers') $('[data-tab="drivers"]').click();
+  function selectHashTab() {
+    const value = location.hash.slice(1);
+    const tab = [...document.querySelectorAll('[data-tab]')].find((node) => node.dataset.tab === value);
+    if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
+  }
+  selectHashTab();
+  window.addEventListener('hashchange', selectHashTab);
   $('#audit-refresh').onclick = () => loadAudit(true).catch(() => {});
   $('#new-rule').onclick = () => {
     fillForm(rule, { active: true });
@@ -111,7 +119,7 @@ if (context) {
       [
         { label: 'Area', key: 'name' },
         { label: 'Policy', key: 'policy' },
-        { label: 'Status', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
+        { label: 'Status', sortKey: 'active', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
         {
           label: 'Actions',
           render: (r) =>
@@ -143,7 +151,7 @@ if (context) {
             `${r.start_time.slice(0, 5)} – ${r.end_time.slice(0, 5)}${r.end_time < r.start_time ? ' (+1 day)' : ''}`,
         },
         { label: 'Area', key: 'area' },
-        { label: 'Status', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
+        { label: 'Status', sortKey: 'active', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
         {
           label: 'Actions',
           render: (r) => {

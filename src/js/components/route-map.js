@@ -45,7 +45,7 @@ export function routeMap(target, message) {
         const popup = document.createElement('span');
         popup.textContent = (index ? 'Delivery: ' : 'Pickup: ') + locations.labels[index];
         markers.push(
-          L.circleMarker([lat, lng], { radius: 7, color: index ? '#c3a130' : '#168c70', fillOpacity: 1 })
+          L.circleMarker([lat, lng], { radius: 7, color: index ? '#dfac43' : '#84cc16', fillOpacity: 1 })
             .bindPopup(popup).addTo(map),
         );
       });
@@ -55,7 +55,7 @@ export function routeMap(target, message) {
       if (current !== version) return;
       const summary = result.features?.[0]?.properties?.summary;
       if (!summary) throw new Error('No road route returned. Verify the pickup and delivery locations.');
-      route = L.geoJSON(result, { style: { color: '#c19c25', weight: 5 } }).addTo(map);
+      route = L.geoJSON(result, { style: { color: '#dfac43', weight: 5 } }).addTo(map);
       const estimate = (summary.distance / 1000).toFixed(1) + ' km - about ' + Math.round(summary.duration / 60) + ' min.';
       message.textContent = estimate + 'The route is not live tracking. Also cannot detect if trucks are allowed on this route.';
     } catch (error) {

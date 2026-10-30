@@ -66,9 +66,9 @@ if (context) {
         },
       },
       { label: 'Truck', key: 'truck_code' },
-      { label: 'Priority', render: (r) => badge(r.priority) },
-      { label: 'Submitted', render: (r) => dateTime(r.created_at) },
-      { label: 'Status', render: (r) => badge(r.status) },
+      { label: 'Priority', sortKey: 'priority', render: (r) => badge(r.priority) },
+      { label: 'Submitted', sortKey: 'created_at', render: (r) => dateTime(r.created_at) },
+      { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
       {
         label: 'Photo',
         render: (r) =>

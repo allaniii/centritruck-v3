@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Dispatch Management" />
     <title>Dispatch Management · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -12,6 +14,8 @@
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/dispatch.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -30,24 +34,14 @@
           <button id="new-dispatch" class="button primary">＋ New Dispatch</button>
         </div>
       </div>
-      <div class="stack">
-        <div class="grid three dispatch-summary">
+      <div class="stack"><div class="grid three dispatch-summary">
           <article class="card fleet-summary green"><div class="fleet-heading"><div class="stat-icon green" data-icon="dispatch"></div><div class="fleet-title"><h2>On Route</h2><p id="on-route-description">Loading?</p></div><strong class="fleet-count" id="on-route">?</strong></div><ul class="fleet-records" id="on-route-records" aria-label="On Route"></ul></article>
           <article class="card fleet-summary "><div class="fleet-heading"><div class="stat-icon " data-icon="check"></div><div class="fleet-title"><h2>Available</h2><p id="available-description">Loading?</p></div><strong class="fleet-count" id="available">?</strong></div><ul class="fleet-records" id="available-records" aria-label="Available"></ul></article>
           <article class="card fleet-summary red"><div class="fleet-heading"><div class="stat-icon red" data-icon="empty"></div><div class="fleet-title"><h2>Coding Restricted Now</h2><p id="restricted-description">Loading?</p></div><strong class="fleet-count" id="restricted">?</strong></div><ul class="fleet-records" id="restricted-records" aria-label="Coding Restricted Now"></ul></article>
         </div>
-        <section class="card">
-          <div class="card-head"><h2>Philippine Route Map</h2></div>
-          <div class="dispatch-route-controls">
-            <label>Choose dispatch<select id="route-select"><option value="">Select a dispatch</option></select></label>
-            <button type="button" id="show-route" class="button gold" disabled>Show Route</button>
-          </div>
-          <div id="route-context" class="route-message">Choose a dispatch and click Show Route to view its road route.</div>
-          <div id="route-map" class="route-map" aria-label="Philippine route map"></div>
-          <p id="route-message" class="route-message">Route planning, not live GPS tracking.</p>
-        </section>
-        <section>
-          <div class="tabs" role="tablist" aria-label="Page sections">
+<div class="page-split">
+<div class="page-primary">
+<section class="card"><div class="tabs" role="tablist" aria-label="Page sections">
             <button
               type="button"
               role="tab"
@@ -66,7 +60,21 @@
               Trip History
             </button>
           </div>
-          <form id="filters" class="toolbar">
+<div class="card" id="dispatch-table" role="tabpanel" aria-label="Dispatch records"></div></section>
+<section class="card">
+          <div class="card-head"><h2>Philippine Route Map</h2></div>
+          <div class="dispatch-route-controls">
+            <label>Choose dispatch<select id="route-select"><option value="">Select a dispatch</option></select></label>
+            <button type="button" id="show-route" class="button gold" disabled>Show Route</button>
+          </div>
+          <div id="route-context" class="route-message">Choose a dispatch and click Show Route to view its road route.</div>
+          <div id="route-map" class="route-map" aria-label="Philippine route map"></div>
+          <p id="route-message" class="route-message">Route planning, not live GPS tracking.</p>
+        </section>
+</div>
+<aside class="page-secondary" aria-label="Dispatch filters">
+<section class="card"><div class="card-head"><h2>Filters</h2></div>
+<form id="filters" class="toolbar">
             <label class="search"
               >Search destination<input type="text" name="search" id="search" /></label
             ><label class="">Date<input type="date" name="date" id="date" /></label
@@ -80,10 +88,9 @@
                 <option value="Cancelled">Cancelled</option>
               </select></label
             ><button type="reset" class="button">Reset</button>
-          </form>
-          <div class="card" id="dispatch-table" role="tabpanel" aria-label="Dispatch records"></div>
-        </section>
-      </div>
+          </form></section>
+</aside>
+</div></div>
     </main>
     <dialog class="dialog dispatch-dialog" id="dispatch-dialog" aria-labelledby="dispatch-dialog-title">
       <div class="dialog-head">

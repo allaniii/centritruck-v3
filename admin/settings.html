@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Settings" />
     <title>Settings · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -12,6 +14,8 @@
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/settings.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -67,8 +71,7 @@
       <section id="panel-account" role="tabpanel" data-panel="account">
         <section class="card narrow">
           <div class="card-head"><h2>Account Settings</h2></div>
-          <form id="account-form" class="">
-            <div class="form-grid">
+          <form id="account-form" class="settings-form-layout"><div class="form-grid">
               <label class=""
                 >Full Name *<input type="text" name="full_name" id="full_name" required /></label
               ><label class="">Email Address<input type="email" name="email" readonly /></label>
@@ -82,19 +85,16 @@
               ><label class="check-row full"
                 >Driver reports<input type="checkbox" name="reports" checked
               /></label>
-            </div>
-            <p class="form-message" role="alert"></p>
-            <div class="dialog-footer">
+            </div><div class="settings-form-actions"><p class="form-message" role="alert"></p>
+<div class="dialog-footer">
               <button class="button primary" type="submit">Save Changes</button>
-            </div>
-          </form>
+            </div></div></form>
         </section>
       </section>
       <section id="panel-company" role="tabpanel" data-panel="company" hidden>
         <section class="card narrow">
           <div class="card-head"><h2>Company & Dispatch Configuration</h2></div>
-          <form id="company-form" class="">
-            <div class="form-grid">
+          <form id="company-form" class="settings-form-layout"><div class="form-grid">
               <label class="">Company Name *<input type="text" name="name" required /></label
               ><label class="">Contact Number<input type="tel" name="phone" id="phone" /></label
               ><label class="">Company Email<input type="email" name="email" /></label
@@ -113,17 +113,25 @@
                   <option value="">Select…</option>
                 </select></label
               >
-            </div>
-            <p class="form-message" role="alert"></p>
-            <div class="dialog-footer">
+            </div><div class="settings-form-actions"><p class="form-message" role="alert"></p>
+<div class="dialog-footer">
               <button class="button primary" type="submit">Save Changes</button>
-            </div>
-          </form>
+            </div></div></form>
         </section>
       </section>
       <section id="panel-drivers" role="tabpanel" data-panel="drivers" hidden>
-        <div class="driver-settings stack">
-          <section class="card driver-create-card">
+        <div class="driver-settings page-split page-split-wide"><div class="page-primary">
+<section class="card driver-directory">
+            <div class="card-head"><h2>Registered Drivers</h2><span id="driver-account-count" class="muted" aria-live="polite"></span></div>
+            <form id="driver-filters" class="toolbar">
+              <label class="search">Search driver<input type="search" name="search" placeholder="Search driver name..." /></label>
+              <label>Status<select name="active"><option value="">All accounts</option><option value="true">Active</option><option value="false">Archived</option></select></label>
+              <button type="reset" class="button">Reset</button>
+            </form>
+            <div id="drivers-table"></div>
+          </section>
+</div><aside class="page-secondary" aria-label="Create driver account">
+<section class="card driver-create-card">
             <div class="driver-card-heading"><span class="driver-account-icon" data-icon="user"></span><div><h2>Create Driver Account</h2><p>Set login credentials so the driver can sign in to the driver portal</p></div></div>
             <form id="driver-create-form">
               <div class="form-grid">
@@ -145,53 +153,16 @@
               <div class="dialog-footer"><button class="button gold" type="submit"><span data-icon="user"></span>Create Driver Account</button></div>
             </form>
           </section>
-          <section class="card driver-directory">
-            <div class="card-head"><h2>Registered Drivers</h2><span id="driver-account-count" class="muted" aria-live="polite"></span></div>
-            <form id="driver-filters" class="toolbar">
-              <label class="search">Search driver<input type="search" name="search" placeholder="Search driver name..." /></label>
-              <label>Status<select name="active"><option value="">All accounts</option><option value="true">Active</option><option value="false">Archived</option></select></label>
-              <button type="reset" class="button">Reset</button>
-            </form>
-            <div id="drivers-table"></div>
-          </section>
-        </div>
+</aside></div>
       </section>
       <section id="panel-coding" role="tabpanel" data-panel="coding" hidden>
-        <div class="stack">
-          <div class="callout">
+        <div class="stack"><div class="callout">
             Rules are company configuration, not a universal traffic policy. Verify the applicable
             local rules. Matching restrictions combine; overnight windows are supported. No
             configured policy means dispatches are blocked. For split hours such as 7-10 AM and 5-8 PM, add two rules for the same day and plate digits. Times use Asia/Manila.
-          </div>
-          <section class="card">
-            <div class="card-head"><h2>Default Coding Area</h2></div>
-            <form id="coding-default-form" class="toolbar">
-              <label>Area for Coding Now<select name="default_area" id="coding-default-area" required><option value="">Choose an area</option></select></label>
-              <button type="submit" class="button primary">Save Default Area</button>
-              <p class="form-message" role="alert"></p>
-            </form>
-            <p class="muted">Trucks uses this area for Coding Now. Dispatches use the area and full travel interval selected in the dispatch form.</p>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Coding Areas</h2></div>
-            <form id="area-form" class="">
-              <div class="form-grid">
-                <label class="">Area Name *<input type="text" name="name" required /></label
-                ><label class=""
-                  >Policy *<select name="policy" id="policy" required>
-                    <option value="rules">Apply configured rules</option>
-                    <option value="unrestricted">Explicitly no restrictions</option>
-                  </select></label
-                ><label class="">Active<input type="checkbox" name="active" checked /></label>
-              </div>
-              <p class="form-message" role="alert"></p>
-              <div class="dialog-footer">
-                <button class="button primary" type="submit">Save Area</button>
-              </div>
-            </form>
-            <div id="areas-table"></div>
-          </section>
-          <section class="card">
+          </div><div class="page-split">
+<div class="page-primary">
+<section class="card">
             <div class="card-head"><h2>Coding Schedule</h2><button id="new-rule" class="button" type="button">Add Rule</button></div>
             <form id="rule-form" class="">
               <div class="form-grid">
@@ -232,21 +203,57 @@
             </form>
             <div id="rules-table"></div>
           </section>
-        </div>
+<section class="card">
+            <div class="card-head"><h2>Coding Areas</h2></div>
+            <form id="area-form" class="">
+              <div class="form-grid">
+                <label class="">Area Name *<input type="text" name="name" required /></label
+                ><label class=""
+                  >Policy *<select name="policy" id="policy" required>
+                    <option value="rules">Apply configured rules</option>
+                    <option value="unrestricted">Explicitly no restrictions</option>
+                  </select></label
+                ><label class="">Active<input type="checkbox" name="active" checked /></label>
+              </div>
+              <p class="form-message" role="alert"></p>
+              <div class="dialog-footer">
+                <button class="button primary" type="submit">Save Area</button>
+              </div>
+            </form>
+            <div id="areas-table"></div>
+          </section>
+</div>
+<aside class="page-secondary" aria-label="Coding defaults">
+<section class="card">
+            <div class="card-head"><h2>Default Coding Area</h2></div>
+            <form id="coding-default-form" class="toolbar">
+              <label>Area for Coding Now<select name="default_area" id="coding-default-area" required><option value="">Choose an area</option></select></label>
+              <button type="submit" class="button primary">Save Default Area</button>
+              <p class="form-message" role="alert"></p>
+            </form>
+            <p class="muted">Trucks uses this area for Coding Now. Dispatches use the area and full travel interval selected in the dispatch form.</p>
+          </section>
+</aside>
+</div></div>
       </section>
       <section id="panel-audit" role="tabpanel" data-panel="audit" hidden>
-        <section class="card">
-          <div class="card-head"><h2>Audit Log</h2><button type="button" id="audit-refresh" class="button">Refresh</button></div>
-          <p class="muted">Recorded account, fleet, dispatch, maintenance, and configuration actions. Times are shown in Asia/Manila.</p>
-          <form id="audit-filters" class="toolbar">
+        <div class="page-split">
+<div class="page-primary">
+<section class="card"><div class="card-head"><h2>Audit Log</h2><button type="button" id="audit-refresh" class="button">Refresh</button></div>
+<p class="muted">Recorded account, fleet, dispatch, maintenance, and configuration actions. Times are shown in Asia/Manila.</p>
+<div id="audit-table" aria-label="Audit records"></div></section>
+</div>
+<aside class="page-secondary" aria-label="Audit filters">
+<section class="card"><div class="card-head"><h2>Filters</h2></div>
+<form id="audit-filters" class="toolbar">
             <label class="search">Search action<input type="search" name="search" placeholder="e.g. truck_save or dispatch" /></label>
             <label>User<select name="actor"><option value="">All users</option></select></label>
             <label>From<input type="date" name="from" /></label>
             <label>Through<input type="date" name="through" /></label>
             <button type="reset" class="button">Reset</button>
-          </form>
-          <div id="audit-table" aria-label="Audit records"></div>
-        </section>
+          </form></section>
+</aside>
+</div>
       </section>
     </main>
     <dialog class="dialog" id="driver-edit" aria-labelledby="driver-edit-title">

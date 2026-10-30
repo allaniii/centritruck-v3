@@ -18,9 +18,10 @@ export async function list(
     filters = [],
     order = 'created_at',
     ascending = false,
+    select = '*',
   } = {},
 ) {
-  let query = requireClient().from(table).select('*', { count: 'exact' });
+  let query = requireClient().from(table).select(select, { count: 'exact' });
   for (const [method, column, value] of filters) {
     query = method === 'notNull' ? query.not(column, 'is', null) : query[method](column, value);
   }

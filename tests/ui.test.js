@@ -65,7 +65,7 @@ test('Driver accounts open inside Settings and preserve the audit tab', () => {
   document.querySelector('[data-tab="audit"]').click();
   assert.equal(panel.hidden, true);
   assert.equal(document.querySelector('[data-panel="audit"]').hidden, false);
-  assert.doesNotMatch(readFileSync('src/js/components/layout.js', 'utf8'), /\['drivers',\s*'Drivers'/);
+  assert.match(readFileSync('src/js/components/layout.js', 'utf8'), /admin\/settings\.html#drivers/);
   assert.match(readFileSync('admin/drivers.html', 'utf8'), /url=settings\.html#drivers/);
 });
 

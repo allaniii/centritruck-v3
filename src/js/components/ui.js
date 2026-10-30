@@ -8,6 +8,7 @@ export function el(tag, className, text) {
   return node;
 }
 const paths = {
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
   edit: '<path d="m16 3 5 5-12 12H4v-5L16 3ZM13 6l5 5"/>',
   archive: '<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 12h6"/>',
   restore: '<path d="M3 10a9 9 0 1 1 2 9M3 4v6h6M12 7v5l3 2"/>',
@@ -29,6 +30,7 @@ const paths = {
   logout: '<path d="M10 4H4v16h6m4-12 4 4-4 4m-7-4h14"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
   empty: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
@@ -49,6 +51,10 @@ export function badge(text) {
     'Completed',
     'Resolved',
     'Active',
+    'Present',
+    'On the Way',
+    'On Route',
+    'On Delivery',
   ];
   const bad = [
     'Out of Service',
@@ -57,21 +63,26 @@ export function badge(text) {
     'Coding Restriction',
     'Cancelled',
     'Inactive',
+    'Delayed',
   ];
-  const tone = good.includes(text) ? 'green' : bad.includes(text) ? 'red' : 'amber';
-  return el('span', `badge ${tone}`, text || 'Not configured');
+  const transit = ['Scheduled', 'In Transit', 'Assigned', 'In Progress'];
+  const tone = good.includes(text) ? 'green' : bad.includes(text) ? 'red' : transit.includes(text) ? 'blue' : 'amber';
+  return el('span', `badge ${tone}`, text === 'On the Way' ? 'On Route' : text || 'Not configured');
 }
 export function button(label, fn, style = '') {
   const node = el('button', `button ${style}`, label);
   node.type = 'button';
   node.addEventListener('click', async () => {
+    if (node.disabled) return;
     node.disabled = true;
+    node.setAttribute('aria-busy', 'true');
     try {
       await fn();
     } catch (error) {
       toast(errorMessage(error), true);
     } finally {
       node.disabled = false;
+      node.removeAttribute('aria-busy');
     }
   });
   return node;
@@ -101,6 +112,7 @@ export function showDialog(dialog) {
   dialog._returnFocus = document.activeElement;
   dialog.showModal();
   document.body.classList.add('locked');
+  document.dispatchEvent(new CustomEvent('dialog-open', { detail: dialog }));
 }
 export function closeDialog(dialog) {
   dialog.close();
@@ -132,7 +144,10 @@ export async function confirmAction(title, message, actionLabel = 'Confirm') {
   return new Promise((resolve) => {
     const dialog = el('dialog', 'dialog');
     const body = el('div', 'dialog-body');
-    body.append(el('h2', '', title), el('p', 'muted', message));
+    const heading = el('h2', '', title);
+    heading.id = `confirm-${crypto.randomUUID()}`;
+    dialog.setAttribute('aria-labelledby', heading.id);
+    body.append(heading, el('p', 'muted', message));
     const footer = el('div', 'dialog-footer');
     footer.append(
       button('Cancel', () => dialog.close()),
@@ -184,6 +199,7 @@ export function handleForm(form, submit, after = () => {}) {
     const disabledStates = buttons.map((button) => button.disabled);
     const message = $('.form-message', form);
     form.dataset.pending = 'true';
+    form.setAttribute('aria-busy', 'true');
     buttons.forEach((b) => (b.disabled = true));
     if (message) message.textContent = '';
     try {
@@ -196,6 +212,7 @@ export function handleForm(form, submit, after = () => {}) {
       else toast(errorMessage(error), true);
     } finally {
       form.dataset.pending = 'false';
+      form.removeAttribute('aria-busy');
       buttons.forEach((b, index) => (b.disabled = disabledStates[index]));
     }
   });

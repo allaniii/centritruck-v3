@@ -1,7 +1,7 @@
 import { startPage } from '../../app.js';
 import { $, details, setText, badge } from '../../components/ui.js';
 import { renderTable } from '../../components/table.js';
-import { chart } from '../../components/charts.js';
+import { operationsChart } from '../../components/operations-chart.js';
 import {
   driverState,
   renderTruck,
@@ -14,6 +14,7 @@ import { liveUpdates } from '../../services/realtime.js';
 import { date, time } from '../../utils/format.js';
 const context = await startPage();
 if (context) {
+  const operations = operationsChart({ canvas: $('#weekly-chart'), summary: $('#weekly-summary'), label: 'Your Trips' });
   let state;
   const renderAttendance = attendanceControls(() => state, refresh);
   setText('h1', `Welcome, ${context.profile.full_name}`);
@@ -38,22 +39,14 @@ if (context) {
     renderDelivery($('#current-delivery'), state.delivery);
     renderAttendance(state);
     await renderCoding(state.truck, context.company, state.delivery);
-    chart(
-      $('#weekly-chart'),
-      summary.weekly.map((r) => date(r.day)),
-      [{ label: 'Your Trips', data: summary.weekly.map((r) => r.trips) }],
-    );
-    setText(
-      '#weekly-summary',
-      `${summary.weekly.reduce((n, r) => n + Number(r.trips), 0)} trips scheduled over the last seven days.`,
-    );
+    await operations.refresh(summary.weekly, summary.server_time);
     renderTable(
       $('#recent-attendance'),
       [
-        { label: 'Date', render: (r) => date(r.local_date) },
-        { label: 'Time In', render: (r) => time(r.time_in) },
-        { label: 'Time Out', render: (r) => time(r.time_out) },
-        { label: 'Status', render: (r) => badge(r.status) },
+        { label: 'Date', sortKey: 'local_date', render: (r) => date(r.local_date) },
+        { label: 'Time In', sortKey: 'time_in', render: (r) => time(r.time_in) },
+        { label: 'Time Out', sortKey: 'time_out', render: (r) => time(r.time_out) },
+        { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
       ],
       attendance.rows,
     );

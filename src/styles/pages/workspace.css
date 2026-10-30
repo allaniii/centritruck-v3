@@ -1,0 +1,60 @@
+/* Shared inner-page composition. Colors, typography and behavior use existing components. */
+.main > .page-header { margin-bottom: 16px; }
+.main .stack, .main .grid { gap: 16px; }
+.page-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+.page-split-wide { grid-template-columns: minmax(0, 1fr) minmax(350px, 400px); }
+.page-primary, .page-secondary { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.page-split > *, .page-primary > *, .page-secondary > * { min-width: 0; }
+.page-split .card { padding: 16px; }
+.page-split .card-head { margin-bottom: 14px; flex-wrap: wrap; }
+.page-secondary .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
+.page-secondary .toolbar label, .page-secondary .toolbar .search { min-width: 0; }
+.page-secondary .toolbar .button { width: 100%; }
+.page-secondary .form-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.page-secondary .details { grid-template-columns: minmax(0, 1fr); }
+body[data-role='driver'] .page-secondary #coding-details { grid-template-columns: minmax(0, 1fr); }
+.page-secondary .contact-banner { flex-wrap: wrap; gap: 12px; padding: 16px; }
+.page-secondary .contact-banner > * { min-width: 0; overflow-wrap: anywhere; }
+.page-secondary .actions.wide > .button { flex: 1; }
+.page-split th { padding: 10px 12px; }
+.page-split td { padding: 12px; }
+.page-split .empty-state { padding: 28px 12px; }
+.page-primary .route-map { height: 340px; }
+.page-primary .tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+.page-primary .tabs button { flex-shrink: 0; }
+.page-primary #dispatch-table, .page-primary #maintenance-table { padding: 0; border: 0; box-shadow: none; }
+.driver-settings.page-split { max-width: none; }
+.page-secondary .driver-card-heading { align-items: flex-start; margin-bottom: 16px; }
+.page-primary .driver-directory { padding: 0; }
+.page-primary .driver-directory .card-head { margin: 0; padding: 16px; }
+.page-primary .driver-directory .toolbar { padding: 16px; }
+.settings-form-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 24px; align-items: start; }
+.settings-form-actions { border-left: 1px solid var(--line); padding-left: 20px; min-width: 0; }
+.settings-form-actions .dialog-footer { margin-top: 12px; padding-top: 12px; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .page-split, .page-split-wide { grid-template-columns: minmax(0, 1fr); }
+  .page-secondary .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-secondary .toolbar .search { grid-column: 1 / -1; }
+  .page-secondary .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-role='driver'] .page-secondary #coding-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .settings-form-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-form-actions { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  .page-primary .route-map { height: 280px; }
+}
+@media (max-width: 540px) {
+  .page-secondary .toolbar, .page-secondary .form-grid { grid-template-columns: minmax(0, 1fr); }
+  body[data-role='driver'] .page-secondary #coding-details { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .page-split, .page-primary, .page-secondary, .settings-form-layout { display: block; }
+  .page-split .card { margin-bottom: 16px; }
+}
