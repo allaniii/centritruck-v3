@@ -63,10 +63,10 @@ if (context) {
     columns: [
       { label: 'Dispatch ID', key: 'code' },
       { label: 'Driver', key: 'driver_name' },
-      { label: 'Plate Number', render: (r) => el('span', 'plate', r.plate) },
+      { label: 'Plate Number', sortKey: 'plate', render: (r) => el('span', 'plate', r.plate) },
       { label: 'Destination', key: 'destination' },
-      { label: 'Schedule', render: (r) => `${dateTime(r.starts_at)} – ${dateTime(r.ends_at)}` },
-      { label: 'Status', render: (r) => badge(r.status) },
+      { label: 'Schedule', sortKey: 'starts_at', render: (r) => `${dateTime(r.starts_at)} – ${dateTime(r.ends_at)}` },
+      { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
       {
         label: 'Actions',
         render: (r) => {
@@ -312,4 +312,5 @@ if (context) {
     ['dispatches', 'trucks', 'maintenance_schedules', 'coding_rules', 'coding_areas', 'company_settings', 'driver_truck_assignments'],
     refresh,
   );
+  if (new URLSearchParams(location.search).get('action') === 'new') $('#new-dispatch').click();
 }

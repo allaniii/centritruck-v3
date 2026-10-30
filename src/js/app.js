@@ -31,11 +31,11 @@ export async function startPage() {
     void openLinkedRecord();
     return { profile, company };
   } catch (error) {
-    if (!$('#app-sidebar')) mountLayout(profile, company);
+    if (!$('#app-navigation')) mountLayout(profile, company);
     const notice = el('div', 'callout error-box setup-notice', errorMessage(error));
     notice.setAttribute('role', 'alert');
     $('#main').prepend(notice);
-    $$('main button,main input,main select,main textarea').forEach(
+    $$('main button:not([data-theme-toggle]),main input,main select,main textarea').forEach(
       (node) => (node.disabled = true),
     );
     return null;

@@ -6,6 +6,7 @@ Dependencies are pinned and resolved in `package-lock.json`. Source releases and
 | --------------------- | ------- | ------------------------------------ |
 | @supabase/supabase-js | 2.118.0 | MIT; browser and Edge backend client |
 | Chart.js              | 4.5.1   | MIT; charts                          |
+| Motion                | 14.8.0  | MIT; JavaScript page/dialog animations |
 | Leaflet               | 1.9.4   | BSD-2-Clause; map rendering          |
 | Vite                  | 8.3.4   | MIT; build/development               |
 | @electric-sql/pglite  | 0.3.14  | Apache-2.0; PostgreSQL test runtime  |

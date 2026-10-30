@@ -1,12 +1,42 @@
 import { startPage } from '../../app.js';
-import { $, el, badge, details, setText, empty } from '../../components/ui.js';
+import { $, el, badge, details, setText, empty, icon } from '../../components/ui.js';
 import { renderTable } from '../../components/table.js';
 import { chart } from '../../components/charts.js';
+import { operationsChart } from '../../components/operations-chart.js';
+import { disclosure } from '../../components/disclosure.js';
 import { list, rpc } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { dateTime, time, date } from '../../utils/format.js';
 const context = await startPage();
-if (context)
+if (context) {
+  const operations = operationsChart({ canvas: $('#weekly-chart'), summary: $('#weekly-summary') });
+  const quick = el('div', 'quick-action-menu');
+  const trigger = el('button', 'button primary', 'Quick Actions');
+  trigger.type = 'button';
+  trigger.prepend(icon('plus'));
+  const menu = el('nav', 'profile-menu quick-actions');
+  menu.id = 'quick-actions';
+  menu.setAttribute('aria-label', 'Quick actions');
+  const actions = [
+    ['Add Truck', 'trucks.html?action=new', 'truck'],
+    ['Add Driver', 'settings.html#drivers', 'user'],
+    ['Record Attendance', 'attendance.html', 'attendance'],
+    ['Create Dispatch', 'dispatch.html?action=new', 'dispatch'],
+    ['Maintenance Log', 'maintenance.html?action=new', 'maintenance'],
+    ['Generate Report', 'reports.html', 'reports'],
+  ];
+  actions.forEach(([label, href, name]) => {
+    const link = el('a', 'button', label);
+    link.href = href;
+    link.prepend(icon(name));
+    menu.append(link);
+  });
+  disclosure(trigger, menu);
+  quick.append(trigger, menu);
+  const totalDrivers = el('a', 'button', 'Total Drivers: —');
+  totalDrivers.href = 'settings.html#drivers';
+  totalDrivers.prepend(icon('user'));
+  $('.page-actions').append(totalDrivers, quick);
   await liveUpdates(
     [
       'trucks',
@@ -16,9 +46,11 @@ if (context)
       'maintenance_reports',
       'maintenance_schedules',
       'coding_rules',
+      'profiles',
+      'drivers',
     ],
     async () => {
-      const [summary, trucks, dispatch, alerts, attendance, reports] = await Promise.all([
+      const [summary, trucks, dispatch, alerts, attendance, reports, drivers, available, running, servicing] = await Promise.all([
         rpc('dashboard_summary'),
         list('truck_overview', { pageSize: 1, filters: [['is', 'archived_at', null]] }),
         list('dispatch_overview', { pageSize: 6, order: 'updated_at' }),
@@ -41,6 +73,10 @@ if (context)
           ],
         }),
         list('report_overview', { pageSize: 8, filters: [['neq', 'status', 'Resolved']] }),
+        list('driver_overview', { pageSize: 1, select: 'id', order: 'full_name' }),
+        list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'Available']] }),
+        list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'On Delivery']] }),
+        list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'Under Maintenance']] }),
       ]);
       setText('#total-trucks', summary.total_trucks);
       setText('#active-dispatches', summary.active_dispatches);
@@ -53,27 +89,26 @@ if (context)
           ['Truck Status', badge(truck.status)],
         ]);
       else empty($('#truck-info'), 'No trucks yet', 'Add your first truck in Truck Management.');
-      chart(
-        $('#weekly-chart'),
-        summary.weekly.map((r) => date(r.day)),
-        [{ label: 'Trips', data: summary.weekly.map((r) => r.trips) }],
-      );
-      setText(
-        '#weekly-summary',
-        `${summary.weekly.reduce((n, r) => n + Number(r.trips), 0)} non-cancelled dispatches scheduled in the last seven days.`,
-      );
+      totalDrivers.replaceChildren(icon('user'), document.createTextNode(`Total Drivers: ${drivers.count}`));
+      chart($('#truck-status-chart'), ['Available', 'On Route', 'Under Maintenance', 'Other'], [{
+        label: 'Trucks',
+        data: [available.count, running.count, servicing.count, Math.max(0, summary.total_trucks - available.count - running.count - servicing.count)],
+        colors: ['#a3e635', '#dfac43', '#fbbf24', '#9ca3af'],
+      }], 'doughnut');
+      setText('#truck-status-summary', summary.total_trucks ? `${summary.total_trucks} trucks in the current fleet.` : 'No trucks in the current fleet.');
+      await operations.refresh(summary.weekly, summary.server_time);
       const dispatchColumns = [
         { label: 'Delivery ID', key: 'code' },
         { label: 'Route', render: (r) => `${r.pickup} → ${r.destination}` },
-        { label: 'Status', render: (r) => badge(r.status) },
+        { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
       ];
       renderTable($('#recent-dispatch'), dispatchColumns, dispatch.rows.slice(0, 3));
       renderTable(
         $('#maintenance-alert-list'),
         [
           { label: 'Truck', key: 'code' },
-          { label: 'Maintenance', render: (r) => badge(r.maintenance_status) },
-          { label: 'Due', render: (r) => date(r.next_maintenance) },
+          { label: 'Maintenance', sortKey: 'maintenance_status', render: (r) => badge(r.maintenance_status) },
+          { label: 'Due', sortKey: 'next_maintenance', render: (r) => date(r.next_maintenance) },
         ],
         alerts.rows,
       );
@@ -81,10 +116,10 @@ if (context)
         $('#attendance-monitor'),
         [
           { label: 'Driver Name', key: 'driver_name' },
-          { label: 'Date', render: (r) => date(r.local_date) },
-          { label: 'Time In', render: (r) => time(r.time_in) },
-          { label: 'Time Out', render: (r) => time(r.time_out) },
-          { label: 'Status', render: (r) => badge(r.status) },
+          { label: 'Date', sortKey: 'local_date', render: (r) => date(r.local_date) },
+          { label: 'Time In', sortKey: 'time_in', render: (r) => time(r.time_in) },
+          { label: 'Time Out', sortKey: 'time_out', render: (r) => time(r.time_out) },
+          { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
         ],
         attendance.rows,
       );
@@ -94,8 +129,8 @@ if (context)
           { label: 'Driver', key: 'driver_name' },
           { label: 'Assigned Truck', key: 'truck_code' },
           { label: 'Route', render: (r) => `${r.pickup} → ${r.destination}` },
-          { label: 'Delivery Status', render: (r) => badge(r.status) },
-          { label: 'Last Updated', render: (r) => dateTime(r.updated_at) },
+          { label: 'Delivery Status', sortKey: 'status', render: (r) => badge(r.status) },
+          { label: 'Last Updated', sortKey: 'updated_at', render: (r) => dateTime(r.updated_at) },
         ],
         dispatch.rows,
       );
@@ -106,10 +141,11 @@ if (context)
           { label: 'Driver', key: 'driver_name' },
           { label: 'Truck', key: 'truck_code' },
           { label: 'Issue', key: 'category' },
-          { label: 'Priority', render: (r) => badge(r.priority) },
-          { label: 'Status', render: (r) => badge(r.status) },
+          { label: 'Priority', sortKey: 'priority', render: (r) => badge(r.priority) },
+          { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
         ],
         reports.rows,
       );
     },
   );
+}

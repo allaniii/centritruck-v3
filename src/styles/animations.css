@@ -1,50 +1,27 @@
-.main {
-  animation: page-enter 240ms ease-out;
+/* CSS handles immediate feedback; Motion handles page and dialog entrances. */
+:where(.button, .nav-link, .icon-button, .card-link, .tabs button,
+  .period-button, .table-sort, .profile-toggle, .profile-menu a, .status-choices label,
+  input, select, textarea, .notice-list a, .chart-legend button, summary) {
+  transition: background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease), color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease), transform var(--duration) var(--ease);
 }
-.main > .stack > .card:nth-child(2) {
-  animation: page-enter 280ms ease-out;
+:where(.button, .icon-button, .period-button, .profile-toggle):active:not(:disabled) {
+  transform: scale(0.98);
 }
-.button,
-.nav-link,
-.icon-button {
-  transition:
-    background-color 150ms,
-    color 150ms,
-    box-shadow 150ms;
-}
-.button:active {
-  transform: translateY(1px);
-}
-.dialog[open],
-.drawer[open] {
-  animation: dialog-enter 200ms ease-out;
-}
-@keyframes page-enter {
-  from {
-    opacity: 0.3;
-    transform: translateY(7px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes dialog-enter {
-  from {
-    opacity: 0.2;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.toast { animation: toast-enter 240ms var(--ease); }
+@keyframes toast-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+.button, .nav-link, .icon-button, .card-link {
+  transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease), color var(--duration) var(--ease), box-shadow var(--duration) var(--ease), transform var(--duration) var(--ease);
 }

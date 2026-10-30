@@ -18,7 +18,8 @@
   "dependencies": {
     "@supabase/supabase-js": "2.118.0",
     "chart.js": "4.5.1",
-    "leaflet": "1.9.4"
+    "leaflet": "1.9.4",
+    "motion": "14.8.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",

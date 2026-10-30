@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Delivery Status" />
     <title>Delivery Status · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -27,48 +31,49 @@
         </div>
         <div class="page-actions"></div>
       </div>
-      <div class="stack">
-        <section class="card">
+      <div class="page-split">
+<div class="page-primary">
+<section class="card">
           <div class="card-head"><h2>On Delivery</h2></div>
           <div id="current-delivery" class="details"></div>
           <div class="actions" style="margin-top: 18px">
             <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
           </div>
         </section>
-        <section class="card">
-          <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
-          <div id="coding-details" class="details"></div>
-          <p id="coding-context" class="footer-note"></p>
+<section class="card">
+          <div class="card-head"><h2>Route Map</h2></div>
+          <div id="route-map" class="route-map"></div>
+          <p id="route-message" class="route-message">Route planning, not live GPS tracking.</p>
         </section>
-        <section class="card">
+<section class="card">
+          <div class="card-head"><h2>Route Progress</h2></div>
+          <ol class="timeline" id="delivery-timeline"></ol>
+          <div id="delivery-history"></div>
+        </section>
+</div>
+<aside class="page-secondary" aria-label="Delivery actions and coding">
+<section class="card">
           <div class="card-head"><h2>Update Status</h2></div>
           <form id="delivery-form">
             <input type="hidden" name="id" />
             <div class="status-choices">
               <label
-                ><input type="radio" name="status" value="On the Way" required />On the Way</label
+                ><input type="radio" name="status" value="On the Way" required />On Route</label
               ><label
                 ><input type="radio" name="status" value="Delivered" required />Delivered</label
-              ><label
-                ><input type="radio" name="status" value="Not Yet Delivered" required />Not Yet
-                Delivered</label
               >
             </div>
             <p class="form-message" role="alert"></p>
             <button class="button primary full-button" type="submit">Confirm Status Update</button>
           </form>
         </section>
-        <section class="card">
-          <div class="card-head"><h2>Route Progress</h2></div>
-          <ol class="timeline" id="delivery-timeline"></ol>
-          <div id="delivery-history"></div>
+<section class="card">
+          <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
+          <div id="coding-details" class="details"></div>
+          <p id="coding-context" class="footer-note"></p>
         </section>
-        <section class="card">
-          <div class="card-head"><h2>Route Map</h2></div>
-          <div id="route-map" class="route-map"></div>
-          <p id="route-message" class="route-message">Route planning, not live GPS tracking.</p>
-        </section>
-      </div>
+</aside>
+</div>
     </main>
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
     <div id="page-loading" role="status">Loading CentriTruck?</div>

@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Maintenance Monitoring" />
     <title>Maintenance Monitoring · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -53,8 +57,9 @@
             </div>
           </article>
         </div>
-        <section>
-          <div class="tabs" role="tablist" aria-label="Page sections">
+        <div class="page-split">
+<div class="page-primary">
+<section class="card"><div class="tabs" role="tablist" aria-label="Page sections">
             <button
               type="button"
               role="tab"
@@ -89,7 +94,16 @@
               Driver Reports
             </button>
           </div>
-          <form id="filters" class="toolbar">
+<div
+            id="maintenance-table"
+            role="tabpanel"
+            aria-label="Maintenance records"
+            class="card"
+          ></div></section>
+</div>
+<aside class="page-secondary" aria-label="Record filters">
+<section class="card"><div class="card-head"><h2>Filters</h2></div>
+<form id="filters" class="toolbar">
             <label id="report-status-filter" hidden>
               Report status<select name="report_status">
                 <option value="pending">Awaiting action</option>
@@ -112,14 +126,9 @@
               </select></label
             ><label class="">Date<input type="date" name="date" id="date" /></label
             ><button type="reset" class="button">Reset</button>
-          </form>
-          <div
-            id="maintenance-table"
-            role="tabpanel"
-            aria-label="Maintenance records"
-            class="card"
-          ></div>
-        </section>
+          </form></section>
+</aside>
+</div>
       </div>
     </main>
     <dialog class="dialog wide" id="service-dialog" aria-labelledby="service-dialog-title">

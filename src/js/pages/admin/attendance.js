@@ -8,11 +8,11 @@ if (await startPage()) {
   const filters = $('#filters');
   const columns = [
     { label: 'Driver Name', key: 'driver_name' },
-    { label: 'Date', render: (r) => date(r.local_date) },
-    { label: 'Time In', render: (r) => time(r.time_in) },
-    { label: 'Time Out', render: (r) => time(r.time_out) },
-    { label: 'Shift Duration', render: (r) => hours(r.hours) },
-    { label: 'Status', render: (r) => badge(r.status) },
+    { label: 'Date', sortKey: 'local_date', render: (r) => date(r.local_date) },
+    { label: 'Time In', sortKey: 'time_in', render: (r) => time(r.time_in) },
+    { label: 'Time Out', sortKey: 'time_out', render: (r) => time(r.time_out) },
+    { label: 'Shift Duration', sortKey: 'hours', render: (r) => hours(r.hours) },
+    { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
   ];
   const opts = () => ({
     order: 'time_in',

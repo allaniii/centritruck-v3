@@ -62,8 +62,8 @@ if (await startPage()) {
       $('#deliveries-chart'),
       summary.monthly.map((r) => date(r.month)),
       [
-        { label: 'Delivered', data: summary.monthly.map((r) => r.delivered) },
-        { label: 'Cancelled', data: summary.monthly.map((r) => r.cancelled) },
+        { label: 'Delivered', color: '#a3e635', data: summary.monthly.map((r) => r.delivered) },
+        { label: 'Cancelled', color: '#f87171', data: summary.monthly.map((r) => r.cancelled) },
       ],
       'bar',
     );
