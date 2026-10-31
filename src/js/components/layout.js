@@ -45,7 +45,7 @@ export function mountLayout(profile, company) {
   (role === 'admin' ? admin : driver).forEach(([path, label, image]) => {
     const a = el('a', 'nav-link');
     a.dataset.page = path;
-    a.href = appUrl(path === 'drivers' ? 'admin/settings.html#drivers' : `${role}/${path}.html`);
+    a.href = appUrl(`${role}/${path}.html`);
     a.setAttribute('aria-label', label);
     a.title = label;
     a.append(icon(image), el('span', '', label));
@@ -64,9 +64,8 @@ export function mountLayout(profile, company) {
     nav.append(a);
   });
   function highlightNavigation() {
-    const selected = role === 'admin' && current === 'settings' && location.hash === '#drivers' ? 'drivers' : current;
     nav.querySelectorAll('a').forEach((link) => {
-      const active = link.dataset.page === selected;
+      const active = link.dataset.page === current;
       link.classList.toggle('active', active);
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');

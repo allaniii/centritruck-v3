@@ -65,8 +65,12 @@ test('Driver accounts open inside Settings and preserve the audit tab', () => {
   document.querySelector('[data-tab="audit"]').click();
   assert.equal(panel.hidden, true);
   assert.equal(document.querySelector('[data-panel="audit"]').hidden, false);
-  assert.match(readFileSync('src/js/components/layout.js', 'utf8'), /admin\/settings\.html#drivers/);
-  assert.match(readFileSync('admin/drivers.html', 'utf8'), /url=settings\.html#drivers/);
+  const directory = dom(readFileSync('admin/drivers.html', 'utf8'));
+  assert.ok(directory.querySelector('#drivers-table'));
+  assert.ok(directory.querySelector('#driver-filters'));
+  assert.equal(directory.querySelector('#driver-create-form'), null);
+  assert.doesNotMatch(directory.body.textContent, /Create Driver Account/);
+  assert.equal(directory.querySelector('meta[http-equiv="refresh"]'), null);
 });
 
 test('Settings driver forms bind successfully before the registered drivers load', () => {

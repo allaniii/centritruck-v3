@@ -148,9 +148,9 @@ test('Admin top navigation preserves all destinations and account actions withou
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
   mountLayout({ full_name: 'Test Admin', role: 'admin' }, {});
   const drivers = document.querySelector('[data-page="drivers"]');
-  assert.equal(drivers.getAttribute('href'), '/admin/settings.html#drivers');
-  assert.equal(drivers.getAttribute('aria-current'), 'page');
-  assert.equal(document.querySelector('a[data-page="settings"]').hasAttribute('aria-current'), false);
+  assert.equal(drivers.getAttribute('href'), '/admin/drivers.html');
+  assert.equal(drivers.hasAttribute('aria-current'), false);
+  assert.equal(document.querySelector('a[data-page="settings"]').getAttribute('aria-current'), 'page');
   const navigation = document.querySelector('#app-navigation');
   assert.equal(navigation.closest('header'), header);
   assert.deepEqual([...navigation.querySelectorAll('a')].map((link) => link.textContent),

@@ -94,42 +94,46 @@ export async function setupDriverAccounts() {
     ],
   });
   const truckSelect = $('#driver-create-truck');
-  truckSelect.onchange = () => {
-    $('#driver-create-plate').value = fleet.find((t) => t.id === truckSelect.value)?.plate || '';
-  };
-  $('#driver-password-toggle').onclick = (event) => {
-    const password = $('#driver-password');
-    const visible = password.type === 'password';
-    password.type = visible ? 'text' : 'password';
-    event.currentTarget.setAttribute('aria-pressed', String(visible));
-    event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-  };
   async function refresh() {
     fleet = await exportRows('truck_overview', { filters: [['is', 'archived_at', null]], order: 'code', ascending: true });
-    const selected = truckSelect.value;
-    options(truckSelect, fleet.filter((t) => !t.driver_id && t.base_status === 'Available'), (t) => t.code + ' / ' + t.plate, 'Unassigned');
-    truckSelect.value = selected;
-    truckSelect.onchange();
+    if (create) {
+      const selected = truckSelect.value;
+      options(truckSelect, fleet.filter((t) => !t.driver_id && t.base_status === 'Available'), (t) => t.code + ' / ' + t.plate, 'Unassigned');
+      truckSelect.value = selected;
+      truckSelect.onchange();
+    }
     await table.load();
   }
-  handleForm(
-    create,
-    async (data, id) => {
-      const result = await invoke('manage-driver', { ...data, request_id: id });
-      if (data.truck_id) {
-        try { await command('assign', { truck_id: data.truck_id, driver_id: result.id }); }
-        catch (error) { toast('Account created. Truck assignment failed: ' + errorMessage(error) + '. Assign a truck in Registered Drivers.', true); }
-      }
-    },
-    async () => {
-      create.reset();
-      $('#driver-password').type = 'password';
-      $('#driver-password-toggle').setAttribute('aria-pressed', 'false');
-      $('#driver-password-toggle').setAttribute('aria-label', 'Show password');
-      $('#driver-create-plate').value = ''; 
-      await refresh();
-    },
-  );
+  if (create) {
+    truckSelect.onchange = () => {
+      $('#driver-create-plate').value = fleet.find((t) => t.id === truckSelect.value)?.plate || '';
+    };
+    $('#driver-password-toggle').onclick = (event) => {
+      const password = $('#driver-password');
+      const visible = password.type === 'password';
+      password.type = visible ? 'text' : 'password';
+      event.currentTarget.setAttribute('aria-pressed', String(visible));
+      event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    };
+    handleForm(
+      create,
+      async (data, id) => {
+        const result = await invoke('manage-driver', { ...data, request_id: id });
+        if (data.truck_id) {
+          try { await command('assign', { truck_id: data.truck_id, driver_id: result.id }); }
+          catch (error) { toast('Account created. Truck assignment failed: ' + errorMessage(error) + '. Assign a truck in Registered Drivers.', true); }
+        }
+      },
+      async () => {
+        create.reset();
+        $('#driver-password').type = 'password';
+        $('#driver-password-toggle').setAttribute('aria-pressed', 'false');
+        $('#driver-password-toggle').setAttribute('aria-label', 'Show password');
+        $('#driver-create-plate').value = '';
+        await refresh();
+      },
+    );
+  }
   handleForm(
     edit,
     (data, id) => command('driver_save', { ...data, active: data.active === 'true' }, id),
