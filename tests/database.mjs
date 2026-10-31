@@ -421,6 +421,65 @@ assert.equal((await db.query(`select private.padded_counter(100000,5) s`)).rows[
 console.log(
   'PASS rescheduling, unknown policy, early departure, overdue-trip recheck, overnight duration and nontruncating identifiers',
 );
+await db.exec('reset role');
+const removableDriver = crypto.randomUUID();
+await db.query("insert into auth.users(id,email) values($1,'delete-test@example.test')", [removableDriver]);
+await as(admin);
+await fails(() => db.query('select public.check_driver_deletion($1)', [removableDriver]), /Archive the driver first/);
+await fails(() => db.query('select public.check_driver_deletion($1)', [admin]), /Driver not found/);
+await as(removableDriver);
+await fails(() => db.query('select public.check_driver_deletion($1)', [other]), /Administrator/);
+await fails(() => db.query('delete from auth.users where id=$1', [removableDriver]), /permission denied/);
+await cmd('profile', { full_name: 'Delete Test' });
+await db.query('select public.route_allow()');
+await as(admin);
+await cmd('driver_save', { id: removableDriver, full_name: 'Delete Test', active: false });
+await db.query('select public.check_driver_deletion($1)', [removableDriver]);
+await db.exec('reset role');
+await db.query("insert into public.notifications(recipient_id,title,kind) values($1,'Delete test','attendance')", [removableDriver]);
+// Auth runs its DELETE as a separate role without the administrator's user JWT.
+await db.exec('create role auth_delete_test; grant usage on schema auth to auth_delete_test; grant select,delete on auth.users to auth_delete_test');
+await as(null, 'auth_delete_test');
+await db.query('delete from auth.users where id=$1', [removableDriver]);
+await db.exec('reset role');
+for (const table of ['auth.users', 'public.profiles', 'public.drivers']) {
+  assert.equal((await db.query(`select count(*)::int n from ${table} where id=$1`, [removableDriver])).rows[0].n, 0);
+}
+for (const [table, column] of [
+  ['public.notification_preferences', 'profile_id'], ['public.notifications', 'recipient_id'],
+  ['private.requests', 'actor_id'], ['private.rate_limits', 'actor_id'],
+]) {
+  assert.equal((await db.query(`select count(*)::int n from ${table} where ${column}=$1`, [removableDriver])).rows[0].n, 0);
+}
+assert.equal((await db.query("select count(*)::int n from public.audit_logs where action='driver_delete' and record_id=$1", [removableDriver])).rows[0].n, 1);
+assert.equal((await db.query("select count(*)::int n from public.audit_logs where action='profile' and record_id=$1 and actor_id is null", [removableDriver])).rows[0].n, 1);
+// The email can be used again after the login and profile are both removed.
+await db.query("insert into auth.users(id,email) values($1,'delete-test@example.test')", [crypto.randomUUID()]);
+
+for (const history of ['assignment', 'dispatch', 'attendance', 'report']) {
+  const id = crypto.randomUUID();
+  await db.query('insert into auth.users(id,email) values($1,$2)', [id, `${id}@example.test`]);
+  await db.query('update public.profiles set active=false where id=$1', [id]);
+  if (history === 'assignment') await db.query('insert into public.driver_truck_assignments(driver_id,truck_id,actor_id,ended_at) values($1,$2,$3,now())', [id, truck.id, admin]);
+  if (history === 'attendance') await db.query('insert into public.attendance(driver_id,time_out) values($1,now())', [id]);
+  if (history === 'dispatch') await db.query("insert into public.dispatches(truck_id,driver_id,area,starts_at,ends_at,pickup,destination,status,created_by) values($1,$2,'Test unrestricted',now(),now()+interval '1 hour','A','B','Cancelled',$3)", [truck.id, id, admin]);
+  if (history === 'report') await db.query("insert into public.maintenance_reports(truck_id,driver_id,category,description,priority,status) values($1,$2,'Test','Test report','Low','Resolved')", [truck.id, id]);
+  await as(admin);
+  await fails(() => db.query('select public.check_driver_deletion($1)', [id]), /operational history/);
+  await as(null, 'auth_delete_test');
+  await fails(() => db.query('delete from auth.users where id=$1', [id]), /operational history/);
+  await db.exec('reset role');
+  assert.equal((await db.query('select count(*)::int n from public.drivers where id=$1', [id])).rows[0].n, 1);
+}
+// Preflight is advisory: a subsequent restore must still prevent the Auth DELETE.
+await as(admin);
+await cmd('driver_save', { id: other, full_name: 'Driver Two', active: false });
+await db.query('select public.check_driver_deletion($1)', [other]);
+await cmd('driver_save', { id: other, full_name: 'Driver Two', active: true });
+await as(null, 'auth_delete_test');
+await fails(() => db.query('delete from auth.users where id=$1', [other]), /Archive the driver first/);
+await db.exec('reset role');
+console.log('PASS archived driver deletion, admin-only preflight, Auth-transaction cleanup, preserved history and restore recheck');
 await as(null, 'anon');
 await fails(() => db.exec('select * from public.profiles'), /permission denied/);
 await fails(
@@ -433,6 +492,7 @@ await fails(
   /permission denied/,
 );
 console.log('PASS aggregates and anonymous RPC/table denial');
+await fails(() => db.query('select public.check_driver_deletion($1)', [other]), /permission denied/);
 await db.close();
 console.log(
   'Database integration checks passed (PGlite PostgreSQL; hosted Auth/network/concurrency not simulated).',

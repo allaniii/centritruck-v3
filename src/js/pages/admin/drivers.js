@@ -28,9 +28,7 @@ export async function setupDriverAccounts() {
       ascending: true,
       search: filters.elements.search.value,
       searchColumn: 'full_name',
-      filters: filters.elements.active.value
-        ? [['eq', 'active', filters.elements.active.value === 'true']]
-        : [],
+      filters: [['eq', 'active', filters.elements.active.value !== 'false']],
     }),
     columns: [
       { label: 'Driver', sortKey: 'full_name', render: (r) => {
@@ -88,6 +86,18 @@ export async function setupDriverAccounts() {
               await refresh();
             }, r.active ? 'danger' : ''),
           );
+          if (!r.active) {
+            actions.append(button('Delete', async () => {
+              if (!(await confirmAction(
+                'Permanently delete driver?',
+                'Delete ' + r.full_name + "'s account and login permanently? This cannot be undone. Drivers with operational history must remain archived.",
+                'Delete',
+              ))) return;
+              await invoke('manage-driver', { action: 'delete', id: r.id });
+              toast('Driver deleted');
+              await refresh();
+            }, 'danger'));
+          }
           return actions;
         },
       },

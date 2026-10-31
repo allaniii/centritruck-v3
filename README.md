@@ -170,7 +170,9 @@ There is no public signup form or browser-accessible admin-promotion function. A
 
 ## 8. Configure and deploy the Edge Functions
 
-The required functions are `manage-driver` and `route-proxy`. The first creates driver accounts; the second handles geocoding and routes. Both validate a real **user access JWT** with `auth.getUser`, check the current active profile, and return errors on unauthorized requests. `manage-driver` additionally checks the server-controlled admin role.
+The required functions are `manage-driver` and `route-proxy`. The first creates driver accounts and deletes eligible archived drivers; the second handles geocoding and routes. Both validate a real **user access JWT** with `auth.getUser`, check the current active profile, and return errors on unauthorized requests. `manage-driver` additionally checks the server-controlled admin role.
+
+Archived drivers have a **Delete** action in Registered Drivers, including the directory in Settings. It permanently removes the driver account and login after confirmation. Drivers with assignment, attendance, dispatch or maintenance history must remain archived. To enable deletion on an existing deployment, apply `20261031000000_delete_archived_drivers.sql` with `db push`, then redeploy `manage-driver` and the frontend. Auth deletion and application cleanup run in one transaction, with a second eligibility check during deletion.
 
 Prepare server-only secrets:
 
