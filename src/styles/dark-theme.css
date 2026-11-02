@@ -122,7 +122,7 @@ html .dispatch-route-options { color: var(--accent-text); }
 html .truck-description small, html .truck-legend, html .truck-empty,
 html #dispatch-dialog .field-hint, html #dispatch-dialog label small,
 html #dispatch-dialog .dispatch-eligibility, html .dispatch-trucks-heading small { color: var(--muted); }
-html .notice-list a.unread, html .notice-list a:hover { background: var(--accent-soft); border-color: #dfac4366; }
+html .notice-list .notification-card.unread { background: var(--accent-soft); }
 html .toast { background: #22242e; border-color: var(--accent); }
 html .toast.error { border-color: var(--red); }
 html .login-panel { background: var(--bg); }

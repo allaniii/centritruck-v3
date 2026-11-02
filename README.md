@@ -11,6 +11,7 @@ Start with this README. It contains the full required setup sequence; the docume
 - Database-enforced permissions, active-account checks, atomic operations, retry IDs, history-preserving archive/restore and safe deletion checks.
 - Seventeen separate HTML pages, responsive CSS, accessible native dialogs, mobile navigation drawer, reduced-motion support and bounded tables.
 - Authenticated realtime updates with a 30-second reconciliation fallback while visible.
+- Notification cards with event summaries, expandable background context, status/priority badges, Manila timestamps and full-inbox unread counts.
 - Leaflet/OpenStreetMap map display and an authenticated OpenRouteService proxy for location search and route estimates.
 - All 25 supplied screenshot references, versioned SQL, Edge Function source, configuration templates, locked dependencies and tests.
 

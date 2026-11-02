@@ -25,6 +25,22 @@ for (const name of readdirSync('supabase/migrations')
 console.log(
   'PASS fresh schema, functions, RLS, views, storage policies and publication installation',
 );
+assert.equal((await db.query(`
+  select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','private') and
+    (p.proname in ('feature_enabled','require_feature','command_full','notify_full','report_summary_full')
+      or p.prosrc ilike '%preview_mode%' or p.prosrc ilike '%Feature Locked%')
+`)).rows[0].n, 0);
+assert.equal((await db.query(`
+  select count(*)::int n from information_schema.columns
+  where table_schema='public' and table_name='company_settings' and column_name='preview_mode'
+`)).rows[0].n, 0);
+assert.equal((await db.query(`
+  select count(*)::int n from pg_policies
+  where coalesce(qual,'')||coalesce(with_check,'') ilike '%feature_enabled%'
+`)).rows[0].n, 0);
+assert.equal((await db.query(`select prosecdef from pg_proc where oid='public.report_summary(date,date)'::regprocedure`)).rows[0].prosecdef, false);
+console.log('PASS preview gates, switch and policy restrictions removed; reports retain caller permissions');
 await db.exec('begin');
 const provisionedDriver = crypto.randomUUID();
 const provisionKey = crypto.randomUUID();
@@ -149,6 +165,11 @@ await as(other);
 assert.equal((await db.query('select count(*)::int n from public.dispatches')).rows[0].n, 0);
 await fails(() => cmd('delivery', { id: dispatch.id, status: 'On the Way' }), /unavailable/);
 await as(driver);
+const dispatchNotice = (await db.query('select * from public.notifications where record_id=$1', [dispatch.id])).rows[0];
+assert.equal(dispatchNotice.body, 'Cavite → Manila');
+assert.match(dispatchNotice.background_context, /Driver One.*TRK-.*Asia\/Manila/);
+assert.match(dispatchNotice.tidbit, /Scheduled/);
+assert.equal(dispatchNotice.type, 'info');
 await fails(() => cmd('delivery', { id: dispatch.id, status: 'Delivered' }), /On the Way/);
 const departKey = crypto.randomUUID();
 await cmd('delivery', { id: dispatch.id, status: 'On the Way' }, departKey);
@@ -211,6 +232,26 @@ console.log(
   'PASS maintenance assignment resolution, private image ownership and linked-image retention',
 );
 await as(admin);
+const deliveryNotices = (await db.query('select * from public.notifications where record_id=$1 order by created_at', [dispatch.id])).rows;
+assert.equal(deliveryNotices.filter(n => n.title === 'Delivery update: On the Way').length, 1);
+assert.equal(deliveryNotices.find(n => n.title === 'Delivery update: Not Yet Delivered').type, 'warning');
+assert.equal(deliveryNotices.find(n => n.title === 'Delivery update: Delivered').type, 'success');
+const reportNotice = (await db.query('select * from public.notifications where record_id=$1', [report.id])).rows[0];
+assert.equal(reportNotice.body, 'Brakes: Test brake inspection needed');
+assert.match(reportNotice.background_context, /driver reported an issue/);
+assert.match(reportNotice.tidbit, /Urgent priority/);
+assert.equal(reportNotice.type, 'warning');
+await cmd('notification', { id: reportNotice.id });
+assert.ok((await db.query('select read_at from public.notifications where id=$1', [reportNotice.id])).rows[0].read_at);
+await as(other);
+assert.equal((await db.query('select count(*)::int n from public.notifications')).rows[0].n, 0);
+await cmd('notification', { id: reportNotice.id });
+await as(admin);
+assert.equal((await db.query('select body from public.notifications where id=$1', [reportNotice.id])).rows[0].body, reportNotice.body);
+await as(driver);
+assert.equal((await db.query('select tidbit from public.notifications where id=$1', [dispatchNotice.id])).rows[0].tidbit, dispatchNotice.tidbit);
+await as(admin);
+console.log('PASS notification event snapshots, severity, idempotency, read tracking and recipient isolation');
 await cmd('area_save', { name: 'Test coding', policy: 'rules', active: true });
 assert.equal(
   (
@@ -321,6 +362,12 @@ await cmd('service_save', {
   cost: 1200,
   notes: 'Repaired',
 });
+await as(driver);
+const serviceNotices = (await db.query('select * from public.notifications where record_id=$1', [service.id])).rows;
+assert.equal(serviceNotices.find(n => n.body === 'Brakes · In Progress').type, 'warning');
+assert.equal(serviceNotices.find(n => n.body === 'Brakes · Completed').type, 'success');
+assert.match(serviceNotices[0].background_context, /Linked to report MR-/);
+await as(admin);
 assert.equal(
   (await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0]
     .status,
