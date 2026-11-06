@@ -727,8 +727,17 @@ body.task-interface h2 { font-size: 18px; }
 body.task-interface .button { min-height: 44px; gap: 9px; border-radius: 12px; font-weight: 600; }
 body.task-interface .button.link { min-height: 36px; }
 body.task-interface .button .icon { display: inline-flex; align-items: center; justify-content: center; color: currentColor; }
+<<<<<<< HEAD
 body.task-interface .top-nav .nav-link > .icon { display: grid; place-items: center; width: 16px; height: 16px; background: transparent; color: currentColor; }
 body.task-interface .top-nav .nav-link > .icon svg { width: 16px; height: 16px; }
+=======
+body.task-interface .top-nav .nav-link > .icon { display: grid; place-items: center; width: 16px; height: 16px; color: currentColor; }
+body.task-interface .top-nav .nav-link > .icon svg { width: 16px; height: 16px; }
+@media (max-width: 800px) {
+  body.task-interface .top-nav .nav-link > .icon,
+  body.task-interface .top-nav .nav-link > .icon svg { width: 20px; height: 20px; }
+}
+>>>>>>> 4fbe71919dd3df866b3dc15e8166744ff88793bf
 body.task-interface .detail small { font-size: 12px; line-height: 1.45; }
 body.task-interface .detail strong { font-size: 14px; }
 body.task-interface th { font-size: 12px; }
@@ -762,8 +771,11 @@ body.task-interface .form-grid > label, body.task-interface .toolbar > label { f
 .weekly-preset .weekday-fields { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; }
 .weekly-preset label { display: grid; gap: 6px; }
 @media (max-width: 640px) {
+<<<<<<< HEAD
   body.task-interface .top-nav .nav-link > .icon,
   body.task-interface .top-nav .nav-link > .icon svg { width: 20px; height: 20px; }
+=======
+>>>>>>> 4fbe71919dd3df866b3dc15e8166744ff88793bf
   .weekly-preset .weekday-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .truck-history-tabs > .button { flex: 1 1 120px; }
   .delivery-milestones small { font-size: 11px; }

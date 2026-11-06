@@ -2,12 +2,21 @@
 html body { background: var(--bg); color: var(--ink); }
 html .card, html .login-card { background: var(--surface); border-color: var(--line); }
 html .brand, html .login-brand { color: white; }
+<<<<<<< HEAD
 html .brand span small { color: #9ca3af; }
 html .app-header { background: #111214; border-color: transparent; }
 html .top-nav .nav-link { color: #9ca3af; background: transparent; }
 html .top-nav .nav-link:hover { color: white; background: var(--surface-raised); border-color: var(--line); box-shadow: none; }
 html .top-nav .nav-link.active { color: #121318; background: white; border-color: white; box-shadow: none; }
 html .top-nav .nav-link.active:hover { background: #f0f0f2; border-color: #f0f0f2; color: #121318; }
+=======
+html .brand span small { color: var(--muted); }
+html .app-header { background: #111214; border-color: #ffffff12; padding-inline: max(20px, calc((100vw - 1520px) / 2)); }
+html .top-nav .nav-link { color: #9ca3af; background: transparent; }
+html .top-nav .nav-link:hover { color: white; background: var(--surface-raised); border-color: var(--line); box-shadow: none; }
+html .top-nav .nav-link.active { color: #121318; background: white; border-color: white; box-shadow: none; }
+html .top-nav .nav-link.active:hover { background: #f4f4f5; color: #121318; border-color: #f4f4f5; }
+>>>>>>> 4fbe71919dd3df866b3dc15e8166744ff88793bf
 html .top-nav .nav-link:focus-visible { outline-color: #f0c66c; }
 html .avatar { background: #a8791630; color: #f7d895; border-color: #dfac4366; }
 html .top-header .icon-button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #22232c; color: #f0f0f2; }
@@ -17,6 +26,7 @@ html .profile-menu a, html .profile-menu .button { color: var(--ink); }
 html .profile-menu a:hover, html .profile-menu .button:hover { color: white; background: var(--surface-raised); }
 html .top-header .profile-menu a:hover, html .top-header .profile-menu .button:hover { color: var(--accent-text); background: var(--surface-raised); }
 html .button, html .icon-button { color: #f4f2ed; background: var(--surface-raised); border-color: var(--line); border-radius: 12px; }
+html .top-header .icon-button { width: 44px; height: 44px; border-radius: 50%; color: #f4f2ed; background: #22242e; }
 html .button:not(.primary):not(.gold):not(.danger):not(.nav-link):hover,
 html .icon-button:hover { background: #332c20; color: white; border-color: #dfac4380; box-shadow: 0 0 0 1px #dfac4326; }
 html .button.primary, html .button.gold,
@@ -159,7 +169,11 @@ html .leaflet-bar a:hover { background: var(--surface-raised); }
 .heatmap-legend .heatmap-cell { width: 12px; height: 12px; border-radius: 3px; }
 .activity-error:empty { display: none; }
 .activity-error .callout { margin-top: 12px; }
+<<<<<<< HEAD
 @media (max-width: 1279px) {
+=======
+@media (max-width: 1439px) {
+>>>>>>> 4fbe71919dd3df866b3dc15e8166744ff88793bf
   html .app-header { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; }
   html .top-nav { grid-column: 1 / -1; grid-row: 2; }
   html .header-right { grid-column: 2; grid-row: 1; }
@@ -193,7 +207,11 @@ html .top-header .theme-switch:hover { border-color: #dfac43; }
 html[data-theme='light'] .top-nav .nav-link { color: #bcc1ca; }
 html[data-theme='light'] .top-nav .nav-link:hover { background: #22242e; color: white; border-color: #363844; }
 html[data-theme='light'] .top-nav .nav-link.active { background: white; color: #121318; }
+<<<<<<< HEAD
 html[data-theme='light'] .top-nav .nav-link.active:hover { background: #f0f0f2; }
+=======
+html[data-theme='light'] .top-nav .nav-link.active:hover { background: #f4f4f5; }
+>>>>>>> 4fbe71919dd3df866b3dc15e8166744ff88793bf
 html[data-theme='light'] .top-header .brand span small { color: #bcc1ca; }
 html[data-theme='light'] .top-header .icon-button { background: #22242e; color: white; border-color: #363844; }
 html[data-theme='light'] .top-header .icon-button:hover { color: #f0c66c; background: #332c20; }
