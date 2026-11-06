@@ -3,6 +3,7 @@ import { $, el, badge, details, setText, empty, icon } from '../../components/ui
 import { renderTable } from '../../components/table.js';
 import { chart } from '../../components/charts.js';
 import { operationsChart } from '../../components/operations-chart.js';
+import { drivingActivity } from '../../components/driving-activity.js';
 import { disclosure } from '../../components/disclosure.js';
 import { list, rpc } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
@@ -10,6 +11,7 @@ import { dateTime, time, date } from '../../utils/format.js';
 const context = await startPage();
 if (context) {
   const operations = operationsChart({ canvas: $('#weekly-chart'), summary: $('#weekly-summary') });
+  const activity = drivingActivity($('#activity-heatmap'), { driverSelect: $('#activity-driver') });
   const quick = el('div', 'quick-action-menu');
   const trigger = el('button', 'button primary', 'Quick Actions');
   trigger.type = 'button';
@@ -96,7 +98,10 @@ if (context) {
         colors: ['#a3e635', '#dfac43', '#fbbf24', '#9ca3af'],
       }], 'doughnut');
       setText('#truck-status-summary', summary.total_trucks ? `${summary.total_trucks} trucks in the current fleet.` : 'No trucks in the current fleet.');
-      await operations.refresh(summary.weekly, summary.server_time);
+      await Promise.all([
+        operations.refresh(summary.server_time),
+        activity.refresh(summary.server_time),
+      ]);
       const dispatchColumns = [
         { label: 'Delivery ID', key: 'code' },
         { label: 'Route', render: (r) => `${r.pickup} → ${r.destination}` },

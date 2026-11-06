@@ -35,6 +35,9 @@
 <div class="page-primary">
 <section class="card">
           <div class="card-head"><h2>On Delivery</h2></div>
+          <label class="delivery-schedule-picker">Choose your schedule<select id="delivery-schedule" aria-controls="current-delivery delivery-form delivery-history route-map"><option value="">Loading schedules…</option></select></label>
+          <p class="muted schedule-picker-note">Select the trip you intend to start. Only one trip may be On Route at a time.</p>
+          <div data-delivery-progress hidden></div>
           <div id="current-delivery" class="details"></div>
           <div class="actions" style="margin-top: 18px">
             <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
@@ -47,14 +50,16 @@
         </section>
 <section class="card">
           <div class="card-head"><h2>Route Progress</h2></div>
-          <ol class="timeline" id="delivery-timeline"></ol>
+          <p class="muted">Driver-confirmed updates, shown in Manila time.</p>
           <div id="delivery-history"></div>
         </section>
+<section class="card"><div class="card-head"><h2>Other Scheduled Trips</h2><button type="button" class="button" id="show-current-trip">Show ongoing / next trip</button></div><div id="upcoming-trips"></div></section>
 </div>
 <aside class="page-secondary" aria-label="Delivery actions and coding">
 <section class="card">
           <div class="card-head"><h2>Update Status</h2></div>
           <form id="delivery-form">
+            <p id="delivery-action-context" class="muted"></p>
             <input type="hidden" name="id" />
             <div class="status-choices">
               <label

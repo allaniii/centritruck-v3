@@ -1,4 +1,4 @@
-import { $, el, icon, button, showDialog, setText, toast } from './ui.js';
+import { $, el, icon, button, showDialog, setText, toast, enhanceTaskControls } from './ui.js';
 import { appUrl } from '../config.js';
 import { signOut } from '../auth/session.js';
 import { command } from '../services/api.js';
@@ -27,8 +27,15 @@ const driver = [
   ['maintenance', 'Maintenance', 'maintenance'],
 ];
 export function mountLayout(profile, company) {
+  document.body.classList.add('task-interface');
+  enhanceTaskControls();
   const role = document.body.dataset.role;
   const current = document.body.dataset.page;
+  if (!$('#app-footer')) {
+    const footer = el('footer', 'app-footer', '\u00a9 2026 All rights reserved. Developed by LogiTech');
+    footer.id = 'app-footer';
+    $('main').after(footer);
+  }
   const brand = el('a', 'brand');
   brand.href = appUrl(`${role}/dashboard.html`);
   const name = el('span', '', 'CentriTruck');
@@ -49,7 +56,7 @@ export function mountLayout(profile, company) {
     a.href = appUrl(`${role}/${path}.html`);
     a.setAttribute('aria-label', label);
     a.title = label;
-    a.append(icon(image), el('span', '', label));
+    a.append(icon(image), el('span', 'nav-label', label));
     // Warm the destination document while the user approaches a navigation link.
     const prefetch = () => {
       if (a.getAttribute('aria-current') || a.dataset.prefetched) return;

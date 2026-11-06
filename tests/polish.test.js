@@ -29,14 +29,16 @@ test('Operations periods use Manila dates, including year boundaries and leap da
   assert.throws(() => operationPeriod('invalid', now));
 });
 
-test('Chart aggregation counts real trips in Manila buckets and excludes cancellations and future dates', () => {
+test('Trip report counts completions on their Manila date and excludes unfinished, cancelled and future trips', () => {
   const rows = [
-    { starts_at: '2025-12-31T16:01:00Z' }, // Jan 1 in Manila.
-    { starts_at: '2026-01-02T03:00:00+08:00', status: 'Delivered' },
-    { starts_at: '2026-01-02T05:00:00+08:00', status: 'Cancelled' },
-    { starts_at: '2026-01-03T00:00:00+08:00' },
-    { starts_at: '2024-01-01T00:00:00+08:00' },
-    { starts_at: 'invalid' },
+    { starts_at: '2025-12-20T08:00:00+08:00', completed_at: '2025-12-31T16:01:00Z', status: 'Delivered' }, // Jan 1 in Manila.
+    { completed_at: '2026-01-02T03:00:00+08:00', status: 'Delivered' },
+    { completed_at: '2026-01-02T05:00:00+08:00', status: 'Cancelled' },
+    { completed_at: '2026-01-02T05:00:00+08:00', status: 'On the Way' },
+    { completed_at: '2026-01-02T13:00:00+08:00', status: 'Delivered' },
+    { completed_at: '2026-01-03T00:00:00+08:00', status: 'Delivered' },
+    { completed_at: '2024-01-01T00:00:00+08:00', status: 'Delivered' },
+    { completed_at: 'invalid', status: 'Delivered' },
   ];
   const now = new Date('2026-01-02T12:00:00+08:00');
   const weekly = aggregateOperations(rows, 'week', now).buckets;
@@ -200,10 +202,10 @@ test('Operations controls update actual data and retain the last working chart o
     loadRows: async (table, options) => {
       calls.push({ table, ...options });
       if (error) throw new Error('Connection unavailable');
-      return [{ starts_at: '2026-01-01T01:00:00+08:00' }, { starts_at: '2026-01-01T02:00:00+08:00' }];
+      return [{ completed_at: '2026-01-01T01:00:00+08:00', status: 'Delivered' }, { completed_at: '2026-01-01T02:00:00+08:00', status: 'Delivered' }];
     },
   });
-  await controller.refresh([{ day: '2026-01-01', trips: 1 }], '2026-01-02T12:00:00+08:00');
+  await controller.refresh('2026-01-02T12:00:00+08:00');
   assert.equal(draws.at(-1).labels.length, 7);
   const controls = [...document.querySelectorAll('.period-button')];
   controls[1].click();
@@ -211,8 +213,8 @@ test('Operations controls update actual data and retain the last working chart o
   assert.equal(draws.at(-1).labels.length, 30);
   assert.equal(draws.at(-1).series[0].data.reduce((a, b) => a + b), 2);
   assert.equal(controls[1].getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(calls.at(-1).filters.at(-1), ['neq', 'status', 'Cancelled']);
-  assert.equal(calls.at(-1).select, 'starts_at');
+  assert.deepEqual(calls.at(-1).filters.at(-1), ['eq', 'status', 'Delivered']);
+  assert.equal(calls.at(-1).select, 'completed_at,status');
   error = true;
   controls[2].click();
   await tick();
@@ -221,7 +223,7 @@ test('Operations controls update actual data and retain the last working chart o
   assert.equal(controls[2].getAttribute('aria-pressed'), 'false');
   assert.match(document.querySelector('.chart-error').textContent, /Connection unavailable/);
   assert.match(document.querySelector('.chart-error').textContent, /unchanged/);
-  assert.equal(document.querySelector('.period-controls').hasAttribute('aria-busy'), false);
+  assert.equal(document.querySelector('.trip-report-filters').hasAttribute('aria-busy'), false);
   error = false;
   controls[2].click();
   await tick();

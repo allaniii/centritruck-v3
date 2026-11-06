@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="%BASE_URL%theme-init.js"></script>
     <script type="module" src="/src/js/theme.js"></script>
-    <meta name="description" content="CentriTruck Welcome" />
-    <title>Welcome · CentriTruck</title>
+    <meta name="description" content="CentriTruck Driver Dashboard" />
+    <title>Dashboard · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/base.css" />
@@ -21,42 +21,32 @@
     </style>
     <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
   </head>
-  <body data-loading data-role="driver" data-page="dashboard" data-title="Welcome">
+  <body data-loading data-role="driver" data-page="dashboard" data-title="Dashboard">
     <a class="skip-link" href="#main">Skip to content</a>
     <header id="app-header"></header>
     <main id="main" class="main">
       <div class="page-header">
         <div>
-          <h1>Welcome</h1>
+          <h1>Dashboard</h1>
         </div>
         <div class="page-actions"></div>
       </div>
-      <div id="dashboard-period" class="dashboard-period" aria-label="Dashboard date range"></div>
       <div class="stack dashboard-content">
         <div class="dashboard-layout">
           <div class="dashboard-primary">
-            <section class="card">
+            <section class="card delivery-card">
+              <span class="delivery-clock" data-icon="clock" aria-hidden="true"></span>
               <div class="card-head"><h2>On Delivery</h2></div>
+              <div data-delivery-progress hidden></div>
               <div id="current-delivery" class="details"></div>
               <div class="actions" style="margin-top: 18px">
                 <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
               </div>
+              <details class="trip-queue"><summary>Upcoming trips</summary><div id="upcoming-trips"></div></details>
             </section>
-            <section class="card">
-              <div class="card-head">
-                <h2>Your Attendance</h2>
-                <a class="button link" href="attendance.html">View All</a>
-              </div>
-              <div id="active-shift" class="callout" hidden></div>
-              <div class="actions wide">
-                <button id="time-in" class="button primary">◷ Time In</button
-                ><button id="time-out" class="button">◷ Time Out</button>
-              </div>
-              <div id="recent-attendance"></div>
-            </section>
-            <section class="card">
-              <div class="card-head"><h2>Your Weekly Report</h2></div>
-              <p id="weekly-chart-label" class="muted">Your trips over the last seven days</p>
+            <section class="card report-card">
+              <div class="card-head"><h2>Trip Report</h2></div>
+              <p id="weekly-chart-label" class="muted">Completed trips by completion date · Manila time.</p>
               <div class="chart-box">
                 <canvas
                   id="weekly-chart"
@@ -68,26 +58,34 @@
             </section>
           </div>
           <aside class="dashboard-secondary" aria-label="Driver and assigned truck information">
+            <section class="card attendance-card">
+              <div class="card-head">
+                <h2>Your Attendance</h2>
+                <a class="button link" href="attendance.html">View All</a>
+              </div>
+              <div id="active-shift" class="callout" hidden></div>
+              <div class="actions attendance-actions">
+                <button id="time-in" class="button primary">◷ Time In</button>
+                <button id="time-out" class="button">◷ Time Out</button>
+              </div>
+              <div id="recent-attendance" aria-live="polite"></div>
+            </section>
             <section class="card activity-card">
               <div class="card-head"><h2>Activity by Time</h2></div>
-              <p class="muted activity-description">Scheduled trip starts by weekday and time in Manila.</p>
-              <div id="activity-heatmap"><p class="muted">Loading activity?</p></div>
+              <p class="muted activity-description">Time driving and delivering over the last 7 days. Brighter tiles mean more of the four-hour window spent on a trip.</p>
+              <div id="activity-heatmap"><p class="muted">Loading activity…</p></div>
             </section>
-            <section class="card">
+            <section class="card driver-info-card">
               <div class="card-head"><h2>Driver Information</h2></div>
               <div id="driver-info" class="details"></div>
             </section>
-            <section class="card">
-              <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
-              <div id="coding-details" class="details"></div>
-              <p id="coding-context" class="footer-note"></p>
-            </section>
-            <section class="card">
+            <section class="card assigned-truck-card">
               <div class="card-head">
-                <h2>Assigned Truck Status</h2>
+                <h2>Assigned Truck</h2>
                 <a class="button link" href="my-truck.html">View Details</a>
               </div>
-              <div id="assigned-truck" class="details"></div>
+              <div id="coding-details" class="details"></div>
+              <p id="coding-context" class="footer-note"></p>
             </section>
           </aside>
         </div>

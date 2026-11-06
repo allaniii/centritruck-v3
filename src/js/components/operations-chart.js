@@ -2,81 +2,109 @@ import { $, el, button } from './ui.js';
 import { chart } from './charts.js';
 import { exportRows } from '../services/api.js';
 import { operationPeriod, aggregateOperations } from '../utils/operations.js';
-import { errorMessage } from '../utils/format.js';
-import { aggregateActivity } from '../utils/activity.js';
-import { renderActivity } from './activity-heatmap.js';
+import { errorMessage, localDay } from '../utils/format.js';
 
-export function operationsChart({ canvas, summary, label = 'Trips', loadRows = exportRows, renderChart = chart }) {
+export function operationsChart({ canvas, summary, label = 'Completed trips', loadRows = exportRows, renderChart = chart }) {
   const card = canvas.closest('.card');
   const heading = $('.card-head', card);
   const title = $('h2', heading);
-  const originalTitle = title?.textContent;
-  const heatmap = document.querySelector('#activity-heatmap');
+  if (title) title.textContent = 'Trip Report';
   heading.classList.add('chart-header');
+  const filters = el('div', 'trip-report-filters');
   const controls = el('div', 'period-controls');
   controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', 'Operations period');
-  controls.setAttribute('aria-controls', [canvas.id, heatmap?.id].filter(Boolean).join(' '));
+  controls.setAttribute('aria-label', 'Trip report period');
+  controls.setAttribute('aria-controls', canvas.id);
+  const form = el('form', 'trip-custom-range');
+  form.id = `${canvas.id || 'trip-report'}-dates`;
+  form.hidden = true;
+  const start = el('input'), end = el('input');
+  [start, end].forEach(input => { input.type = 'date'; input.required = true; });
+  const fromLabel = el('label', '', 'From'), toLabel = el('label', '', 'To');
+  fromLabel.append(start); toLabel.append(end);
+  const apply = el('button', 'button primary', 'Apply');
+  apply.type = 'submit';
+  form.append(fromLabel, toLabel, apply);
+  filters.append(controls, form);
+  heading.after(filters);
   const message = el('div', 'chart-error');
   message.setAttribute('role', 'alert');
   card.append(message);
   let selected = 'week';
-  let weekly = [];
+  let selectedCustom;
   let serverNow;
   let sequence = 0;
   summary.hidden = false;
   summary.classList.add('chart-summary');
   summary.setAttribute('aria-live', 'polite');
-  const buttons = ['week', 'month', 'year'].map((period) => {
+  const periods = ['week', 'month', 'year', 'custom'];
+  const buttons = periods.map((period) => {
     const control = el('button', 'period-button', period[0].toUpperCase() + period.slice(1));
     control.type = 'button';
     control.setAttribute('aria-pressed', String(period === selected));
-    control.addEventListener('click', () => { void load(period); });
+    control.addEventListener('click', () => {
+      if (period === 'custom') {
+        form.hidden = !form.hidden;
+        control.setAttribute('aria-expanded', String(!form.hidden));
+        if (!form.hidden) start.focus();
+      } else void load(period);
+    });
     controls.append(control);
     return control;
   });
-  (document.querySelector('#dashboard-period') || heading).append(controls);
+  buttons[3].setAttribute('aria-controls', form.id);
+  buttons[3].setAttribute('aria-expanded', 'false');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (form.reportValidity()) void load('custom', { from: start.value, to: end.value });
+  });
+  start.addEventListener('change', () => { end.min = start.value; });
 
-  async function load(period = selected) {
+  async function load(period = selected, custom = selectedCustom) {
     const request = ++sequence;
-    controls.setAttribute('aria-busy', 'true');
+    filters.setAttribute('aria-busy', 'true');
     message.replaceChildren();
     try {
       const now = serverNow ? new Date(serverNow) : new Date();
-      let range = operationPeriod(period, now);
-      let rows;
-      if (period === 'week' && !heatmap) {
-        const totals = new Map(weekly.map((row) => [row.day, Number(row.trips)]));
-        range.buckets.forEach((bucket) => { bucket.trips = totals.get(bucket.day) || 0; });
-      } else {
-        rows = await loadRows('dispatches', {
-          select: 'starts_at', order: 'starts_at', ascending: true,
-          filters: [['gte', 'starts_at', range.from], ['lt', 'starts_at', range.to], ['neq', 'status', 'Cancelled']],
-        });
-        range = aggregateOperations(rows, period, now);
-      }
+      const range = operationPeriod(period, now, custom);
+      const rows = await loadRows('dispatches', {
+        select: 'completed_at,status', order: 'completed_at', ascending: true,
+        filters: [['gte', 'completed_at', range.from], ['lt', 'completed_at', range.to], ['eq', 'status', 'Delivered']],
+      });
       if (request !== sequence) return;
-      renderChart(canvas, range.buckets.map((bucket) => bucket.label), [{ label, data: range.buckets.map((bucket) => bucket.trips) }]);
-      if (heatmap) renderActivity(heatmap, aggregateActivity(rows, period, now));
+      const result = aggregateOperations(rows, period, now, custom);
+      renderChart(canvas, result.buckets.map(bucket => bucket.label), [{ label, data: result.buckets.map(bucket => bucket.trips), tension: 0 }]);
       selected = period;
-      if (title) title.textContent = originalTitle.replace('Weekly', period === 'month' ? 'Monthly' : period === 'year' ? 'Yearly' : 'Weekly');
-      buttons.forEach((control, index) => control.setAttribute('aria-pressed', String(['week', 'month', 'year'][index] === selected)));
-      canvas.setAttribute('aria-label', `${label} scheduled over ${range.description}. Exact values are available below the chart.`);
-      const total = range.buckets.reduce((sum, bucket) => sum + bucket.trips, 0);
-      summary.textContent = `${total} non-cancelled ${total === 1 ? 'trip' : 'trips'} scheduled over ${range.description} (Manila time).`;
+      selectedCustom = period === 'custom' ? { ...custom } : undefined;
+      form.hidden = period !== 'custom';
+      buttons[3].setAttribute('aria-expanded', String(!form.hidden));
+      buttons.forEach((control, index) => control.setAttribute('aria-pressed', String(periods[index] === selected)));
+      canvas.setAttribute('aria-label', `${label} over ${result.description}, grouped by ${result.granularity}. Exact values are available below the chart.`);
+      const total = result.buckets.reduce((sum, bucket) => sum + bucket.trips, 0);
+      summary.textContent = `${total} completed ${total === 1 ? 'trip' : 'trips'} over ${result.description} (Manila time).${result.granularity === 'month' ? ' Grouped by month.' : ''}`;
       const hint = $('#weekly-chart-label', card);
-      if (hint) hint.textContent = `Your trips over ${range.description}`;
+      if (hint) hint.textContent = `Completed trips by completion date · ${result.description} · Manila time.`;
     } catch (error) {
       if (request !== sequence) return;
-      if (heatmap && !heatmap.querySelector('.heatmap-grid')) {
-        heatmap.replaceChildren(el('p', 'muted', 'Activity is unavailable. Use Retry on the operations chart to load it again.'));
-      }
       const notice = el('div', 'callout error-box');
-      notice.append(el('p', '', `Could not load ${period} data: ${errorMessage(error)} The selected chart is unchanged.`), button('Retry', () => load(period)));
+      notice.append(el('p', '', `Could not load trip report: ${errorMessage(error)} The selected chart is unchanged.`), button('Retry', () => load(period, custom)));
       message.replaceChildren(notice);
     } finally {
-      if (request === sequence) controls.removeAttribute('aria-busy');
+      if (request === sequence) filters.removeAttribute('aria-busy');
     }
   }
-  return { refresh(rows, now) { weekly = rows; serverNow = now; return load(); } };
+  return {
+    refresh(now) {
+      serverNow = now;
+      const today = localDay(now || new Date());
+      start.max = end.max = today;
+      if (!start.value) {
+        const week = operationPeriod('week', new Date(now || Date.now()));
+        start.value = week.buckets[0].day;
+        end.value = today;
+        end.min = start.value;
+      }
+      return load();
+    },
+  };
 }

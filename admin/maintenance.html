@@ -102,8 +102,10 @@
           ></div></section>
 </div>
 <aside class="page-secondary" aria-label="Record filters">
+<section class="card"><div class="card-head"><h2>Fleet Attention</h2></div><p class="muted">Assess unavailable trucks and their affected trips together. Trip changes require an administrator decision.</p><div id="fleet-attention"></div></section>
 <section class="card"><div class="card-head"><h2>Filters</h2></div>
 <form id="filters" class="toolbar">
+            <label>Truck<select name="truck_id" id="maintenance-truck-filter"><option value="">All trucks</option></select></label>
             <label id="report-status-filter" hidden>
               Report status<select name="report_status">
                 <option value="pending">Awaiting action</option>
@@ -208,7 +210,9 @@
       </div>
       <div class="dialog-body">
         <form id="review-dialog-form" class="">
+          <div id="review-report-context" class="review-context"></div>
           <div class="form-grid">
+            <label>Confirmed Priority *<select name="priority" required><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Urgent">Urgent</option></select></label>
             <input type="hidden" name="id" /><label class=""
               >Status *<select name="status" required>
                 <option value="Reviewed">Reviewed</option>
