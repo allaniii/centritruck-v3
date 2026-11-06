@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Reports" />
     <title>Reports · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -27,15 +31,9 @@
         </div>
         <div class="page-actions"></div>
       </div>
-      <div class="stack">
-        <form id="filters" class="toolbar">
-          <label class="">From *<input type="date" name="from" id="from" required /></label
-          ><label class="">To *<input type="date" name="to" id="to" required /></label
-          ><button class="button primary" type="submit">Apply Range</button
-          ><button type="button" class="button" id="export">Export Summary CSV</button
-          ><button type="button" class="button" id="print">Print / Save as PDF</button>
-        </form>
-        <section class="card">
+      <div class="page-split">
+<div class="page-primary">
+<section class="card">
           <div class="card-head"><h2>Operational Insights</h2></div>
           <div class="grid three">
             <article class="card stat">
@@ -61,34 +59,7 @@
             </article>
           </div>
         </section>
-        <div class="grid two">
-          <section class="card">
-            <div class="card-head"><h2>Dispatch Summaries</h2></div>
-            <div class="details" id="dispatch-summary"></div>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Maintenance Analytics</h2></div>
-            <div class="details" id="maintenance-summary"></div>
-          </section>
-        </div>
-        <div class="grid two">
-          <section class="card">
-            <div class="card-head"><h2>Repairs per Truck</h2></div>
-            <div id="repairs-table"></div>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Common Failure Categories</h2></div>
-            <div class="chart-box">
-              <canvas
-                id="categories-chart"
-                aria-label="Maintenance reports by issue category"
-                role="img"
-              ></canvas>
-            </div>
-            <p id="category-summary" class="muted"></p>
-          </section>
-        </div>
-        <div class="grid two">
+<div class="grid two">
           <section class="card">
             <div class="card-head"><h2>Deliveries — Completed vs Cancelled</h2></div>
             <div class="chart-box">
@@ -110,7 +81,24 @@
             </div>
           </section>
         </div>
-        <section class="card">
+<div class="grid two">
+          <section class="card">
+            <div class="card-head"><h2>Repairs per Truck</h2></div>
+            <div id="repairs-table"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Common Failure Categories</h2></div>
+            <div class="chart-box">
+              <canvas
+                id="categories-chart"
+                aria-label="Maintenance reports by issue category"
+                role="img"
+              ></canvas>
+            </div>
+            <p id="category-summary" class="muted"></p>
+          </section>
+        </div>
+<section class="card">
           <div class="card-head"><h2>Operational Records</h2></div>
           <div class="toolbar">
             <label class=""
@@ -128,7 +116,25 @@
           </div>
           <div id="report-records"></div>
         </section>
-      </div>
+</div>
+<aside class="page-secondary" aria-label="Report controls and summaries">
+<section class="card"><div class="card-head"><h2>Report Range & Export</h2></div><form id="filters" class="toolbar">
+          <label class="">From *<input type="date" name="from" id="from" required /></label
+          ><label class="">To *<input type="date" name="to" id="to" required /></label
+          ><button class="button primary" type="submit">Apply Range</button
+          ><button type="button" class="button" id="export">Export Summary CSV</button
+          ><button type="button" class="button" id="print">Print / Save as PDF</button>
+        </form></section>
+<section class="card">
+            <div class="card-head"><h2>Dispatch Summaries</h2></div>
+            <div class="details" id="dispatch-summary"></div>
+          </section>
+<section class="card">
+            <div class="card-head"><h2>Maintenance Analytics</h2></div>
+            <div class="details" id="maintenance-summary"></div>
+          </section>
+</aside>
+</div>
     </main>
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
     <div id="page-loading" role="status">Loading CentriTruck?</div>

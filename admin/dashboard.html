@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Dashboard" />
     <title>Dashboard · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/dashboard.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -27,75 +31,94 @@
         </div>
         <div class="page-actions"></div>
       </div>
-      <div class="stack">
-        <div class="grid three">
-          <article class="card stat">
+      <div class="stack dashboard-content">
+        <div class="grid three dashboard-metrics">
+          <a class="card stat card-link" href="trucks.html" aria-label="Total trucks: open Truck Management">
             <div class="stat-icon green" data-icon="truck"></div>
             <div>
               <div class="stat-value" id="total-trucks">—</div>
               <small>Total Trucks</small>
             </div>
-          </article>
-          <article class="card stat">
+          </a>
+          <a class="card stat card-link" href="dispatch.html" aria-label="Active dispatches: open Dispatch">
             <div class="stat-icon" data-icon="dispatch"></div>
             <div>
               <div class="stat-value" id="active-dispatches">—</div>
               <small>Active Dispatch</small>
             </div>
-          </article>
-          <article class="card stat">
+          </a>
+          <a class="card stat card-link" href="maintenance.html" aria-label="Maintenance alerts: open Maintenance">
             <div class="stat-icon red" data-icon="maintenance"></div>
             <div>
               <div class="stat-value" id="maintenance-alerts">—</div>
               <small>Maintenance Alert</small>
             </div>
-          </article>
+          </a>
         </div>
-        <div class="grid dashboard-middle">
-          <section class="card">
-            <div class="card-head"><h2>Truck Information</h2></div>
-            <div id="truck-info"></div>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Weekly Operations Activity</h2></div>
-            <div class="chart-box">
-              <canvas
-                id="weekly-chart"
-                role="img"
-                aria-label="Dispatches scheduled during the last seven Manila calendar days"
-              ></canvas>
-            </div>
-            <p class="muted" id="weekly-summary"></p>
-          </section>
+        <div class="dashboard-layout">
+          <div class="dashboard-primary">
+            <section class="card">
+              <div class="card-head"><h2>Trip Report</h2></div>
+              <div class="chart-box">
+                <canvas
+                  id="weekly-chart"
+                  role="img"
+                  aria-label="Completed trips during the last seven Manila calendar days"
+                ></canvas>
+              </div>
+              <p class="muted" id="weekly-summary"></p>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Delivery Monitoring</h2></div>
+              <div id="delivery-monitor"></div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Driver Attendance Monitoring</h2></div>
+              <div id="attendance-monitor"></div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Driver Maintenance Queue</h2></div>
+              <div id="maintenance-queue"></div>
+            </section>
+          </div>
+          <aside class="dashboard-secondary" aria-label="Fleet information and recent activity">
+            <section class="card activity-card">
+              <div class="card-head"><h2>Activity by Time</h2></div>
+              <p class="muted activity-description">Time driving and delivering over the last 7 days, in Manila. Filter by driver to see their time in each four-hour window.</p>
+              <label class="activity-driver-filter" for="activity-driver">Driver
+                <select id="activity-driver" aria-controls="activity-heatmap" disabled>
+                  <option value="">All drivers</option>
+                </select>
+              </label>
+              <div id="activity-heatmap"><p class="muted">Loading activity…</p></div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Truck Information</h2></div>
+              <div id="truck-info"></div>
+              <details class="chart-data truck-status-disclosure">
+                <summary>View fleet status chart</summary>
+                <div class="chart-box status-chart-box">
+                  <canvas id="truck-status-chart" role="img" aria-label="Current truck status"></canvas>
+                </div>
+                <p id="truck-status-summary" class="muted chart-summary"></p>
+              </details>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <h2>Maintenance Alert</h2>
+                <a class="button link" href="maintenance.html">View All</a>
+              </div>
+              <div id="maintenance-alert-list"></div>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <h2>Recent Dispatch</h2>
+                <a class="button link" href="dispatch.html">View All</a>
+              </div>
+              <div id="recent-dispatch"></div>
+            </section>
+          </aside>
         </div>
-        <div class="grid two">
-          <section class="card">
-            <div class="card-head">
-              <h2>Recent Dispatch</h2>
-              <a class="button link" href="dispatch.html">View All</a>
-            </div>
-            <div id="recent-dispatch"></div>
-          </section>
-          <section class="card">
-            <div class="card-head">
-              <h2>Maintenance Alert</h2>
-              <a class="button link" href="maintenance.html">View All</a>
-            </div>
-            <div id="maintenance-alert-list"></div>
-          </section>
-        </div>
-        <section class="card">
-          <div class="card-head"><h2>Driver Attendance Monitoring</h2></div>
-          <div id="attendance-monitor"></div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h2>Delivery Monitoring</h2></div>
-          <div id="delivery-monitor"></div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h2>Driver Maintenance Queue</h2></div>
-          <div id="maintenance-queue"></div>
-        </section>
       </div>
     </main>
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>

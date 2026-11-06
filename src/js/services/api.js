@@ -7,6 +7,19 @@ export async function rpc(name, params = {}) {
 }
 export const command = (action, payload, requestId = crypto.randomUUID()) =>
   rpc('command', { p_action: action, p_payload: payload, p_request_id: requestId });
+/**
+ * @typedef {Object} ListOptions
+ * @property {number} [page]
+ * @property {number} [pageSize]
+ * @property {string} [search]
+ * @property {string} [searchColumn]
+ * @property {string[]} [searchColumns]
+ * @property {Array<[string, string, unknown]>} [filters]
+ * @property {string} [order]
+ * @property {boolean} [ascending]
+ * @property {string} [select]
+ */
+/** @param {string} table @param {ListOptions} [options] */
 export async function list(
   table,
   {
@@ -18,9 +31,10 @@ export async function list(
     filters = [],
     order = 'created_at',
     ascending = false,
+    select = '*',
   } = {},
 ) {
-  let query = requireClient().from(table).select('*', { count: 'exact' });
+  let query = requireClient().from(table).select(select, { count: 'exact' });
   for (const [method, column, value] of filters) {
     query = method === 'notNull' ? query.not(column, 'is', null) : query[method](column, value);
   }

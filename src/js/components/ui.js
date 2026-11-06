@@ -8,6 +8,7 @@ export function el(tag, className, text) {
   return node;
 }
 const paths = {
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
   edit: '<path d="m16 3 5 5-12 12H4v-5L16 3ZM13 6l5 5"/>',
   archive: '<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 12h6"/>',
   restore: '<path d="M3 10a9 9 0 1 1 2 9M3 4v6h6M12 7v5l3 2"/>',
@@ -29,16 +30,40 @@ const paths = {
   logout: '<path d="M10 4H4v16h6m4-12 4 4-4 4m-7-4h14"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   empty: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="m3 3 18 18M10.6 5.1A11 11 0 0 1 12 5c6 0 10 7 10 7a22 22 0 0 1-3 3.8M6.2 6.2A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.8-1.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 export function icon(name) {
   const span = el('span', 'icon');
   span.setAttribute('aria-hidden', 'true');
   span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.truck}</svg>`;
   return span;
+}
+function taskIcon(label) {
+  if (/^(new|add|create)/i.test(label)) return 'plus';
+  if (/^(save|confirm)/i.test(label)) return 'check';
+  if (/^(submit|report|review)/i.test(label)) return 'maintenance';
+  if (/^(schedule|start|update delivery|view trip)/i.test(label)) return 'dispatch';
+  if (/^(time in|time out)/i.test(label)) return 'clock';
+  if (/^(retry|refresh|return)/i.test(label)) return 'restore';
+  if (/^(mark unavailable|cancel)/i.test(label)) return 'close';
+  return null;
+}
+export function enhanceTaskControls(root = document) {
+  root.querySelectorAll('.button').forEach(control => {
+    if (control.querySelector('.icon,svg,[data-icon]') || control.classList.contains('link')) return;
+    const label = control.textContent.trim().replace(/^[＋+◷]\s*/, '');
+    const name = taskIcon(label);
+    if (name) {
+      if (control.firstChild?.nodeType === 3) control.firstChild.textContent = control.firstChild.textContent.replace(/^\s*[＋+◷]\s*/, '');
+      control.prepend(icon(name));
+    }
+  });
 }
 export function badge(text) {
   const good = [
@@ -49,6 +74,10 @@ export function badge(text) {
     'Completed',
     'Resolved',
     'Active',
+    'Present',
+    'On the Way',
+    'On Route',
+    'On Delivery',
   ];
   const bad = [
     'Out of Service',
@@ -57,21 +86,28 @@ export function badge(text) {
     'Coding Restriction',
     'Cancelled',
     'Inactive',
+    'Delayed',
   ];
-  const tone = good.includes(text) ? 'green' : bad.includes(text) ? 'red' : 'amber';
-  return el('span', `badge ${tone}`, text || 'Not configured');
+  const transit = ['Scheduled', 'In Transit', 'Assigned', 'In Progress'];
+  const tone = good.includes(text) ? 'green' : bad.includes(text) ? 'red' : transit.includes(text) ? 'blue' : 'amber';
+  return el('span', `badge ${tone}`, ['On the Way', 'Not Yet Delivered'].includes(text) ? 'On Route' : text || 'Not configured');
 }
 export function button(label, fn, style = '') {
   const node = el('button', `button ${style}`, label);
+  const name = taskIcon(label);
+  if (name) node.prepend(icon(name));
   node.type = 'button';
   node.addEventListener('click', async () => {
+    if (node.disabled) return;
     node.disabled = true;
+    node.setAttribute('aria-busy', 'true');
     try {
       await fn();
     } catch (error) {
       toast(errorMessage(error), true);
     } finally {
       node.disabled = false;
+      node.removeAttribute('aria-busy');
     }
   });
   return node;
@@ -88,9 +124,9 @@ export function toast(message, error = false) {
   region.append(node);
   setTimeout(() => node.remove(), error ? 10000 : 5000);
 }
-export function empty(target, title = 'No records yet', detail = 'New activity will appear here.') {
+export function empty(target, title = 'No records yet', detail = 'New activity will appear here.', iconName = 'empty') {
   const node = el('div', 'empty');
-  node.append(icon('empty'), el('p', '', title), el('small', '', detail));
+  node.append(icon(iconName), el('p', '', title), el('small', '', detail));
   target.replaceChildren(node);
 }
 export function setText(selector, value) {
@@ -101,6 +137,7 @@ export function showDialog(dialog) {
   dialog._returnFocus = document.activeElement;
   dialog.showModal();
   document.body.classList.add('locked');
+  document.dispatchEvent(new CustomEvent('dialog-open', { detail: dialog }));
 }
 export function closeDialog(dialog) {
   dialog.close();
@@ -132,7 +169,10 @@ export async function confirmAction(title, message, actionLabel = 'Confirm') {
   return new Promise((resolve) => {
     const dialog = el('dialog', 'dialog');
     const body = el('div', 'dialog-body');
-    body.append(el('h2', '', title), el('p', 'muted', message));
+    const heading = el('h2', '', title);
+    heading.id = `confirm-${crypto.randomUUID()}`;
+    dialog.setAttribute('aria-labelledby', heading.id);
+    body.append(heading, el('p', 'muted', message));
     const footer = el('div', 'dialog-footer');
     footer.append(
       button('Cancel', () => dialog.close()),
@@ -184,6 +224,7 @@ export function handleForm(form, submit, after = () => {}) {
     const disabledStates = buttons.map((button) => button.disabled);
     const message = $('.form-message', form);
     form.dataset.pending = 'true';
+    form.setAttribute('aria-busy', 'true');
     buttons.forEach((b) => (b.disabled = true));
     if (message) message.textContent = '';
     try {
@@ -196,6 +237,7 @@ export function handleForm(form, submit, after = () => {}) {
       else toast(errorMessage(error), true);
     } finally {
       form.dataset.pending = 'false';
+      form.removeAttribute('aria-busy');
       buttons.forEach((b, index) => (b.disabled = disabledStates[index]));
     }
   });

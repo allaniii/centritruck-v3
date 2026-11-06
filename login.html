@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <title>Sign In · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
@@ -10,6 +12,7 @@
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/login.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
   </head>
   <body data-auth="login">
     <main class="login-layout">
@@ -28,7 +31,10 @@
           <div class="login-card">
             <div class="login-brand">CentriTruck</div>
             <h1>Sign In</h1>
+<<<<<<< HEAD
             <p>Enter your CentriTruck email and password.</p>
+=======
+>>>>>>> beebum
             <form id="auth-form">
               <label class=""
                 >Email <input
@@ -37,6 +43,7 @@
                   id="email"
                   required
                   autocomplete="username" /></label
+<<<<<<< HEAD
               ><label class=""
                 >Password <input
                   type="password"
@@ -47,6 +54,28 @@
               ><label class="check-row"
                 >Show password<input id="show-password" type="checkbox"
               /></label>
+=======
+              >
+              <div class="password-group">
+                <label for="password">Password *</label>
+                <div class="password-field">
+                  <input
+                    type="password"
+                    name="password"
+                    id="password"
+                    required
+                    autocomplete="current-password" />
+                  <button
+                    id="password-toggle"
+                    class="password-toggle"
+                    type="button"
+                    aria-label="Show password"
+                    aria-controls="password"
+                    aria-pressed="false"
+                  ></button>
+                </div>
+              </div>
+>>>>>>> beebum
               <p class="form-message" role="alert"></p>
               <button type="submit" class="button primary">Sign In</button>
             </form>
@@ -56,7 +85,9 @@
               </button>
             </div>
           </div>
-          <p class="login-copyright">CentriTruck · Fleet Management</p>
+          <footer class="login-copyright">
+            &copy; 2026 All rights reserved. Developed by LogiTech
+          </footer>
         </div>
       </section>
     </main>

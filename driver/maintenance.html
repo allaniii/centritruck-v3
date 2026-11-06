@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Report Maintenance" />
     <title>Report Maintenance · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -27,15 +31,22 @@
         </div>
         <div class="page-actions"></div>
       </div>
-      <div class="stack">
-        <div class="contact-banner">
+      <div class="page-split page-split-wide">
+<div class="page-primary">
+<section class="card">
+          <div class="card-head"><h2>Submitted Reports History</h2></div>
+          <div id="report-history"></div>
+        </section>
+</div>
+<aside class="page-secondary" aria-label="Report maintenance">
+<div class="contact-banner">
           <div>
             <h2>Having a problem with the truck?</h2>
             <small id="company-contact"></small>
           </div>
           <a id="contact-owner" class="button gold" hidden>Contact Owner</a>
         </div>
-        <section class="card">
+<section class="card">
           <div class="card-head"><h2>Submit Maintenance Report</h2></div>
           <form id="report-form" class="">
             <div class="form-grid">
@@ -50,14 +61,7 @@
                   <option value="Transmission">Transmission</option>
                   <option value="Other">Other</option>
                 </select></label
-              ><label class=""
-                >Priority *<select name="priority" id="priority" required>
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
-                </select></label
-              ><label class="full"
+              ><p class="full muted">The system suggests a priority from the problem category. Your administrator reviews the photo and confirms the final priority.</p><label class="full"
                 >Location / Route<input type="text" name="location" id="location" /></label
               ><label class="full"
                 >Problem Description *<textarea
@@ -70,7 +74,7 @@
               </label>
               <div class="full upload-zone">
                 <label
-                  >Photo Upload (optional, maximum 5 MB)<input
+                  >Photo Upload * (required, maximum 5 MB)<input required
                     name="image"
                     type="file"
                     accept="image/jpeg,image/png,image/webp" /></label
@@ -89,11 +93,8 @@
             </div>
           </form>
         </section>
-        <section class="card">
-          <div class="card-head"><h2>Submitted Reports History</h2></div>
-          <div id="report-history"></div>
-        </section>
-      </div>
+</aside>
+</div>
     </main>
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
     <div id="page-loading" role="status">Loading CentriTruck?</div>

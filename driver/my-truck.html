@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck My Truck" />
     <title>My Truck · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -27,25 +31,29 @@
         </div>
         <div class="page-actions"></div>
       </div>
-      <div class="stack">
-        <section class="card">
+      <div class="page-split">
+<div class="page-primary">
+<section class="card">
           <div class="card-head"><h2>Assigned Vehicle</h2></div>
           <div id="assigned-truck" class="details"></div>
         </section>
-        <section class="card">
+<section class="card">
+          <div class="card-head"><h2>Vehicle Details</h2></div>
+          <div id="vehicle-details" class="details"></div>
+        </section>
+</div>
+<aside class="page-secondary" aria-label="Coding and maintenance information">
+<section class="card">
           <div class="card-head"><h2>Assigned Truck · Number Coding</h2></div>
           <div id="coding-details" class="details"></div>
           <p id="coding-context" class="footer-note"></p>
         </section>
-        <section class="card">
-          <div class="card-head"><h2>Vehicle Details</h2></div>
-          <div id="vehicle-details" class="details"></div>
-        </section>
-        <section class="card">
+<section class="card">
           <div class="card-head"><h2>Maintenance Notices</h2></div>
           <div id="maintenance-notices"></div>
         </section>
-      </div>
+</aside>
+</div>
     </main>
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
     <div id="page-loading" role="status">Loading CentriTruck?</div>

@@ -1,0 +1,140 @@
+/* Dashboard-only geometry: shared navigation, brand and data components stay intact. */
+body[data-page='dashboard'] .main {
+  max-width: 1560px;
+  padding: 20px;
+}
+body[data-page='dashboard'] .page-header { margin-bottom: 16px; }
+.dashboard-content,
+.dashboard-metrics,
+.dashboard-primary,
+.dashboard-secondary { gap: 16px; }
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.15fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+.dashboard-primary,
+.dashboard-secondary {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.dashboard-layout > *,
+.dashboard-primary > *,
+.dashboard-secondary > * { min-width: 0; }
+.dashboard-content .card { padding: 16px; }
+.dashboard-content .card-head { margin-bottom: 14px; flex-wrap: wrap; }
+body[data-page='dashboard'] .dashboard-metrics .stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 104px;
+}
+.dashboard-metrics .stat-icon { margin: 0; flex-shrink: 0; }
+.dashboard-metrics .stat-value { margin-bottom: 2px; }
+.dashboard-layout th { padding: 10px 12px; }
+.dashboard-layout td { padding: 12px; }
+.dashboard-layout .empty { padding: 28px 12px; }
+.dashboard-layout .chart-box:not(.status-chart-box) { height: 250px; }
+.dashboard-secondary .detail { padding: 12px; }
+.dashboard-secondary #recent-dispatch table,
+.dashboard-secondary #maintenance-alert-list table {
+  min-width: 100%;
+  table-layout: fixed;
+}
+.dashboard-secondary th { white-space: normal; }
+.dashboard-secondary td { overflow-wrap: anywhere; }
+.dashboard-secondary th:first-child,
+.dashboard-secondary td:first-child { padding-left: 6px; }
+.dashboard-secondary th:last-child,
+.dashboard-secondary td:last-child { padding-right: 6px; }
+.dashboard-secondary .table-sort { text-align: left; }
+.dashboard-secondary .badge { max-width: 100%; white-space: normal; }
+body[data-role='admin'][data-page='dashboard'] .card:has(#attendance-monitor),
+body[data-role='admin'][data-page='dashboard'] .card:has(#delivery-monitor) { min-height: 0; }
+body[data-role='driver'][data-page='dashboard'] .dashboard-secondary .details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+body[data-role='driver'][data-page='dashboard'] #recent-attendance { margin-top: 14px; }
+body[data-role='driver'] #current-delivery > .empty {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.delivery-card:has(#current-delivery > .empty) .actions { justify-content: center; }
+.delivery-card { position: relative; isolation: isolate; overflow: hidden; }
+.delivery-card > :not(.delivery-clock) { position: relative; z-index: 1; }
+.delivery-clock { position: absolute; right: 24px; top: 20px; width: 128px; height: 128px; color: var(--muted); opacity: .08; pointer-events: none; }
+.delivery-clock .icon, .delivery-clock svg { display: block; width: 100%; height: 100%; }
+.delivery-card:has(#current-delivery > .empty) .delivery-clock { display: none; }
+body[data-role='driver'] #current-delivery > .empty > .icon { display: block; width: 40px; height: 40px; margin-bottom: 12px; }
+body[data-role='driver'] #current-delivery > .empty > .icon svg { width: 40px; height: 40px; margin: 0; }
+.activity-driver-filter { display: grid; gap: 6px; margin-bottom: 16px; font-size: 12px; color: var(--muted); }
+.activity-driver-filter select { width: 100%; min-width: 0; min-height: 40px; }
+.trip-report-filters { display: grid; gap: 12px; margin-bottom: 16px; }
+.trip-report-filters .period-controls { width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.trip-custom-range { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.trip-custom-range[hidden] { display: none; }
+.trip-custom-range label { display: grid; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); }
+.trip-custom-range input { width: 100%; min-width: 0; min-height: 40px; }
+.trip-custom-range .button { min-height: 40px; }
+.attendance-actions { display: flex; gap: 8px; }
+.attendance-actions > .button { flex: 1; min-height: 40px; padding: 8px 12px; }
+.attendance-latest { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.attendance-times { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.attendance-card #active-shift { margin-bottom: 12px; padding: 10px 12px; font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-role='driver'] .dashboard-primary,
+  body[data-role='driver'] .dashboard-secondary { display: contents; }
+  body[data-role='driver'] .dashboard-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'delivery attendance' 'report activity' 'driver truck';
+  }
+  body[data-role='driver'] .delivery-card { grid-area: delivery; }
+  body[data-role='driver'] .attendance-card { grid-area: attendance; }
+  body[data-role='driver'] .report-card { grid-area: report; }
+  body[data-role='driver'] .activity-card { grid-area: activity; }
+  body[data-role='driver'] .driver-info-card { grid-area: driver; }
+  body[data-role='driver'] .assigned-truck-card { grid-area: truck; }
+}
+@media (max-width: 800px) {
+  body[data-page='dashboard'] .main { padding: 16px; }
+  .dashboard-metrics { gap: 12px; }
+  body[data-role='driver'] .dashboard-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'delivery' 'attendance' 'activity' 'report' 'driver' 'truck';
+  }
+}
+@media (max-width: 640px) {
+  .dashboard-secondary { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-content,
+  .dashboard-primary,
+  .dashboard-secondary { gap: 12px; }
+}
+@media (max-width: 540px) {
+  body[data-page='dashboard'] .main { padding: 16px 12px; }
+  body[data-page='dashboard'] .dashboard-metrics .stat { min-height: 88px; }
+  .dashboard-layout .chart-box:not(.status-chart-box) { height: 220px; }
+  body[data-role='driver'][data-page='dashboard'] .dashboard-secondary .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trip-report-filters .period-controls { width: 100%; }
+  .trip-custom-range label { flex: 1 1 120px; }
+  .trip-custom-range .button { width: 100%; }
+}
+@media print {
+  body[data-page='dashboard'] .main { max-width: none; padding: 0; }
+  .dashboard-layout,
+  .dashboard-primary,
+  .dashboard-secondary { display: block; }
+  .trip-report-filters { display: none; }
+  .dashboard-layout .card { margin-bottom: 12px; }
+}

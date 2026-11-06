@@ -17,6 +17,7 @@ import { requireClient } from '../../lib/supabase-client.js';
 import { uploadImage, validateImage } from '../../services/uploads.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { dateTime, errorMessage } from '../../utils/format.js';
+import { reportPriority } from '../../components/maintenance-workflow.js';
 const context = await startPage();
 if (context) {
   const form = $('#report-form');
@@ -66,9 +67,9 @@ if (context) {
         },
       },
       { label: 'Truck', key: 'truck_code' },
-      { label: 'Priority', render: (r) => badge(r.priority) },
-      { label: 'Submitted', render: (r) => dateTime(r.created_at) },
-      { label: 'Status', render: (r) => badge(r.status) },
+      { label: 'Priority', render: reportPriority },
+      { label: 'Submitted', sortKey: 'created_at', render: (r) => dateTime(r.created_at) },
+      { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
       {
         label: 'Photo',
         render: (r) =>
@@ -103,6 +104,7 @@ if (context) {
     form,
     async (data, id) => {
       const file = form.elements.image.files[0];
+      if (!file) throw new Error('Attach a photo before submitting your maintenance report.');
       validateImage(file);
       if (uploadedPath && uploadedFile !== file) {
         await requireClient().storage.from('maintenance-images').remove([uploadedPath]);
@@ -122,7 +124,6 @@ if (context) {
         'report',
         {
           category: data.category,
-          priority: data.priority,
           description: data.description,
           location: data.location,
           image_path: uploadedPath,

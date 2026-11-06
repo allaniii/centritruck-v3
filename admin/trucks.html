@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
     <meta name="description" content="CentriTruck Truck Management" />
     <title>Truck Management · CentriTruck</title>
     <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
@@ -11,6 +13,8 @@
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/components.css" />
     <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
@@ -53,9 +57,14 @@
             </div>
           </article>
         </div>
-        <section class="card">
-          <div class="card-head"><h2>Fleet Records</h2></div>
-          <form id="filters" class="toolbar">
+        <div class="page-split">
+<div class="page-primary">
+<section class="card"><div class="card-head"><h2>Fleet Records</h2></div>
+<div id="trucks-table"></div></section>
+</div>
+<aside class="page-secondary" aria-label="Record filters">
+<section class="card"><div class="card-head"><h2>Filters</h2></div>
+<form id="filters" class="toolbar">
             <label class="search"
               >Search trucks<input
                 type="text"
@@ -76,9 +85,9 @@
                 <option value="archived">Archived</option>
               </select></label
             ><button type="reset" class="button">Reset</button>
-          </form>
-          <div id="trucks-table"></div>
-        </section>
+          </form></section>
+</aside>
+</div>
       </div>
     </main>
     <dialog class="dialog wide" id="truck-dialog" aria-labelledby="truck-dialog-title">
@@ -181,15 +190,16 @@
         </form>
       </div>
     </dialog>
-    <dialog id="truck-view" class="dialog" aria-label="Truck information">
+    <dialog id="truck-view" class="dialog wide" aria-label="Truck information">
       <div class="dialog-head">
         <h2>Truck Information</h2>
         <button type="button" class="button" data-close>Close</button>
       </div>
       <div class="dialog-body">
-        <div id="truck-view-details" class="details"></div>
-        <h2 style="margin-top: 24px">Assignment History</h2>
-        <div id="assignment-history"></div>
+        <div class="truck-history-tabs" role="group" aria-label="Truck details sections"><button class="button" type="button" data-truck-section="overview" aria-pressed="true">Overview</button><button class="button" type="button" data-truck-section="assignments" aria-pressed="false">Assignment History</button><button class="button" type="button" data-truck-section="maintenance" aria-pressed="false">Maintenance History</button></div>
+        <section data-truck-content="overview"><div id="truck-view-details" class="details"></div></section>
+        <section data-truck-content="assignments" hidden><h2>Assignment History</h2><div id="assignment-history"></div></section>
+        <section data-truck-content="maintenance" hidden><h2>Maintenance History</h2><div id="truck-maintenance-history"></div></section>
       </div>
     </dialog>
     <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>

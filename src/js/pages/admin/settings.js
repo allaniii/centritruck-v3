@@ -14,6 +14,7 @@ import { renderTable, dataTable, filterEvents } from '../../components/table.js'
 import { list, one, command, exportRows } from '../../services/api.js';
 import { dateTime } from '../../utils/format.js';
 import { setupDriverAccounts } from './drivers.js';
+import { weeklyCodingRules } from '../../utils/coding-schedule.js';
 const context = await startPage();
 if (context) {
   const account = $('#account-form'),
@@ -62,10 +63,18 @@ if (context) {
     await auditTable.load(reset);
   }
   tabs((value) => {
+    history.replaceState(null, '', `#${value}`);
+    window.dispatchEvent(new Event('hashchange'));
     if (value === 'audit') void loadAudit().catch(() => {});
   });
   filterEvents(auditFilters, () => loadAudit(true));
-  if (location.hash === '#drivers') $('[data-tab="drivers"]').click();
+  function selectHashTab() {
+    const value = location.hash.slice(1);
+    const tab = [...document.querySelectorAll('[data-tab]')].find((node) => node.dataset.tab === value);
+    if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
+  }
+  selectHashTab();
+  window.addEventListener('hashchange', selectHashTab);
   $('#audit-refresh').onclick = () => loadAudit(true).catch(() => {});
   $('#new-rule').onclick = () => {
     fillForm(rule, { active: true });
@@ -87,6 +96,12 @@ if (context) {
     await command('settings', { name, phone, email, address, due_soon_days, default_area: data.default_area }, id);
   }, reloadCompany);
   handleForm(area, (data, id) => command('area_save', data, id), refresh);
+  const preset = $('#coding-preset-form');
+  handleForm(preset, async (data, id) => {
+    const rules = weeklyCodingRules(data);
+    if (!await confirmAction('Replace weekly coding schedule?', `Replace the existing rules for ${data.area} with ${rules.length} reviewed rules? Existing trips are checked before saving.`)) throw new Error('Weekly schedule was not changed.');
+    await command('coding_schedule_save', { area: data.area, rules }, id);
+  }, refresh);
   handleForm(
     rule,
     (data, id) => command('rule_save', data, id),
@@ -101,6 +116,7 @@ if (context) {
       list('coding_rules', { order: 'weekday', ascending: true, pageSize: 200 }),
     ]);
     options(rule.elements.area, areas.rows, 'name', 'Select area', 'name');
+    options(preset.elements.area, areas.rows.filter(row => row.active), 'name', 'Choose an area', 'name');
     options(codingDefault.elements.default_area, areas.rows.filter((area) => area.active), 'name', 'Choose an area', 'name');
     codingDefault.elements.default_area.value = context.company.default_area || '';
     options(company.elements.default_area, areas.rows, 'name', 'Not configured', 'name');
@@ -111,7 +127,7 @@ if (context) {
       [
         { label: 'Area', key: 'name' },
         { label: 'Policy', key: 'policy' },
-        { label: 'Status', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
+        { label: 'Status', sortKey: 'active', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
         {
           label: 'Actions',
           render: (r) =>
@@ -143,7 +159,7 @@ if (context) {
             `${r.start_time.slice(0, 5)} – ${r.end_time.slice(0, 5)}${r.end_time < r.start_time ? ' (+1 day)' : ''}`,
         },
         { label: 'Area', key: 'area' },
-        { label: 'Status', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
+        { label: 'Status', sortKey: 'active', render: (r) => badge(r.active ? 'Active' : 'Inactive') },
         {
           label: 'Actions',
           render: (r) => {

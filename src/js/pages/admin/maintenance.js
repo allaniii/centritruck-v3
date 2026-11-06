@@ -14,12 +14,13 @@ import {
   toast,
 } from '../../components/ui.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { list, command } from '../../services/api.js';
+import { list, command, exportRows } from '../../services/api.js';
 import { maintenanceSummary, pendingReportStatuses } from '../../services/maintenance.js';
 import { requireClient } from '../../lib/supabase-client.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { date, localDay, errorMessage } from '../../utils/format.js';
 import { maintenanceInterval, configureServiceActions } from '../../components/maintenance-service.js';
+import { reportPriority, renderFleetAttention, viewMaintenancePhoto } from '../../components/maintenance-workflow.js';
 if (await startPage()) {
   const form = $('#service-dialog-form');
   const review = $('#review-dialog-form');
@@ -58,7 +59,10 @@ if (await startPage()) {
     const node = el('div', 'actions');
     if (pendingReportStatuses.includes(row.status)) node.append(
       button('Review', () => {
-        fillForm(review, { id: row.id, status: 'Reviewed', action_taken: row.action_taken });
+        fillForm(review, { id: row.id, status: 'Reviewed', action_taken: row.action_taken, priority: row.priority });
+        const context = $('#review-report-context');
+        context.replaceChildren(el('strong', '', `${row.code} · ${row.truck_code} · ${row.category}`), el('p', '', row.description), el('p', 'muted', `Suggested priority: ${row.suggested_priority || row.priority}. Confirm or change it after assessment.`));
+        if (row.image_path) context.append(button('View photo', () => viewMaintenancePhoto(row)));
         showDialog($('#review-dialog'));
       }),
       button('Schedule', () => openService({}, row)),
@@ -101,6 +105,7 @@ if (await startPage()) {
         search: filters.elements.search.value,
         searchColumn: alertTab ? 'plate' : reportTab ? 'category' : 'service_type',
         filters: [
+          ...(filters.elements.truck_id.value ? [['eq', alertTab ? 'id' : 'truck_id', filters.elements.truck_id.value]] : []),
           ...(alertTab
             ? [
                 ['is', 'archived_at', null],
@@ -144,8 +149,8 @@ if (await startPage()) {
         ? [
             { label: 'Truck', key: 'code' },
             { label: 'Plate', key: 'plate' },
-            { label: 'Maintenance', render: (r) => badge(r.maintenance_status) },
-            { label: 'Next Service', render: (r) => date(r.next_maintenance) },
+            { label: 'Maintenance', sortKey: 'maintenance_status', render: (r) => badge(r.maintenance_status) },
+            { label: 'Next Service', sortKey: 'next_maintenance', render: (r) => date(r.next_maintenance) },
             {
               label: 'Actions',
               render: (r) => button('Schedule', () => openService({ truck_id: r.id })),
@@ -165,17 +170,17 @@ if (await startPage()) {
                   return n;
                 },
               },
-              { label: 'Priority', render: (r) => badge(r.priority) },
-              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Priority', render: reportPriority },
+              { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
               { label: 'Actions', render: reportActions },
             ]
           : [
               { label: 'ID', key: 'code' },
               { label: 'Truck', key: 'truck_code' },
               { label: 'Service Type', key: 'service_type' },
-              { label: 'Scheduled Date', render: (r) => date(r.starts_at) },
-              { label: 'Priority', render: (r) => badge(r.priority) },
-              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Scheduled Date', sortKey: 'starts_at', render: (r) => date(r.starts_at) },
+              { label: 'Priority', sortKey: 'priority', render: (r) => badge(r.priority) },
+              { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
               { label: 'Mechanic', key: 'mechanic' },
               { label: 'Actions', render: serviceActions },
             ],
@@ -218,11 +223,19 @@ if (await startPage()) {
   filterEvents(filters, () => table.load(true));
   await makeTable().catch(() => {});
   async function refresh() {
-    const summary = await maintenanceSummary(requireClient());
+    const [summary, trucks, reports, trips] = await Promise.all([
+      maintenanceSummary(requireClient()),
+      exportRows('truck_overview', { filters: [['is', 'archived_at', null]], order: 'code', ascending: true }),
+      exportRows('report_overview', { filters: [['neq', 'status', 'Resolved']], order: 'created_at', ascending: true }),
+      exportRows('dispatch_overview', { filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], order: 'starts_at', ascending: true }),
+    ]);
+    options(filters.elements.truck_id, trucks, row => `${row.code} · ${row.plate}`, 'All trucks');
+    renderFleetAttention($('#fleet-attention'), trucks, reports, trips, refresh);
     setText('#scheduled', summary.scheduled_services);
     setText('#open-repairs', summary.open_repairs);
     setText('#urgent', summary.urgent_maintenance);
     await table.load();
   }
-  await liveUpdates(['maintenance_schedules', 'maintenance_reports', 'trucks'], refresh);
+  await liveUpdates(['maintenance_schedules', 'maintenance_reports', 'trucks', 'dispatches'], refresh);
+  if (new URLSearchParams(location.search).get('action') === 'new') $('#new-service').click();
 }
