@@ -36,12 +36,14 @@ All application tables have RLS. Browser roles have SELECT only on application t
 | truck_save                                     | Admin               | Validated details; active trips block plate/availability changes                                        |
 | truck_archive / truck_restore / truck_delete   | Admin               | Ends current assignment on archive; blocks active work; deletion only without history                   |
 | assign                                         | Admin               | Closes old current assignments and inserts new assignment atomically; blocks active dispatches          |
-| dispatch_save                                  | Admin               | Checks active accounts/license/truck/assignment, coding and overlaps; rescheduling only while Scheduled |
+| dispatch_save                                  | Admin               | Checks active accounts/license/truck/assignment, coding and interval conflicts; multiple non-overlapping reservations allowed; rescheduling only while Scheduled |
 | dispatch_cancel                                | Admin               | Closes dispatch and appends status log                                                                  |
-| delivery                                       | Own driver or admin | Allowed transition, server timestamps and status log in one transaction                                 |
+| delivery                                       | Own driver or admin | Selected assigned schedule; start/end window, one ongoing trip, coding/maintenance/conflict checks; server timestamps and status log in one transaction |
 | attendance                                     | Driver              | Driver lock, unique open shift, server time in/out                                                      |
-| report                                         | Driver              | Resolves current truck; validates own uploaded image; inserts report and notifications                  |
-| report_review                                  | Admin               | Requires action notes; linked active service must complete first                                        |
+| report                                         | Driver              | Resolves current truck; requires own uploaded photo; server assigns suggested priority                   |
+| report_review                                  | Admin               | Confirms priority and review identity/time; requires notes; linked active service must complete first     |
+| truck_availability                             | Admin               | Changes Available/Out of Service without silently closing affected dispatches                            |
+| coding_schedule_save                           | Admin               | Atomically replaces one area's weekly rules; validates active dispatches before committing                |
 | service_save                                   | Admin               | Service reservation/status/cost; conflicts blocked; completion resolves linked report                   |
 | driver_save                                    | Admin               | Details and archive/restore; active shift/trips block deactivation                                      |
 | settings / area_save / rule_save / rule_delete | Admin               | Persist configuration; policy changes revalidate active dispatches                                      |
@@ -57,7 +59,7 @@ Request IDs are unique per actor. Reusing an ID with the same action and payload
 - Truck base availability: Available or Out of Service. On Delivery and Under Maintenance are derived from operational records. Archive is separate.
 - Dispatch: Scheduled → On the Way → Delivered. Not Yet Delivered is an active state and may occur before/after departure; Delivered requires recorded departure. Cancelled is admin-only. Delivered/Cancelled are terminal. Repeat transitions are rejected unless they are the same idempotent retry.
 - Intervals are half-open: `existing_start < proposed_end AND existing_end > proposed_start`. End exactly equal to another start does not overlap.
-- Any overdue unfinished dispatch blocks new reservation of its truck/driver, even if planned end has passed. Departure checks again for overdue or conflicting work; planned time does not automatically release a truck.
+- `private.dispatch_interval_conflict` is shared by reservation writes and both eligibility readers. Missed, unstarted schedules only reserve their original intervals. Ongoing trips reserve through their planned end or at least the current minute when overdue; later non-overlapping reservations remain possible. Starting a selected schedule requires its start to have arrived, its planned end not to have passed, and no other ongoing trip for that truck/driver. Actual departure also rechecks coding, maintenance, and remaining-window conflicts.
 - Active maintenance reservation overlaps block dispatch. An overdue unfinished service remains blocking. Creating conflicting maintenance never silently cancels a dispatch.
 - Services: Scheduled → In Progress → Completed, or explicit Cancelled. A completed/cancelled service cannot be edited through the normal flow. Completion updates last maintenance and the supplied next-maintenance date.
 - Reports: Open → Reviewed / Scheduled → Resolved. Service completion resolves linked reports. Cancelling a linked service returns the report to Reviewed.

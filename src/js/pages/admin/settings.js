@@ -14,6 +14,7 @@ import { renderTable, dataTable, filterEvents } from '../../components/table.js'
 import { list, one, command, exportRows } from '../../services/api.js';
 import { dateTime } from '../../utils/format.js';
 import { setupDriverAccounts } from './drivers.js';
+import { weeklyCodingRules } from '../../utils/coding-schedule.js';
 const context = await startPage();
 if (context) {
   const account = $('#account-form'),
@@ -95,6 +96,12 @@ if (context) {
     await command('settings', { name, phone, email, address, due_soon_days, default_area: data.default_area }, id);
   }, reloadCompany);
   handleForm(area, (data, id) => command('area_save', data, id), refresh);
+  const preset = $('#coding-preset-form');
+  handleForm(preset, async (data, id) => {
+    const rules = weeklyCodingRules(data);
+    if (!await confirmAction('Replace weekly coding schedule?', `Replace the existing rules for ${data.area} with ${rules.length} reviewed rules? Existing trips are checked before saving.`)) throw new Error('Weekly schedule was not changed.');
+    await command('coding_schedule_save', { area: data.area, rules }, id);
+  }, refresh);
   handleForm(
     rule,
     (data, id) => command('rule_save', data, id),
@@ -109,6 +116,7 @@ if (context) {
       list('coding_rules', { order: 'weekday', ascending: true, pageSize: 200 }),
     ]);
     options(rule.elements.area, areas.rows, 'name', 'Select area', 'name');
+    options(preset.elements.area, areas.rows.filter(row => row.active), 'name', 'Choose an area', 'name');
     options(codingDefault.elements.default_area, areas.rows.filter((area) => area.active), 'name', 'Choose an area', 'name');
     codingDefault.elements.default_area.value = context.company.default_area || '';
     options(company.elements.default_area, areas.rows, 'name', 'Not configured', 'name');

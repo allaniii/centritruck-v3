@@ -32,15 +32,38 @@ const paths = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   empty: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="m3 3 18 18M10.6 5.1A11 11 0 0 1 12 5c6 0 10 7 10 7a22 22 0 0 1-3 3.8M6.2 6.2A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.8-1.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 export function icon(name) {
   const span = el('span', 'icon');
   span.setAttribute('aria-hidden', 'true');
   span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.truck}</svg>`;
   return span;
+}
+function taskIcon(label) {
+  if (/^(new|add|create)/i.test(label)) return 'plus';
+  if (/^(save|confirm)/i.test(label)) return 'check';
+  if (/^(submit|report|review)/i.test(label)) return 'maintenance';
+  if (/^(schedule|start|update delivery|view trip)/i.test(label)) return 'dispatch';
+  if (/^(time in|time out)/i.test(label)) return 'clock';
+  if (/^(retry|refresh|return)/i.test(label)) return 'restore';
+  if (/^(mark unavailable|cancel)/i.test(label)) return 'close';
+  return null;
+}
+export function enhanceTaskControls(root = document) {
+  root.querySelectorAll('.button').forEach(control => {
+    if (control.querySelector('.icon,svg,[data-icon]') || control.classList.contains('link')) return;
+    const label = control.textContent.trim().replace(/^[＋+◷]\s*/, '');
+    const name = taskIcon(label);
+    if (name) {
+      if (control.firstChild?.nodeType === 3) control.firstChild.textContent = control.firstChild.textContent.replace(/^\s*[＋+◷]\s*/, '');
+      control.prepend(icon(name));
+    }
+  });
 }
 export function badge(text) {
   const good = [
@@ -67,10 +90,12 @@ export function badge(text) {
   ];
   const transit = ['Scheduled', 'In Transit', 'Assigned', 'In Progress'];
   const tone = good.includes(text) ? 'green' : bad.includes(text) ? 'red' : transit.includes(text) ? 'blue' : 'amber';
-  return el('span', `badge ${tone}`, text === 'On the Way' ? 'On Route' : text || 'Not configured');
+  return el('span', `badge ${tone}`, ['On the Way', 'Not Yet Delivered'].includes(text) ? 'On Route' : text || 'Not configured');
 }
 export function button(label, fn, style = '') {
   const node = el('button', `button ${style}`, label);
+  const name = taskIcon(label);
+  if (name) node.prepend(icon(name));
   node.type = 'button';
   node.addEventListener('click', async () => {
     if (node.disabled) return;
@@ -99,9 +124,9 @@ export function toast(message, error = false) {
   region.append(node);
   setTimeout(() => node.remove(), error ? 10000 : 5000);
 }
-export function empty(target, title = 'No records yet', detail = 'New activity will appear here.') {
+export function empty(target, title = 'No records yet', detail = 'New activity will appear here.', iconName = 'empty') {
   const node = el('div', 'empty');
-  node.append(icon('empty'), el('p', '', title), el('small', '', detail));
+  node.append(icon(iconName), el('p', '', title), el('small', '', detail));
   target.replaceChildren(node);
 }
 export function setText(selector, value) {

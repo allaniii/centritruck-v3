@@ -61,14 +61,7 @@
                   <option value="Transmission">Transmission</option>
                   <option value="Other">Other</option>
                 </select></label
-              ><label class=""
-                >Priority *<select name="priority" id="priority" required>
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
-                </select></label
-              ><label class="full"
+              ><p class="full muted">The system suggests a priority from the problem category. Your administrator reviews the photo and confirms the final priority.</p><label class="full"
                 >Location / Route<input type="text" name="location" id="location" /></label
               ><label class="full"
                 >Problem Description *<textarea
@@ -81,7 +74,7 @@
               </label>
               <div class="full upload-zone">
                 <label
-                  >Photo Upload (optional, maximum 5 MB)<input
+                  >Photo Upload * (required, maximum 5 MB)<input required
                     name="image"
                     type="file"
                     accept="image/jpeg,image/png,image/webp" /></label

@@ -721,3 +721,50 @@ th[aria-sort]:not([aria-sort='none']) { color: #79520c; background: var(--gold-l
   .sort-indicator { display: none; }
 }
 .button[aria-busy='true'], form[aria-busy='true'] button[type='submit'] { cursor: progress; }
+
+/* Task-first controls keep the existing pages and workspace layout. */
+body.task-interface h2 { font-size: 18px; }
+body.task-interface .button { min-height: 44px; gap: 9px; border-radius: 12px; font-weight: 600; }
+body.task-interface .button.link { min-height: 36px; }
+body.task-interface .button .icon { display: inline-flex; align-items: center; justify-content: center; color: currentColor; }
+body.task-interface .top-nav .nav-link > .icon { display: grid; place-items: center; width: 16px; height: 16px; background: transparent; color: currentColor; }
+body.task-interface .top-nav .nav-link > .icon svg { width: 16px; height: 16px; }
+body.task-interface .detail small { font-size: 12px; line-height: 1.45; }
+body.task-interface .detail strong { font-size: 14px; }
+body.task-interface th { font-size: 12px; }
+body.task-interface td { font-size: 13px; }
+body.task-interface .form-grid > label, body.task-interface .toolbar > label { font-size: 13px; }
+.delivery-milestones { list-style: none; margin: 12px 0 22px; padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); isolation: isolate; }
+.delivery-milestones li { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; padding: 0 6px; min-width: 0; }
+.delivery-milestones li + li::before { content: ''; position: absolute; height: 3px; width: 100%; right: 50%; top: 14px; background: var(--line); z-index: -1; }
+.delivery-milestones li.done::before { background: var(--gold); }
+.milestone-marker { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--muted); }
+.done > .milestone-marker { background: var(--gold); color: #fff; border-color: var(--gold); }
+.delivery-milestones[data-status='Delivered'] .done::before { background: var(--green); }
+.delivery-milestones[data-status='Delivered'] .milestone-marker { background: var(--green); border-color: var(--green); color: var(--bg); }
+.delivery-milestones [aria-current='step'] .milestone-marker { outline: 4px solid var(--accent-soft); }
+.delivery-milestones strong { font-size: 13px; }
+.delivery-milestones small { font-size: 11px; overflow-wrap: anywhere; }
+.trip-queue { margin-top: 18px; }
+.trip-queue > summary, .upcoming-trip > summary, .maintenance-history-item > summary, .fleet-attention-item > summary { cursor: pointer; padding: 12px 0; color: var(--accent-text); }
+.upcoming-trip, .maintenance-history-item, .fleet-attention-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.upcoming-trip > summary, .maintenance-history-item > summary, .fleet-attention-item > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.upcoming-trip > summary > span:not(.badge) { flex: 1 1 180px; }
+.upcoming-trip .details, .maintenance-history-item .details { margin: 12px 0; }
+.maintenance-history-item > p { margin: 10px 0; }
+.truck-history-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.truck-history-tabs [aria-pressed='true'] { background: var(--gold); color: #fff; }
+.priority-review { display: grid; justify-items: start; gap: 5px; }
+.attention-issue { padding: 12px 0; display: grid; gap: 7px; }
+.fleet-attention-item > .button { margin: 8px 6px 8px 0; }
+.review-context { display: grid; gap: 12px; margin-bottom: 20px; }
+.weekly-preset { display: grid; gap: 12px; margin: 16px 0; }
+.weekly-preset .weekday-fields { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; }
+.weekly-preset label { display: grid; gap: 6px; }
+@media (max-width: 640px) {
+  body.task-interface .top-nav .nav-link > .icon,
+  body.task-interface .top-nav .nav-link > .icon svg { width: 20px; height: 20px; }
+  .weekly-preset .weekday-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .truck-history-tabs > .button { flex: 1 1 120px; }
+  .delivery-milestones small { font-size: 11px; }
+}

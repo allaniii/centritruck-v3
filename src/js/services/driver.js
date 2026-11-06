@@ -1,15 +1,16 @@
-import { list, rpc, command } from './api.js';
+import { list, rpc, command, exportRows } from './api.js';
 import { requireClient } from '../lib/supabase-client.js';
 import { $, details, badge, empty, setText, confirmAction, toast } from '../components/ui.js';
 import { dateTime, errorMessage, hours } from '../utils/format.js';
+import { selectDriverDeliveries } from '../utils/delivery.js';
+import { renderDeliveryProgress } from '../components/delivery-progress.js';
 export async function driverState() {
   const [assignments, deliveries, shifts] = await Promise.all([
     list('truck_overview', { filters: [['is', 'archived_at', null]], pageSize: 50 }),
-    list('dispatch_overview', {
+    exportRows('dispatch_overview', {
       filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]],
       order: 'starts_at',
       ascending: true,
-      pageSize: 50,
     }),
     list('attendance_overview', {
       filters: [['is', 'time_out', null]],
@@ -21,9 +22,9 @@ export async function driverState() {
     data: { user },
   } = await requireClient().auth.getUser();
   const truck = assignments.rows.find((t) => t.driver_id === user?.id);
-  return { truck, delivery: deliveries.rows[0], shift: shifts.rows[0] };
+  return { truck, ...selectDriverDeliveries(deliveries), shift: shifts.rows[0] };
 }
-export function renderTruck(target, truck) {
+export function renderTruck(target, truck, extraFields = []) {
   if (!target) return;
   if (!truck) {
     empty(target, 'No truck assigned', 'Contact your administrator for an assignment.');
@@ -34,12 +35,14 @@ export function renderTruck(target, truck) {
     ['Truck ID', truck.code],
     ['Plate Number', truck.plate],
     ['Status', badge(truck.status)],
+    ...extraFields,
   ]);
 }
 export function renderDelivery(target, delivery) {
   if (!target) return;
+  renderDeliveryProgress(target.parentElement?.querySelector('[data-delivery-progress]'), delivery);
   if (!delivery) {
-    empty(target, 'No current delivery', 'Your next assigned dispatch will appear here.');
+    empty(target, 'No current delivery', 'Your next assigned dispatch will appear here.', 'clock');
     return;
   }
   details(target, [
@@ -53,11 +56,13 @@ export function renderDelivery(target, delivery) {
     ['Last Updated', dateTime(delivery.updated_at)],
   ]);
 }
-export async function renderCoding(truck, company, delivery) {
+export async function renderCoding(truck, company, delivery, { includeTruckDetails = false } = {}) {
   const target = $('#coding-details');
   if (!target) return;
+  setText('#coding-context', '');
+  if (includeTruckDetails) renderTruck(target, truck);
   if (!truck) {
-    empty(target, 'No assigned truck', 'Coding status will appear after assignment.');
+    if (!includeTruckDetails) empty(target, 'No assigned truck', 'Coding status will appear after assignment.');
     return;
   }
   const area = delivery?.area || company.default_area;
@@ -68,10 +73,12 @@ export async function renderCoding(truck, company, delivery) {
     p_start: now,
     p_end: new Date(Date.now() + 60000).toISOString(),
   });
-  details(target, [
+  const codingFields = [['Coding Now', badge(result.coding)]];
+  if (includeTruckDetails) renderTruck(target, truck, codingFields);
+  else details(target, [
     ['Truck ID', truck.code],
     ['Plate Number', truck.plate],
-    ['Coding Now', badge(result.coding)],
+    ...codingFields,
   ]);
   setText(
     '#coding-context',
