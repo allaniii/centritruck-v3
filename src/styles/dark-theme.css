@@ -2,21 +2,22 @@
 html body { background: var(--bg); color: var(--ink); }
 html .card, html .login-card { background: var(--surface); border-color: var(--line); }
 html .brand, html .login-brand { color: white; }
-html .brand span small { color: var(--muted); }
-html .app-header { background: #121318ed; backdrop-filter: blur(20px); border-color: var(--line); padding-inline: max(20px, calc((100vw - 1520px) / 2)); }
-html .top-nav .nav-link { color: var(--muted); background: transparent; }
+html .brand span small { color: #9ca3af; }
+html .app-header { background: #111214; border-color: transparent; }
+html .top-nav .nav-link { color: #9ca3af; background: transparent; }
 html .top-nav .nav-link:hover { color: white; background: var(--surface-raised); border-color: var(--line); box-shadow: none; }
 html .top-nav .nav-link.active { color: #121318; background: white; border-color: white; box-shadow: none; }
-html .top-nav .nav-link.active:hover { background: #fff1cc; color: #121318; }
-html .top-nav .nav-link.active::after { content: ''; width: 4px; height: 4px; position: absolute; bottom: 3px; left: calc(50% - 2px); background: var(--accent); border-radius: 50%; }
+html .top-nav .nav-link.active:hover { background: #f0f0f2; border-color: #f0f0f2; color: #121318; }
 html .top-nav .nav-link:focus-visible { outline-color: #f0c66c; }
 html .avatar { background: #a8791630; color: #f7d895; border-color: #dfac4366; }
-html .top-header .icon-button:hover { color: var(--accent-text); background: var(--surface-raised); }
+html .top-header .icon-button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #22232c; color: #f0f0f2; }
+html .top-header .icon-button:hover { color: #f0c66c; background: #2c2d37; }
 html .profile-menu, html .top-header .profile-menu { background: #191a21f5; border-color: #3c3932; box-shadow: 0 16px 40px #0006; }
 html .profile-menu a, html .profile-menu .button { color: var(--ink); }
 html .profile-menu a:hover, html .profile-menu .button:hover { color: white; background: var(--surface-raised); }
 html .top-header .profile-menu a:hover, html .top-header .profile-menu .button:hover { color: var(--accent-text); background: var(--surface-raised); }
 html .button, html .icon-button { color: #f4f2ed; background: var(--surface-raised); border-color: var(--line); border-radius: 12px; }
+html .top-header .icon-button { width: 44px; height: 44px; border-radius: 50%; color: #f4f2ed; background: #22242e; }
 html .button:not(.primary):not(.gold):not(.danger):not(.nav-link):hover,
 html .icon-button:hover { background: #332c20; color: white; border-color: #dfac4380; box-shadow: 0 0 0 1px #dfac4326; }
 html .button.primary, html .button.gold,
@@ -122,7 +123,7 @@ html .dispatch-route-options { color: var(--accent-text); }
 html .truck-description small, html .truck-legend, html .truck-empty,
 html #dispatch-dialog .field-hint, html #dispatch-dialog label small,
 html #dispatch-dialog .dispatch-eligibility, html .dispatch-trucks-heading small { color: var(--muted); }
-html .notice-list a.unread, html .notice-list a:hover { background: var(--accent-soft); border-color: #dfac4366; }
+html .notice-list .notification-card.unread { background: var(--accent-soft); }
 html .toast { background: #22242e; border-color: var(--accent); }
 html .toast.error { border-color: var(--red); }
 html .login-panel { background: var(--bg); }
@@ -142,6 +143,9 @@ html .leaflet-bar a:hover { background: var(--surface-raised); }
 .activity-description { font-size: 12px; margin-bottom: 16px; }
 .heatmap-grid { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); gap: 5px; align-items: center; }
 .heatmap-day, .heatmap-time { color: var(--muted); font-size: 10px; text-align: center; }
+.heatmap-day { display: grid; gap: 4px; line-height: 1.35; }
+.heatmap-date { display: grid; color: var(--ink); font-size: 9px; letter-spacing: -.25px; }
+.heatmap-date > span { white-space: nowrap; }
 .heatmap-time { text-align: left; }
 .heatmap-cell { aspect-ratio: 1; min-width: 0; width: 100%; border: 1px solid #ffffff08; border-radius: 6px; background: #2b261d; padding: 0; transition: background-color 200ms ease-in-out, box-shadow 200ms ease-in-out; }
 .heatmap-cell[data-level='1'] { background: #5c431a; }
@@ -151,9 +155,12 @@ html .leaflet-bar a:hover { background: var(--surface-raised); }
 .heatmap-cell:hover, .heatmap-cell:focus-visible, .heatmap-cell[aria-pressed='true'] { border-color: #f7d895; box-shadow: 0 0 12px #dfac4380; }
 .heatmap-readout { margin: 12px 0; padding: 10px 12px; background: #121318; border-radius: 10px; font-size: 12px; min-height: 58px; color: #f7d895; }
 .heatmap-caption { font-size: 11px; color: var(--muted); }
-.heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 12px; font-size: 10px; color: var(--muted); }
+.heatmap-legend { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; font-size: 10px; color: var(--muted); }
+.heatmap-legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .heatmap-legend .heatmap-cell { width: 12px; height: 12px; border-radius: 3px; }
-@media (max-width: 1439px) {
+.activity-error:empty { display: none; }
+.activity-error .callout { margin-top: 12px; }
+@media (max-width: 1279px) {
   html .app-header { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; }
   html .top-nav { grid-column: 1 / -1; grid-row: 2; }
   html .header-right { grid-column: 2; grid-row: 1; }
@@ -187,7 +194,7 @@ html .top-header .theme-switch:hover { border-color: #dfac43; }
 html[data-theme='light'] .top-nav .nav-link { color: #bcc1ca; }
 html[data-theme='light'] .top-nav .nav-link:hover { background: #22242e; color: white; border-color: #363844; }
 html[data-theme='light'] .top-nav .nav-link.active { background: white; color: #121318; }
-html[data-theme='light'] .top-nav .nav-link.active:hover { background: #fff1cc; }
+html[data-theme='light'] .top-nav .nav-link.active:hover { background: #f0f0f2; }
 html[data-theme='light'] .top-header .brand span small { color: #bcc1ca; }
 html[data-theme='light'] .top-header .icon-button { background: #22242e; color: white; border-color: #363844; }
 html[data-theme='light'] .top-header .icon-button:hover { color: #f0c66c; background: #332c20; }
@@ -251,10 +258,10 @@ html[data-theme='light'] .truck-status.restricted { background: #ffe9ec; color: 
 html[data-theme='light'] .leaflet-popup-content-wrapper, html[data-theme='light'] .leaflet-popup-tip,
 html[data-theme='light'] .leaflet-bar a { color: #171717; background: white; }
 html[data-theme='light'] .heatmap-cell { background: #f1ede4; border-color: #e4dccb; }
-html[data-theme='light'] .heatmap-cell[data-level='1'] { background: #f7df9c; }
-html[data-theme='light'] .heatmap-cell[data-level='2'] { background: #e8ba55; }
-html[data-theme='light'] .heatmap-cell[data-level='3'] { background: #bd8821; }
-html[data-theme='light'] .heatmap-cell[data-level='4'] { background: #80580d; }
+html[data-theme='light'] .heatmap-cell[data-level='1'] { background: #f3e4bb; }
+html[data-theme='light'] .heatmap-cell[data-level='2'] { background: #edcd84; }
+html[data-theme='light'] .heatmap-cell[data-level='3'] { background: #edb94b; }
+html[data-theme='light'] .heatmap-cell[data-level='4'] { background: #ffcf55; }
 html[data-theme='light'] .heatmap-readout { background: #fff4dc; color: #80580d; }
 html[data-theme='light'] .button:disabled, html[data-theme='light'] .button:disabled:hover,
 html[data-theme='light'] .icon-button:disabled, html[data-theme='light'] .period-button:disabled,

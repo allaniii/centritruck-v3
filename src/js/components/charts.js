@@ -36,7 +36,7 @@ export function chart(canvas, labels, series, type = 'line') {
       borderColor: circular ? '#191a21' : item.color || palette[index % palette.length],
       backgroundColor: circular ? item.colors || palette : type === 'line' ? (item.fillColor || `${item.color || palette[index % palette.length]}26`) : item.color || palette[index % palette.length],
       borderWidth: circular ? 3 : 2,
-      fill: type === 'line', tension: 0.35,
+      fill: type === 'line', tension: item.tension ?? 0.35,
       pointRadius: 3, pointHoverRadius: 8, pointHitRadius: 20,
       pointBackgroundColor: item.color || palette[index % palette.length],
       pointHoverBorderColor: '#f0c66c80', pointHoverBorderWidth: 5,

@@ -1,2 +1,67 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta http-equiv="refresh" content="0;url=settings.html#drivers" /><title>Driver Accounts ? Settings</title></head><body><p>Driver accounts have moved to <a href="settings.html">Settings ? Driver Accounts</a>.</p></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
+    <meta name="description" content="CentriTruck Registered Drivers" />
+    <title>Drivers · CentriTruck</title>
+    <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/settings.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-entry="./pages/admin/driver-directory.js" data-role="admin" data-page="drivers" data-title="Drivers">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main">
+      <div class="page-header">
+        <div><h1>Drivers</h1></div>
+        <div class="page-actions"></div>
+      </div>
+      <section class="card driver-directory">
+        <div class="card-head"><h2>Registered Drivers</h2><span id="driver-account-count" class="muted" aria-live="polite"></span></div>
+        <form id="driver-filters" class="toolbar">
+          <label class="search">Search driver<input type="search" name="search" placeholder="Search driver name..." /></label>
+          <label>Status<select name="active"><option value="true" selected>Active</option><option value="false">Archived</option></select></label>
+          <button type="reset" class="button">Reset</button>
+        </form>
+        <div id="drivers-table"></div>
+      </section>
+    </main>
+    <dialog class="dialog" id="driver-edit" aria-labelledby="driver-edit-title">
+      <div class="dialog-head">
+        <h2 id="driver-edit-title">Edit Driver</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close dialog">&#215;</button>
+      </div>
+      <div class="dialog-body">
+        <form id="driver-edit-form">
+          <div class="form-grid">
+            <input type="hidden" name="id" />
+            <label>Driver Name *<input type="text" name="full_name" required maxlength="120" /></label>
+            <label>Contact Number<input type="tel" name="phone" maxlength="40" /></label>
+            <label>License Number<input type="text" name="license_number" maxlength="80" /></label>
+            <label>License Expiry<input type="date" name="license_expiry" /></label>
+            <label>Account Status<select name="active"><option value="true">Active</option><option value="false">Archived / Inactive</option></select></label>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <div class="dialog-footer"><button class="button primary" type="submit">Save Driver</button></div>
+        </form>
+      </div>
+    </dialog>
+    <noscript>Enable JavaScript to sign in and use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck&#8230;</div>
+    <script type="module" src="/src/js/boot.js"></script>
+  </body>
+</html>

@@ -4,6 +4,8 @@ CentriTruck is a fleet-management application with separate Administrator and Dr
 
 Start with this README. It contains the full required setup sequence; the documents in `docs/` add explanations and test coverage.
 
+For day-to-day operation, see the [complete Administrator and Driver interface guide](docs/USER_GUIDE.md).
+
 ## 1. What is included
 
 - Administrator: dashboard, trucks, driver accounts, assignments, dispatch scheduling/history, coding rules, maintenance schedules/reports, attendance, reports/CSV/print, company and account settings.
@@ -11,6 +13,7 @@ Start with this README. It contains the full required setup sequence; the docume
 - Database-enforced permissions, active-account checks, atomic operations, retry IDs, history-preserving archive/restore and safe deletion checks.
 - Seventeen separate HTML pages, responsive CSS, accessible native dialogs, mobile navigation drawer, reduced-motion support and bounded tables.
 - Authenticated realtime updates with a 30-second reconciliation fallback while visible.
+- Notification cards with event summaries, expandable background context, status/priority badges, Manila timestamps and full-inbox unread counts.
 - Leaflet/OpenStreetMap map display and an authenticated OpenRouteService proxy for location search and route estimates.
 - All 25 supplied screenshot references, versioned SQL, Edge Function source, configuration templates, locked dependencies and tests.
 
@@ -170,7 +173,9 @@ There is no public signup form or browser-accessible admin-promotion function. A
 
 ## 8. Configure and deploy the Edge Functions
 
-The required functions are `manage-driver` and `route-proxy`. The first creates driver accounts; the second handles geocoding and routes. Both validate a real **user access JWT** with `auth.getUser`, check the current active profile, and return errors on unauthorized requests. `manage-driver` additionally checks the server-controlled admin role.
+The required functions are `manage-driver` and `route-proxy`. The first creates driver accounts and deletes eligible archived drivers; the second handles geocoding and routes. Both validate a real **user access JWT** with `auth.getUser`, check the current active profile, and return errors on unauthorized requests. `manage-driver` additionally checks the server-controlled admin role.
+
+Archived drivers have a **Delete** action in Registered Drivers, including the directory in Settings. It permanently removes the driver account and login after confirmation. Drivers with assignment, attendance, dispatch or maintenance history must remain archived. To enable deletion on an existing deployment, apply `20261031000000_delete_archived_drivers.sql` with `db push`, then redeploy `manage-driver` and the frontend. Auth deletion and application cleanup run in one transaction, with a second eligibility check during deletion.
 
 Prepare server-only secrets:
 
@@ -243,7 +248,7 @@ The database tests use isolated in-memory PostgreSQL (PGlite) with Auth/Storage 
 6. Create a dispatch using that driver/truck, a configured area, departure and planned end. Times are interpreted in Asia/Manila, even if a developer's computer uses another timezone. Select actual location search results for the map, or enter coordinates. Start with a departure at or just before the current Manila time to test departure; end must be in the future.
 7. In a different browser/private window, sign in as the driver. Time in, then time out. Time stamps come from PostgreSQL, not the browser.
 8. On Delivery Status, select **On the Way** and confirm. **Not Yet Delivered** keeps the dispatch active. **Delivered** is permitted only after departure and closes it. Terminal trips cannot be reopened through the normal driver action.
-9. Submit a maintenance report, optionally with a JPG/PNG/WebP image up to 5 MB. Confirm it appears in the administrator queue.
+9. Submit a maintenance report with a required JPG/PNG/WebP photo up to 5 MB. Confirm it appears as Needs review, then have an administrator assess and confirm its priority.
 10. Review/schedule the report. Scheduling maintenance that conflicts with an active dispatch is rejected; resolve the dispatch explicitly first. Complete the service and verify its linked report is resolved.
 11. Check Attendance, Reports, CSV export and Print / Save as PDF. Confirm updates in both sessions and after disconnect/reconnect.
 12. Test Archived trucks and restoration. A referenced archived truck cannot be permanently deleted; its historical links are retained.

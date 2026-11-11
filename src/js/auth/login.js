@@ -1,10 +1,21 @@
-import { $, handleForm, toast } from '../components/ui.js';
+import { $, handleForm, icon, toast } from '../components/ui.js';
 import { configured, appUrl } from '../config.js';
 import { requireClient } from '../lib/supabase-client.js';
 import { getProfile } from './session.js';
 const form = $('#auth-form');
 const reset = document.body.dataset.auth === 'reset';
-$('#show-password').addEventListener('change', (e) => {
+const passwordToggle = $('#password-toggle');
+if (passwordToggle) {
+  passwordToggle.append(icon('eye'));
+  passwordToggle.addEventListener('click', () => {
+    const visible = form.elements.password.type === 'password';
+    form.elements.password.type = visible ? 'text' : 'password';
+    passwordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    passwordToggle.setAttribute('aria-pressed', String(visible));
+    passwordToggle.replaceChildren(icon(visible ? 'eye-off' : 'eye'));
+  });
+}
+$('#show-password')?.addEventListener('change', (e) => {
   form.elements.password.type = e.target.checked ? 'text' : 'password';
 });
 if (!configured)

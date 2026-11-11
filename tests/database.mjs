@@ -25,6 +25,22 @@ for (const name of readdirSync('supabase/migrations')
 console.log(
   'PASS fresh schema, functions, RLS, views, storage policies and publication installation',
 );
+assert.equal((await db.query(`
+  select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','private') and
+    (p.proname in ('feature_enabled','require_feature','command_full','notify_full','report_summary_full')
+      or p.prosrc ilike '%preview_mode%' or p.prosrc ilike '%Feature Locked%')
+`)).rows[0].n, 0);
+assert.equal((await db.query(`
+  select count(*)::int n from information_schema.columns
+  where table_schema='public' and table_name='company_settings' and column_name='preview_mode'
+`)).rows[0].n, 0);
+assert.equal((await db.query(`
+  select count(*)::int n from pg_policies
+  where coalesce(qual,'')||coalesce(with_check,'') ilike '%feature_enabled%'
+`)).rows[0].n, 0);
+assert.equal((await db.query(`select prosecdef from pg_proc where oid='public.report_summary(date,date)'::regprocedure`)).rows[0].prosecdef, false);
+console.log('PASS preview gates, switch and policy restrictions removed; reports retain caller permissions');
 await db.exec('begin');
 const provisionedDriver = crypto.randomUUID();
 const provisionKey = crypto.randomUUID();
@@ -149,6 +165,11 @@ await as(other);
 assert.equal((await db.query('select count(*)::int n from public.dispatches')).rows[0].n, 0);
 await fails(() => cmd('delivery', { id: dispatch.id, status: 'On the Way' }), /unavailable/);
 await as(driver);
+const dispatchNotice = (await db.query('select * from public.notifications where record_id=$1', [dispatch.id])).rows[0];
+assert.equal(dispatchNotice.body, 'Cavite → Manila');
+assert.match(dispatchNotice.background_context, /Driver One.*TRK-.*Asia\/Manila/);
+assert.match(dispatchNotice.tidbit, /Scheduled/);
+assert.equal(dispatchNotice.type, 'info');
 await fails(() => cmd('delivery', { id: dispatch.id, status: 'Delivered' }), /On the Way/);
 const departKey = crypto.randomUUID();
 await cmd('delivery', { id: dispatch.id, status: 'On the Way' }, departKey);
@@ -168,11 +189,17 @@ console.log(
   'PASS dispatch overlap, assignment/service conflicts, ownership, lifecycle and atomic idempotent history',
 );
 const reportKey = crypto.randomUUID();
+await fails(() => cmd('report', { category: 'Brakes', description: 'Missing photo report', priority: 'Urgent' }), /photo is required/);
+await fails(() => cmd('report', { category: 'Brakes', description: 'Forged photo report', image_path: `${other}/forged.jpg` }), /Upload the image/);
+await db.query("insert into storage.objects(bucket_id,name) values('maintenance-images',$1)", [`${driver}/brakes.png`]);
 const report = await cmd(
   'report',
-  { category: 'Brakes', description: 'Test brake inspection needed', priority: 'Urgent' },
+  { category: 'Brakes', description: 'Test brake inspection needed', priority: 'Urgent', image_path: `${driver}/brakes.png` },
   reportKey,
 );
+const suggestedReport = (await db.query('select suggested_priority,priority,priority_reviewed_at from public.report_overview where id=$1', [report.id])).rows[0];
+assert.deepEqual(suggestedReport, { suggested_priority: 'High', priority: 'High', priority_reviewed_at: null });
+await fails(() => cmd('report_review', { id: report.id, status: 'Reviewed', priority: 'Urgent', action_taken: 'Driver cannot set final priority' }), /Administrator/);
 assert.equal(
   (await db.query('select truck_id from public.maintenance_reports')).rows[0].truck_id,
   truck.id,
@@ -211,6 +238,82 @@ console.log(
   'PASS maintenance assignment resolution, private image ownership and linked-image retention',
 );
 await as(admin);
+const deliveryNotices = (await db.query('select * from public.notifications where record_id=$1 order by created_at', [dispatch.id])).rows;
+assert.equal(deliveryNotices.filter(n => n.title === 'Delivery update: On the Way').length, 1);
+assert.equal(deliveryNotices.find(n => n.title === 'Delivery update: Not Yet Delivered').type, 'warning');
+assert.equal(deliveryNotices.find(n => n.title === 'Delivery update: Delivered').type, 'success');
+const reportNotice = (await db.query('select * from public.notifications where record_id=$1', [report.id])).rows[0];
+assert.equal(reportNotice.body, 'Brakes: Test brake inspection needed');
+assert.match(reportNotice.background_context, /driver reported an issue/);
+assert.match(reportNotice.tidbit, /High priority/);
+assert.equal(reportNotice.type, 'warning');
+await cmd('notification', { id: reportNotice.id });
+assert.ok((await db.query('select read_at from public.notifications where id=$1', [reportNotice.id])).rows[0].read_at);
+await as(other);
+assert.equal((await db.query('select count(*)::int n from public.notifications')).rows[0].n, 0);
+await cmd('notification', { id: reportNotice.id });
+await as(admin);
+assert.equal((await db.query('select body from public.notifications where id=$1', [reportNotice.id])).rows[0].body, reportNotice.body);
+await as(driver);
+assert.equal((await db.query('select tidbit from public.notifications where id=$1', [dispatchNotice.id])).rows[0].tidbit, dispatchNotice.tidbit);
+await as(admin);
+console.log('PASS notification event snapshots, severity, idempotency, read tracking and recipient isolation');
+await fails(() => cmd('report_review', { id: report.id, status: 'Reviewed', action_taken: 'Assessed with evidence' }), /Confirm the report priority/);
+await cmd('report_review', { id: report.id, status: 'Reviewed', priority: 'Urgent', action_taken: 'Assessed with evidence' });
+const confirmedReport = (await db.query('select priority,suggested_priority,priority_reviewed_by from public.report_overview where id=$1', [report.id])).rows[0];
+assert.deepEqual(confirmedReport, { priority: 'Urgent', suggested_priority: 'High', priority_reviewed_by: admin });
+console.log('PASS maintenance photo required, driver priority ignored, admin priority confirmation and preserved suggestion');
+
+await db.exec('begin');
+await cmd('area_save', { name: 'Weekly setup regression', policy: 'rules', active: true });
+async function workflowFails(fn, pattern) {
+  await db.exec('savepoint workflow_failure');
+  try { await fails(fn, pattern); }
+  finally { await db.exec('rollback to savepoint workflow_failure; release savepoint workflow_failure'); }
+}
+const weeklyKey = crypto.randomUUID();
+const weeklyPayload = { area: 'Weekly setup regression', rules: [{ weekday: 1, digits: '12', start_time: '07:00', end_time: '10:00' }, { weekday: 1, digits: '12', start_time: '17:00', end_time: '20:00' }] };
+await cmd('coding_schedule_save', weeklyPayload, weeklyKey);
+await cmd('coding_schedule_save', weeklyPayload, weeklyKey);
+assert.equal((await db.query("select count(*)::int n from public.coding_rules where area='Weekly setup regression'")).rows[0].n, 2);
+await workflowFails(() => cmd('coding_schedule_save', { ...weeklyPayload, rules: [{ weekday: 1, digits: 'X', start_time: '07:00', end_time: '10:00' }] }), /check constraint/);
+assert.equal((await db.query("select count(*)::int n from public.coding_rules where area='Weekly setup regression'")).rows[0].n, 2);
+await as(driver);
+await workflowFails(() => cmd('coding_schedule_save', weeklyPayload), /Administrator/);
+await workflowFails(() => cmd('truck_availability', { id: truck.id, base_status: 'Out of Service' }), /Administrator/);
+await as(admin);
+const futureStart = Date.now() + 3 * 86400000;
+const futureTrip = { ...payload, starts_at: new Date(futureStart).toISOString(), ends_at: new Date(futureStart + 3600000).toISOString() };
+const firstReservation = await cmd('dispatch_save', futureTrip);
+await cmd('dispatch_save', { ...futureTrip, starts_at: new Date(futureStart + 7200000).toISOString(), ends_at: new Date(futureStart + 10800000).toISOString() });
+await workflowFails(() => cmd('dispatch_save', futureTrip), /overlapping/);
+await db.exec('reset role');
+await db.query("update public.dispatches set starts_at=now()-interval '2 hours',ends_at=now()-interval '1 hour' where id=$1", [firstReservation.id]);
+await as(admin);
+const additionalTrip = { ...futureTrip, starts_at: new Date(futureStart + 14400000).toISOString(), ends_at: new Date(futureStart + 18000000).toISOString() };
+const pickerStatus = (await db.query("select status from public.dispatch_truck_options('Test unrestricted',$1,$2) where truck_id=$3", [additionalTrip.starts_at, additionalTrip.ends_at, truck.id])).rows[0].status;
+assert.equal(pickerStatus, 'Available');
+assert.equal((await db.query("select public.truck_eligibility($1,'Test unrestricted',$2,$3) as eligibility", [truck.id, additionalTrip.starts_at, additionalTrip.ends_at])).rows[0].eligibility.status, 'Available');
+assert.equal((await db.query('select status from public.truck_overview where id=$1', [truck.id])).rows[0].status, 'Available');
+await cmd('dispatch_save', additionalTrip);
+await db.exec('reset role');
+await db.query("update public.dispatches set status='On the Way',departed_at=starts_at where id=$1", [firstReservation.id]);
+await as(admin);
+assert.equal((await db.query("select status from public.dispatch_truck_options('Test unrestricted',now(),now()+interval '15 minutes') where truck_id=$1", [truck.id])).rows[0].status, 'Schedule conflict');
+const laterTrip = { ...futureTrip, starts_at: new Date(futureStart + 21600000).toISOString(), ends_at: new Date(futureStart + 25200000).toISOString() };
+assert.equal((await db.query("select status from public.dispatch_truck_options('Test unrestricted',$1,$2) where truck_id=$3", [laterTrip.starts_at, laterTrip.ends_at, truck.id])).rows[0].status, 'Available');
+await cmd('dispatch_save', laterTrip);
+await db.exec('reset role');
+await db.query("update public.dispatches set status='Scheduled',departed_at=null where id=$1", [firstReservation.id]);
+await as(admin);
+await cmd('truck_availability', { id: truck.id, base_status: 'Out of Service' });
+const secondTruck = await cmd('truck_save', { plate: 'OUTAGE 99', type: 'Cargo', make: 'Test', model: 'Two', base_status: 'Available' });
+await cmd('truck_availability', { id: secondTruck.id, base_status: 'Out of Service' });
+assert.equal((await db.query("select count(*)::int n from public.trucks where base_status='Out of Service'")).rows[0].n, 2);
+assert.equal((await db.query("select count(*)::int n from public.dispatches where truck_id=$1 and status='Scheduled'", [truck.id])).rows[0].n, 4);
+await workflowFails(() => cmd('dispatch_save', { ...futureTrip, starts_at: new Date(futureStart + 28800000).toISOString(), ends_at: new Date(futureStart + 32400000).toISOString() }), /out of service/);
+await db.exec('rollback');
+console.log('PASS atomic weekly coding setup, multiple queued trips, multiple unavailable trucks and preserved affected dispatches');
 await cmd('area_save', { name: 'Test coding', policy: 'rules', active: true });
 assert.equal(
   (
@@ -321,6 +424,12 @@ await cmd('service_save', {
   cost: 1200,
   notes: 'Repaired',
 });
+await as(driver);
+const serviceNotices = (await db.query('select * from public.notifications where record_id=$1', [service.id])).rows;
+assert.equal(serviceNotices.find(n => n.body === 'Brakes · In Progress').type, 'warning');
+assert.equal(serviceNotices.find(n => n.body === 'Brakes · Completed').type, 'success');
+assert.match(serviceNotices[0].background_context, /Linked to report MR-/);
+await as(admin);
 assert.equal(
   (await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0]
     .status,
@@ -381,8 +490,7 @@ await fails(
 await fails(() => cmd('dispatch_save', { ...planned, ends_at: planned.starts_at }), /valid future/);
 await as(driver);
 await fails(() => cmd('delivery', { id: firstPlanned.id, status: 'On the Way' }), /departure time/);
-// Fixture-only clock manipulation makes an unfinished earlier trip overdue while a
-// separately planned trip is ready to depart. Production callers cannot set these fields.
+// A missed, unstarted reservation must not lock the driver's other due schedules.
 await db.exec('reset role');
 await db.query(
   `update public.dispatches set starts_at=now()-interval '2 hours', ends_at=now()-interval '1 hour' where id=$1`,
@@ -394,14 +502,17 @@ await db.query(
 );
 await as(driver);
 await fails(
-  () => cmd('delivery', { id: secondPlanned.id, status: 'On the Way' }),
-  /active or overdue/,
+  () => cmd('delivery', { id: firstPlanned.id, status: 'On the Way' }),
+  /window has ended/,
 );
+await cmd('delivery', { id: secondPlanned.id, status: 'On the Way' });
+assert.equal((await db.query('select status from public.dispatches where id=$1', [firstPlanned.id])).rows[0].status, 'Scheduled');
+await db.exec('reset role');
+await db.query("update public.dispatches set ends_at=now()+interval '2 hours' where id=$1", [firstPlanned.id]);
+await as(driver);
+await fails(() => cmd('delivery', { id: firstPlanned.id, status: 'On the Way' }), /already On Route/);
 await as(admin);
 await cmd('dispatch_cancel', { id: firstPlanned.id });
-await as(driver);
-await cmd('delivery', { id: secondPlanned.id, status: 'On the Way' });
-await as(admin);
 await cmd('dispatch_cancel', { id: secondPlanned.id });
 await db.exec('reset role');
 await db.query(
@@ -419,8 +530,70 @@ assert.equal(overnight.local_date, '2026-10-19');
 await as(admin);
 assert.equal((await db.query(`select private.padded_counter(100000,5) s`)).rows[0].s, '100000');
 console.log(
-  'PASS rescheduling, unknown policy, early departure, overdue-trip recheck, overnight duration and nontruncating identifiers',
+  'PASS rescheduling, selected-schedule departure, missed reservations, one ongoing trip, overnight duration and nontruncating identifiers',
 );
+await db.exec('reset role');
+const removableDriver = crypto.randomUUID();
+await db.query("insert into auth.users(id,email) values($1,'delete-test@example.test')", [removableDriver]);
+await as(admin);
+await fails(() => db.query('select public.check_driver_deletion($1)', [removableDriver]), /Archive the driver first/);
+await fails(() => db.query('select public.check_driver_deletion($1)', [admin]), /Driver not found/);
+await as(removableDriver);
+await fails(() => db.query('select public.check_driver_deletion($1)', [other]), /Administrator/);
+await fails(() => db.query('delete from auth.users where id=$1', [removableDriver]), /permission denied/);
+await cmd('profile', { full_name: 'Delete Test' });
+await db.query('select public.route_allow()');
+await as(admin);
+await cmd('driver_save', { id: removableDriver, full_name: 'Delete Test', active: false });
+await db.query('select public.check_driver_deletion($1)', [removableDriver]);
+await db.exec('reset role');
+await db.query("insert into public.notifications(recipient_id,title,kind) values($1,'Delete test','attendance')", [removableDriver]);
+// Auth runs its DELETE as a separate role without the administrator's user JWT.
+await db.exec('create role auth_delete_test; grant usage on schema auth to auth_delete_test; grant select,delete on auth.users to auth_delete_test');
+await as(null, 'auth_delete_test');
+await db.query('delete from auth.users where id=$1', [removableDriver]);
+await db.exec('reset role');
+for (const table of ['auth.users', 'public.profiles', 'public.drivers']) {
+  assert.equal((await db.query(`select count(*)::int n from ${table} where id=$1`, [removableDriver])).rows[0].n, 0);
+}
+for (const [table, column] of [
+  ['public.notification_preferences', 'profile_id'], ['public.notifications', 'recipient_id'],
+  ['private.requests', 'actor_id'], ['private.rate_limits', 'actor_id'],
+]) {
+  assert.equal((await db.query(`select count(*)::int n from ${table} where ${column}=$1`, [removableDriver])).rows[0].n, 0);
+}
+assert.equal((await db.query("select count(*)::int n from public.audit_logs where action='driver_delete' and record_id=$1", [removableDriver])).rows[0].n, 1);
+assert.equal((await db.query("select count(*)::int n from public.audit_logs where action='profile' and record_id=$1 and actor_id is null", [removableDriver])).rows[0].n, 1);
+// The email can be used again after the login and profile are both removed.
+await db.query("insert into auth.users(id,email) values($1,'delete-test@example.test')", [crypto.randomUUID()]);
+
+for (const history of ['assignment', 'dispatch', 'attendance', 'report']) {
+  const id = crypto.randomUUID();
+  await db.query('insert into auth.users(id,email) values($1,$2)', [id, `${id}@example.test`]);
+  await db.query('update public.profiles set active=false where id=$1', [id]);
+  if (history === 'assignment') await db.query('insert into public.driver_truck_assignments(driver_id,truck_id,actor_id,ended_at) values($1,$2,$3,now())', [id, truck.id, admin]);
+  if (history === 'attendance') await db.query('insert into public.attendance(driver_id,time_out) values($1,now())', [id]);
+  if (history === 'dispatch') await db.query("insert into public.dispatches(truck_id,driver_id,area,starts_at,ends_at,pickup,destination,status,created_by) values($1,$2,'Test unrestricted',now(),now()+interval '1 hour','A','B','Cancelled',$3)", [truck.id, id, admin]);
+  if (history === 'report') {
+    await db.query("insert into storage.objects(bucket_id,name) values('maintenance-images',$1)", [`${id}/history.png`]);
+    await db.query("insert into public.maintenance_reports(truck_id,driver_id,category,description,priority,status,image_path) values($1,$2,'Test','Test report','Low','Resolved',$3)", [truck.id, id, `${id}/history.png`]);
+  }
+  await as(admin);
+  await fails(() => db.query('select public.check_driver_deletion($1)', [id]), /operational history/);
+  await as(null, 'auth_delete_test');
+  await fails(() => db.query('delete from auth.users where id=$1', [id]), /operational history/);
+  await db.exec('reset role');
+  assert.equal((await db.query('select count(*)::int n from public.drivers where id=$1', [id])).rows[0].n, 1);
+}
+// Preflight is advisory: a subsequent restore must still prevent the Auth DELETE.
+await as(admin);
+await cmd('driver_save', { id: other, full_name: 'Driver Two', active: false });
+await db.query('select public.check_driver_deletion($1)', [other]);
+await cmd('driver_save', { id: other, full_name: 'Driver Two', active: true });
+await as(null, 'auth_delete_test');
+await fails(() => db.query('delete from auth.users where id=$1', [other]), /Archive the driver first/);
+await db.exec('reset role');
+console.log('PASS archived driver deletion, admin-only preflight, Auth-transaction cleanup, preserved history and restore recheck');
 await as(null, 'anon');
 await fails(() => db.exec('select * from public.profiles'), /permission denied/);
 await fails(
@@ -433,6 +606,7 @@ await fails(
   /permission denied/,
 );
 console.log('PASS aggregates and anonymous RPC/table denial');
+await fails(() => db.query('select public.check_driver_deletion($1)', [other]), /permission denied/);
 await db.close();
 console.log(
   'Database integration checks passed (PGlite PostgreSQL; hosted Auth/network/concurrency not simulated).',

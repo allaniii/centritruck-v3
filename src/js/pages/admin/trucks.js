@@ -18,11 +18,17 @@ import { dataTable, renderTable, filterEvents } from '../../components/table.js'
 import { list, rpc, command } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { date, dateTime } from '../../utils/format.js';
+import { loadTruckMaintenance } from '../../components/maintenance-workflow.js';
 const context = await startPage();
 if (context) {
   const filters = $('#filters');
   const form = $('#truck-dialog-form');
   const assignment = $('#assign-dialog-form');
+  function selectTruckSection(section) {
+    document.querySelectorAll('[data-truck-content]').forEach(node => { node.hidden = node.dataset.truckContent !== section; });
+    document.querySelectorAll('[data-truck-section]').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.truckSection === section)));
+  }
+  document.querySelectorAll('[data-truck-section]').forEach(control => control.addEventListener('click', () => selectTruckSection(control.dataset.truckSection)));
   const table = dataTable($('#trucks-table'), {
     table: 'truck_overview',
     options: () => ({
@@ -60,6 +66,8 @@ if (context) {
     }
     node.append(
       action('View', async () => {
+        selectTruckSection('overview');
+        $('#truck-maintenance-history').replaceChildren(el('p', 'muted', 'Loading maintenance history…'));
         details(
           $('#truck-view-details'),
           Object.entries({
@@ -89,6 +97,8 @@ if (context) {
           history.rows,
         );
         showDialog($('#truck-view'));
+        try { await loadTruckMaintenance($('#truck-maintenance-history'), row.id); }
+        catch (error) { $('#truck-maintenance-history').replaceChildren(el('p', 'muted', error.message), button('Retry', () => loadTruckMaintenance($('#truck-maintenance-history'), row.id))); }
       }),
     );
     if (row.archived_at)

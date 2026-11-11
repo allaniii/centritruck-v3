@@ -2,8 +2,25 @@ import { authenticate, body, handler, HttpError } from '../_shared/http.ts';
 
 Deno.serve(
   handler(async (req) => {
-    const { admin } = await authenticate(req, true);
+    const { admin, client } = await authenticate(req, true);
     const data = await body(req);
+    if (data.action === 'delete') {
+      const id = String(data.id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+        throw new HttpError(400, 'Provide a valid driver ID');
+      // Return actionable errors before Auth's generic database-error response.
+      const { error: checkError } = await client.rpc('check_driver_deletion', { p_driver: id });
+      if (checkError) throw new HttpError(409, checkError.message);
+      // The database trigger repeats the checks and cleans up application rows
+      // within Auth's deletion transaction, including if a restore raced this call.
+      const { error } = await admin().auth.admin.deleteUser(id);
+      if (error) {
+        const { error: latestCheck } = await client.rpc('check_driver_deletion', { p_driver: id });
+        throw new HttpError(409, latestCheck?.message || 'Could not delete this driver. Please retry.');
+      }
+      return { id, deleted: true };
+    }
+    if (data.action && data.action !== 'create') throw new HttpError(400, 'Unknown driver action');
     const email = String(data.email || '')
       .trim()
       .toLowerCase();

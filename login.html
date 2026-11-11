@@ -33,23 +33,36 @@
             <h1>Sign In</h1>
             <p>Enter your CentriTruck email and password.</p>
             <form id="auth-form">
-              <label class=""
-                >Email <input
+              <label for="email"
+                >Email *
+                <input
                   type="email"
                   name="email"
                   id="email"
                   required
-                  autocomplete="username" /></label
-              ><label class=""
-                >Password <input
+                  autocomplete="username"
+                />
+              </label>
+              <div class="password-group">
+                <label for="password">Password *</label>
+                <div class="password-field">
+                  <input
                   type="password"
                   name="password"
                   id="password"
                   required
-                  autocomplete="current-password" /></label
-              ><label class="check-row"
-                >Show password<input id="show-password" type="checkbox"
-              /></label>
+                    autocomplete="current-password"
+                  />
+                  <button
+                    id="password-toggle"
+                    class="password-toggle"
+                    type="button"
+                    aria-label="Show password"
+                    aria-controls="password"
+                    aria-pressed="false"
+                  ></button>
+                </div>
+              </div>
               <p class="form-message" role="alert"></p>
               <button type="submit" class="button primary">Sign In</button>
             </form>
@@ -59,7 +72,9 @@
               </button>
             </div>
           </div>
-          <p class="login-copyright">CentriTruck · Fleet Management</p>
+          <footer class="login-copyright">
+            &copy; 2026 All rights reserved. Developed by LogiTech
+          </footer>
         </div>
       </section>
     </main>

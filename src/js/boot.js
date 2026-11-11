@@ -3,8 +3,9 @@ import { errorMessage } from './utils/format.js';
 import { enter } from './components/motion.js';
 
 const pages = import.meta.glob('./pages/**/*.js');
-const entry = document.querySelector('script[data-entry]').dataset.entry;
 try {
+  // Vite replaces module script tags in production; body metadata survives the build.
+  const entry = document.body.dataset.entry;
   if (!pages[entry]) throw new Error('Page could not be loaded. Please reload.');
   await pages[entry]();
 } catch (error) {

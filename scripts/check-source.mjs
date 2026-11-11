@@ -11,6 +11,13 @@ const pages = ['', 'admin', 'driver'].flatMap((folder) =>
     .filter((n) => n.endsWith('.html'))
     .map((n) => (folder ? `${folder}/${n}` : n)),
 );
+for (const path of [...pages, ...walk('src')]) {
+  assert.doesNotMatch(
+    readFileSync(path, 'utf8'),
+    /^(?:<<<<<<< .+|=======|>>>>>>> .+)\r?$/m,
+    `Unresolved merge conflict in ${path}`,
+  );
+}
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
   assert.match(html, /name="viewport"/);

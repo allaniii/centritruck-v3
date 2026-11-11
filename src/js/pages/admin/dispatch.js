@@ -16,7 +16,8 @@ import {
 } from '../../components/ui.js';
 import { renderTruckChoices, truckStatus, updateTruckChoices, assignedDriverId } from '../../components/truck-choices.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { command, list, rpc } from '../../services/api.js';
+import { command, list, rpc, exportRows } from '../../services/api.js';
+import { renderTruckBookings } from '../../components/dispatch-bookings.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { routeMap, geocode } from '../../components/route-map.js';
 import { dateTime, localInput, toInstant, localDay, errorMessage } from '../../utils/format.js';
@@ -26,6 +27,7 @@ if (context) {
   const form = $('#dispatch-dialog-form');
   let tab = 'schedule';
   let trucks = [];
+  let reservations = [];
   let routeRows = [];
   let locations = {};
   let eligibilityRequest = 0;
@@ -36,7 +38,7 @@ if (context) {
       order: 'starts_at',
       ascending: tab === 'schedule',
       search: filters.elements.search.value,
-      searchColumn: 'destination',
+      searchColumns: ['code', 'destination', 'pickup', 'plate', 'truck_code', 'driver_name'],
       filters: [
         [
           'in',
@@ -45,7 +47,9 @@ if (context) {
             ? ['Scheduled', 'On the Way', 'Not Yet Delivered']
             : ['Delivered', 'Cancelled'],
         ],
-        ...(filters.elements.status.value ? [['eq', 'status', filters.elements.status.value]] : []),
+        ...(filters.elements.status.value === 'on-route' ? [['in', 'status', ['On the Way', 'Not Yet Delivered']]]
+          : filters.elements.status.value ? [['eq', 'status', filters.elements.status.value]] : []),
+        ...(filters.elements.truck_id.value ? [['eq', 'truck_id', filters.elements.truck_id.value]] : []),
         ...(filters.elements.date.value
           ? [
               ['gte', 'starts_at', `${filters.elements.date.value}T00:00:00+08:00`],
@@ -109,14 +113,16 @@ if (context) {
     ],
   });
   async function open(row = {}) {
-    const [t, a] = await Promise.all([
+    const [t, a, bookings] = await Promise.all([
       list('truck_overview', {
         filters: [['is', 'archived_at', null]],
         pageSize: 500,
         order: 'code',
       }),
       list('coding_areas', { filters: [['eq', 'active', true]], pageSize: 100, order: 'name' }),
+      exportRows('dispatch_overview', { select: 'id,code,truck_id,driver_id,starts_at,ends_at,status', filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], order: 'starts_at', ascending: true }),
     ]);
+    reservations = bookings;
     trucks = t.rows.map((truck) => ({ ...truck, eligibility_status: 'Checking...' }));
     options(form.elements.truck_id, trucks, (r) => `${r.code} · ${r.plate} · ${r.status}`);
     options(form.elements.area, a.rows, 'name', 'Select area', 'name');
@@ -149,8 +155,10 @@ if (context) {
   }
   function showSelectedEligibility() {
     const selected = trucks.find((truck) => truck.id === form.elements.truck_id.value);
+    const f = form.elements;
+    renderTruckBookings($('#existing-truck-schedules'), selected, reservations, f.starts_at.value ? toInstant(f.starts_at.value) : '', f.ends_at.value ? toInstant(f.ends_at.value) : '', f.id.value);
     setText('#dispatch-eligibility', selected
-      ? selected.code + ': ' + truckStatus(selected) + '. Checked for the full trip in Asia/Manila.' + (!selected.driver_id ? ' Assign a driver to this truck before creating a dispatch.' : '')
+      ? selected.code + ': ' + truckStatus(selected) + ' for the selected interval. Other non-overlapping schedules are allowed.' + (!selected.driver_id ? ' Assign a driver to this truck before creating a dispatch.' : '')
       : 'Select a truck. Coding is checked for the full trip in Asia/Manila.');
   }
   async function eligibility() {
@@ -288,12 +296,21 @@ if (context) {
     if (count > rows.length) records.append(el('li', 'fleet-empty', 'Showing ' + rows.length + ' of ' + count + ' records.'));
   }
   async function refresh() {
-    const [restricted, routes, available, active] = await Promise.all([
+    const [restricted, routes, available, active, scheduled, fleet] = await Promise.all([
       list('truck_overview', { filters: [['is', 'archived_at', null], ['eq', 'coding_today', 'Coding Restriction']], pageSize: 50, order: 'code', ascending: true }),
       list('dispatch_overview', { pageSize: 100, order: 'starts_at' }),
       list('truck_overview', { filters: [['is', 'archived_at', null], ['eq', 'status', 'Available'], ['eq', 'coding_today', 'Allowed']], pageSize: 50, order: 'code', ascending: true }),
-      list('dispatch_overview', { filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']], ['lte', 'starts_at', new Date().toISOString()]], pageSize: 50, order: 'starts_at' }),
+      list('dispatch_overview', { filters: [['in', 'status', ['On the Way', 'Not Yet Delivered']]], pageSize: 50, order: 'starts_at' }),
+      list('dispatch_overview', { filters: [['eq', 'status', 'Scheduled']], pageSize: 50, order: 'starts_at', ascending: true }),
+      list('truck_overview', { pageSize: 500, order: 'code', ascending: true }),
     ]);
+    options(filters.elements.truck_id, fleet.rows, row => `${row.code} · ${row.plate}`, 'All trucks');
+    if (!filters.dataset.scopeLoaded) {
+      filters.elements.truck_id.value = new URLSearchParams(location.search).get('truck') || '';
+      filters.dataset.scopeLoaded = 'true';
+    }
+    renderFleet('scheduled', scheduled.rows, scheduled.count, 'scheduled trips', 'No trips are scheduled.', row => `${dateTime(row.starts_at)} · ${row.destination}`);
+    setText('#scheduled-description', `${scheduled.count} scheduled ${scheduled.count === 1 ? 'trip' : 'trips'}`);
     renderFleet('on-route', active.rows, active.count, 'currently dispatched', 'No trucks are currently on route.', (r) => r.pickup + ' ? ' + r.destination);
     renderFleet('available', available.rows, available.count, 'ready to dispatch', 'No trucks are available to dispatch.', (r) => r.code);
     renderFleet('restricted', restricted.rows, restricted.count, 'barred by coding schedule', 'No trucks are under coding right now.', (r) => r.code);
@@ -306,7 +323,10 @@ if (context) {
     );
     $('#show-route').disabled = !$('#route-select').value;
     await table.load();
-    if ($('#dispatch-dialog').open) await eligibility();
+    if ($('#dispatch-dialog').open) {
+      reservations = await exportRows('dispatch_overview', { select: 'id,code,truck_id,driver_id,starts_at,ends_at,status', filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], order: 'starts_at', ascending: true });
+      await eligibility();
+    }
   }
   await liveUpdates(
     ['dispatches', 'trucks', 'maintenance_schedules', 'coding_rules', 'coding_areas', 'company_settings', 'driver_truck_assignments'],
