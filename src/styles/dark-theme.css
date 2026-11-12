@@ -126,6 +126,10 @@ html #dispatch-dialog .dispatch-eligibility, html .dispatch-trucks-heading small
 html .notice-list .notification-card.unread { background: var(--accent-soft); }
 html .toast { background: #22242e; border-color: var(--accent); }
 html .toast.error { border-color: var(--red); }
+html .toast.success { background: #143326; border-color: #4ade80; color: #dcfce7; }
+html #delivery-selection-notice.delivery-completed { background: #143326; border-color: #4ade80; color: #dcfce7; }
+html[data-theme='light'] #delivery-selection-notice.delivery-completed,
+html[data-theme='light'] .toast.success { background: #ecfdf3; border-color: #15803d; color: #166534; }
 html .login-panel { background: var(--bg); }
 html .login-card .foot { color: var(--accent-text); }
 html .login-scene .brand { color: white; }

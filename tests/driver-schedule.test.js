@@ -24,16 +24,20 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   form.elements = fields;
   form.reset = () => { fields.forEach(field => { if (field.type === 'radio') field.checked = false; }); };
   const maps = [], history = [], writes = [];
+  const notices = [];
+  let failSave = false;
+  let stateLoads = 0;
   let submit, afterSave, refreshPage;
   globalThis.__driverScheduleTest = {
     app: { startPage: async () => ({ company: {}, profile: { role: 'driver' } }) },
     ui: {
       ...ui,
-      handleForm: (_form, save, after) => { submit = save; afterSave = after; },
+      handleForm: (_form, save, after, options) => { submit = save; afterSave = after; assert.equal(options.notifySuccess, false); },
       confirmAction: async () => true,
+      toast: (...args) => notices.push(args),
     },
     driver: {
-      driverState: async () => ({ ...selectDriverDeliveries(trips), truck: null }),
+      driverState: async () => { stateLoads++; return { ...selectDriverDeliveries(trips), truck: null }; },
       renderDelivery,
       renderCoding: async () => {},
     },
@@ -41,9 +45,11 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
       list: async (table, options) => {
         if (table === 'delivery_status_logs') { history.push(options.filters[0][2]); return { rows: [] }; }
         const id = options.filters?.find(filter => filter[1] === 'id')?.[2];
-        return { rows: trips.filter(row => !id || row.id === id) };
+        const statuses = options.filters?.find(filter => filter[0] === 'in' && filter[1] === 'status')?.[2];
+        return { rows: trips.filter(row => (!id || row.id === id) && (!statuses || statuses.includes(row.status))) };
       },
       command: async (action, payload, key) => {
+        if (failSave) throw new Error('Connection lost');
         writes.push({ action, payload, key });
         const row = trips.find(trip => trip.id === payload.id);
         row.status = payload.status;
@@ -52,12 +58,14 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
     },
     map: { routeMap: () => async row => { maps.push(row?.id); } },
     realtime: { liveUpdates: async (_tables, refresh) => { refreshPage = refresh; await refresh(); } },
+    cancellation: { cancellationRequest: () => ({ update: async () => false }) },
   };
   const replacements = {
     '/app.js': ['app', 'startPage'], '/components/ui.js': ['ui', '$,badge,handleForm,confirmAction,toast,el,details,button,empty'],
     '/services/driver.js': ['driver', 'driverState,renderDelivery,renderCoding'],
     '/services/api.js': ['api', 'command,list'],
     '/components/route-map.js': ['map', 'routeMap'], '/services/realtime.js': ['realtime', 'liveUpdates'],
+    '/components/cancellation-request.js': ['cancellation', 'cancellationRequest'],
   };
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -74,13 +82,15 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   });
   try { await import('../src/js/pages/driver/delivery-status.js'); }
   finally { hooks.deregister(); }
-  const select = document.querySelector('#delivery-schedule');
+  const stack = document.querySelector('#delivery-stack');
+  const queue = stack.querySelector('.delivery-queue');
+  queue.open = true;
+  queue.dispatchEvent(new window.Event('toggle'));
   const choose = async id => {
-    [...select.querySelectorAll('option')].find(option => option.value === id).selected = true;
-    select.dispatchEvent(new window.Event('change')); await tick();
+    stack.querySelector(`.delivery-queue-item[data-delivery-id="${id}"]`).click(); await tick();
   };
   const start = form.querySelector('[value="On the Way"]');
-  assert.equal(select.value, 'ready');
+  assert.equal(stack.querySelector('.delivery-stack-front').dataset.deliveryId, 'ready');
   assert.equal(start.disabled, false);
   await choose('later');
   assert.equal(fields.id.value, 'later');
@@ -100,7 +110,41 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   assert.equal(start.disabled, true);
   assert.match(document.querySelector('#delivery-action-context').textContent, /Another trip is On Route/);
   await refreshPage();
-  assert.equal(select.value, 'later');
+  assert.equal(stack.querySelector('.delivery-stack-front').dataset.deliveryId, 'later');
   assert.equal(fields.id.value, 'later');
   assert.equal(writes.length, 1);
+  assert.equal(stateLoads, 3, 'browsing cards must not reload all assignments');
+  const mapCount = maps.length;
+  await refreshPage();
+  assert.equal(maps.length, mapCount, 'unchanged realtime refresh must not redraw the map');
+  trips.find(row => row.id === 'later').status = 'Cancelled';
+  await refreshPage();
+  assert.equal(fields.id.value, 'ready');
+  assert.match(document.querySelector('#delivery-selection-notice').textContent, /DSP-LATER.*no longer/);
+  const completionNotice = document.querySelector('#delivery-selection-notice');
+  assert.equal(completionNotice.classList.contains('delivery-completed'), false);
+  failSave = true;
+  const beforeFailedSave = notices.length;
+  await assert.rejects(submit({ id: 'ready', status: 'Delivered' }, form.dataset.requestId), /Connection lost/);
+  assert.equal(notices.length, beforeFailedSave, 'failed saves must not announce completion');
+  assert.equal(completionNotice.classList.contains('delivery-completed'), false);
+  failSave = false;
+  await submit({ id: 'ready', status: 'Delivered' }, form.dataset.requestId);
+  assert.deepEqual(notices.at(-1), ['Delivery DSP-READY completed successfully.', false, 'success']);
+  await afterSave();
+  assert.equal(completionNotice.hidden, false);
+  assert.equal(completionNotice.classList.contains('delivery-completed'), true);
+  assert.match(completionNotice.textContent, /DSP-READY completed successfully/);
+  assert.doesNotMatch(completionNotice.textContent, /cancelled|reassigned|may have/);
+  await refreshPage();
+  assert.match(completionNotice.textContent, /DSP-READY completed successfully/);
+  document.querySelector('#show-current-trip').click(); await tick();
+  assert.equal(completionNotice.hidden, true);
+  assert.equal(completionNotice.classList.contains('delivery-completed'), false);
+  trips.forEach(row => { row.status = 'Delivered'; });
+  await refreshPage();
+  assert.equal(document.querySelector('#recent-delivery').hidden, false);
+  assert.match(document.querySelector('#current-delivery').textContent, /Delivered/);
+  assert.equal(form.querySelector('[type="submit"]').disabled, true);
+  assert.match(stack.textContent, /No outstanding deliveries/);
 });
