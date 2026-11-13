@@ -57,80 +57,34 @@
             </div>
           </article>
         </div>
-        <div class="page-split">
-<div class="page-primary">
-<section class="card"><div class="tabs" role="tablist" aria-label="Page sections">
-            <button
-              type="button"
-              role="tab"
-              data-tab="schedule"
-              aria-controls="maintenance-table"
-              aria-selected="true"
-            >
-              Schedule</button
-            ><button
-              type="button"
-              role="tab"
-              data-tab="history"
-              aria-controls="maintenance-table"
-              aria-selected="false"
-            >
-              Maintenance History</button
-            ><button
-              type="button"
-              role="tab"
-              data-tab="alerts"
-              aria-controls="maintenance-table"
-              aria-selected="false"
-            >
-              Alerts</button
-            ><button
-              type="button"
-              role="tab"
-              data-tab="reports"
-              aria-controls="maintenance-table"
-              aria-selected="false"
-            >
-              Driver Reports
-            </button>
+        <form id="filters" class="maintenance-filters" aria-label="Filter maintenance modules" aria-describedby="maintenance-filter-help">
+          <label>Truck<select name="truck_id" id="maintenance-truck-filter" data-maintenance-trucks><option value="">All trucks</option></select></label>
+          <label class="maintenance-search">Search<input type="search" name="search" id="search" placeholder="Truck, plate, issue or service" /></label>
+          <label>From<input type="date" name="from" /></label>
+          <label>To<input type="date" name="to" /></label>
+          <button type="reset" class="button">Reset</button>
+          <p id="maintenance-filter-help" class="muted">Dates: next service for Alerts, submitted for Driver Reports, scheduled for maintenance records. Manila time.</p>
+          <p id="maintenance-filter-error" class="form-message" role="alert" hidden></p>
+        </form>
+        <div class="maintenance-inboxes">
+          <section class="card maintenance-inbox" aria-labelledby="alerts-title">
+            <div class="card-head"><h2 id="alerts-title">Alerts</h2><span class="badge amber" id="alerts-count" aria-label="Matching alerts">—</span></div>
+            <div id="maintenance-alerts"></div>
+          </section>
+          <section class="card maintenance-inbox" aria-labelledby="reports-title">
+            <div class="card-head"><h2 id="reports-title">Driver Reports</h2><span class="badge amber" id="reports-count" aria-label="Matching reports">—</span></div>
+            <p class="muted">Open reports awaiting action.</p>
+            <div id="maintenance-reports" role="region" aria-labelledby="reports-title"></div>
+          </section>
+        </div>
+        <section class="card maintenance-records">
+          <div class="tabs" role="tablist" aria-label="Maintenance records">
+            <button type="button" role="tab" data-tab="schedule" aria-controls="maintenance-table" aria-selected="true">Schedule</button>
+            <button type="button" role="tab" data-tab="history" aria-controls="maintenance-table" aria-selected="false">Maintenance History</button>
           </div>
-<div
-            id="maintenance-table"
-            role="tabpanel"
-            aria-label="Maintenance records"
-            class="card"
-          ></div></section>
-</div>
-<aside class="page-secondary" aria-label="Record filters">
-<section class="card"><div class="card-head"><h2>Fleet Attention</h2></div><p class="muted">Assess unavailable trucks and their affected trips together. Trip changes require an administrator decision.</p><div id="fleet-attention"></div></section>
-<section class="card"><div class="card-head"><h2>Filters</h2></div>
-<form id="filters" class="toolbar">
-            <label>Truck<select name="truck_id" id="maintenance-truck-filter"><option value="">All trucks</option></select></label>
-            <label id="report-status-filter" hidden>
-              Report status<select name="report_status">
-                <option value="pending">Awaiting action</option>
-                <option value="">All reports</option>
-                <option value="Open">Open</option>
-                <option value="Reviewed">Reviewed</option>
-                <option value="Scheduled">Scheduled</option>
-                <option value="Resolved">Resolved</option>
-              </select>
-            </label>
-            <label class="search"
-              >Search maintenance<input type="text" name="search" id="search" /></label
-            ><label class=""
-              >Priority<select name="priority">
-                <option value="">All</option>
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Urgent">Urgent</option>
-              </select></label
-            ><label class="">Date<input type="date" name="date" id="date" /></label
-            ><button type="reset" class="button">Reset</button>
-          </form></section>
-</aside>
-</div>
+          <div id="maintenance-table" role="tabpanel" aria-label="Maintenance records"></div>
+        </section>
+        <section class="card"><div class="card-head"><h2>Fleet Attention</h2></div><p class="muted">Trucks matching the filters, with all their open reports and affected trips. Trip changes require an administrator decision.</p><div id="fleet-attention"></div></section>
       </div>
     </main>
     <dialog class="dialog wide" id="service-dialog" aria-labelledby="service-dialog-title">

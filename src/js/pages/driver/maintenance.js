@@ -12,7 +12,8 @@ import {
 } from '../../components/ui.js';
 import { dataTable } from '../../components/table.js';
 import { driverState } from '../../services/driver.js';
-import { command } from '../../services/api.js';
+import { command, list } from '../../services/api.js';
+import { cancellationDraftKey } from '../../components/cancellation-request.js';
 import { requireClient } from '../../lib/supabase-client.js';
 import { uploadImage, validateImage } from '../../services/uploads.js';
 import { liveUpdates } from '../../services/realtime.js';
@@ -24,6 +25,23 @@ if (context) {
   let uploadedPath = null;
   let uploadedFile = null;
   let previewUrl;
+  const cancellationId = new URLSearchParams(location.search).get('cancel_dispatch');
+  let cancellationTrip, cancellationExplanation = '';
+  if (cancellationId) {
+    cancellationTrip = (await list('dispatch_overview', { filters: [['eq', 'id', cancellationId]], pageSize: 1 })).rows[0];
+    if (!cancellationTrip || ['Delivered', 'Cancelled'].includes(cancellationTrip.status)) {
+      for (const field of form.elements) field.disabled = true;
+      throw new Error('This delivery is no longer available for a cancellation request. Return to Delivery Status.');
+    }
+    try { cancellationExplanation = JSON.parse(sessionStorage.getItem(cancellationDraftKey(cancellationId)) || '{}').explanation || ''; } catch { /* The driver can enter the explanation again. */ }
+    form.elements.description.value = cancellationExplanation;
+    form.elements.location.value = `${cancellationTrip.pickup} → ${cancellationTrip.destination}`;
+    form.querySelector('[type=submit]').textContent = 'Submit Report & Request Cancellation';
+    const notice = el('div', 'callout');
+    notice.append(el('strong', '', `Cancellation request · ${cancellationTrip.code}`), el('p', '', 'This submits a maintenance report and a cancellation request together. An administrator must approve cancellation.'));
+    const back = el('a', 'button', 'Back to Delivery'); back.href = 'delivery-status.html'; notice.append(back);
+    form.prepend(notice);
+  }
   setText(
     '#company-contact',
     [context.company.name, context.company.phone, context.company.email]
@@ -121,8 +139,9 @@ if (context) {
       // Preserve the image path and request ID on uncertain failures. A retry cannot duplicate
       // the report; linked images cannot be removed by Storage policies.
       await command(
-        'report',
+        cancellationTrip ? 'cancellation_request' : 'report',
         {
+          ...(cancellationTrip ? { dispatch_id: cancellationTrip.id, reason: 'Maintenance / vehicle problem', explanation: data.description } : {}),
           category: data.category,
           description: data.description,
           location: data.location,
@@ -132,6 +151,11 @@ if (context) {
       );
     },
     async () => {
+      if (cancellationTrip) {
+        try { sessionStorage.removeItem(cancellationDraftKey(cancellationId)); } catch { /* Submission is already saved. */ }
+        location.assign(`delivery-status.html?cancel_requested=${encodeURIComponent(cancellationTrip.id)}`);
+        return;
+      }
       form.reset();
       uploadedPath = null;
       uploadedFile = null;
@@ -144,10 +168,10 @@ if (context) {
   async function refresh() {
     const state = await driverState();
     details($('#report-vehicle'), [
-      ['Truck', state.truck ? `${state.truck.code} · ${state.truck.plate}` : 'No truck assigned'],
+      ['Truck', cancellationTrip ? `${cancellationTrip.truck_code} · ${cancellationTrip.plate}` : state.truck ? `${state.truck.code} · ${state.truck.plate}` : 'No truck assigned'],
       ['Driver', context.profile.full_name],
     ]);
-    form.querySelector('[type=submit]').disabled = !state.truck;
+    form.querySelector('[type=submit]').disabled = !cancellationTrip && !state.truck;
     await table.load();
   }
   await liveUpdates(['maintenance_reports', 'driver_truck_assignments'], refresh);

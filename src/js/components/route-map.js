@@ -15,6 +15,7 @@ export function routeMap(target, message) {
   let version = 0;
   new ResizeObserver(() => map.invalidateSize()).observe(target);
   const locationCache = new Map();
+  const routeCache = new Map();
   async function lookup(text) {
     const key = text.trim().toLowerCase();
     if (!locationCache.has(key)) {
@@ -32,7 +33,7 @@ export function routeMap(target, message) {
     markers.forEach((marker) => map.removeLayer(marker));
     markers = [];
     if (!dispatch) {
-      message.textContent = 'Select a dispatch, then click Show Route.';
+      message.textContent = 'No delivery selected. A route will appear when a trip is available.';
       return;
     }
     message.textContent = 'Finding pickup and delivery locations...';
@@ -51,13 +52,21 @@ export function routeMap(target, message) {
       });
       map.fitBounds(coordinates.map(([lng, lat]) => [lat, lng]), { padding: [30, 30] });
       message.textContent = 'Loading road route...';
-      const result = await invoke('route-proxy', { operation: 'route', coordinates });
+      const routeKey = JSON.stringify(coordinates);
+      let result = routeCache.get(routeKey);
+      if (!result) {
+        result = await invoke('route-proxy', { operation: 'route', coordinates });
+        if (result.features?.[0]?.properties?.summary) {
+          routeCache.set(routeKey, result);
+          if (routeCache.size > 20) routeCache.delete(routeCache.keys().next().value);
+        }
+      }
       if (current !== version) return;
       const summary = result.features?.[0]?.properties?.summary;
       if (!summary) throw new Error('No road route returned. Verify the pickup and delivery locations.');
       route = L.geoJSON(result, { style: { color: '#dfac43', weight: 5 } }).addTo(map);
       const estimate = (summary.distance / 1000).toFixed(1) + ' km - about ' + Math.round(summary.duration / 60) + ' min.';
-      message.textContent = estimate + 'The route is not live tracking. Also cannot detect if trucks are allowed on this route.';
+      message.textContent = estimate + ' Route estimate only; no live tracking or truck-access verification.';
     } catch (error) {
       if (current === version) message.textContent = errorMessage(error);
     }

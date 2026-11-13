@@ -35,7 +35,7 @@ if (context) {
           : 'No current route',
       ],
     ]);
-    renderDelivery($('#current-delivery'), state.delivery);
+    renderDelivery($('#current-delivery'), state.delivery, { compact: true });
     renderUpcomingTrips($('#upcoming-trips'), state.upcoming);
     renderAttendance(state);
     await renderCoding(state.truck, context.company, state.delivery, { includeTruckDetails: true });

@@ -38,11 +38,21 @@ export function renderTruck(target, truck, extraFields = []) {
     ...extraFields,
   ]);
 }
-export function renderDelivery(target, delivery) {
+export function renderDelivery(target, delivery, { compact = false } = {}) {
   if (!target) return;
   renderDeliveryProgress(target.parentElement?.querySelector('[data-delivery-progress]'), delivery);
   if (!delivery) {
     empty(target, 'No current delivery', 'Your next assigned dispatch will appear here.', 'clock');
+    return;
+  }
+  if (compact) {
+    details(target, [
+      ['Dispatch', delivery.code],
+      ['Planned departure', dateTime(delivery.starts_at)],
+      ['Pickup', delivery.pickup],
+      ['Destination', delivery.destination],
+    ]);
+    target.prepend(badge(delivery.status));
     return;
   }
   details(target, [
@@ -56,7 +66,7 @@ export function renderDelivery(target, delivery) {
     ['Last Updated', dateTime(delivery.updated_at)],
   ]);
 }
-export async function renderCoding(truck, company, delivery, { includeTruckDetails = false } = {}) {
+export async function renderCoding(truck, company, delivery, { includeTruckDetails = false, isCurrent = () => true } = {}) {
   const target = $('#coding-details');
   if (!target) return;
   setText('#coding-context', '');
@@ -73,6 +83,7 @@ export async function renderCoding(truck, company, delivery, { includeTruckDetai
     p_start: now,
     p_end: new Date(Date.now() + 60000).toISOString(),
   });
+  if (!isCurrent()) return;
   const codingFields = [['Coding Now', badge(result.coding)]];
   if (includeTruckDetails) renderTruck(target, truck, codingFields);
   else details(target, [

@@ -68,6 +68,10 @@ body[data-role='driver'] #current-delivery > .empty {
 }
 .delivery-card:has(#current-delivery > .empty) .actions { justify-content: center; }
 .delivery-card { position: relative; isolation: isolate; overflow: hidden; }
+body[data-role='driver'] .delivery-card #current-delivery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+body[data-role='driver'] .delivery-card #current-delivery > .badge { grid-column: 1 / -1; justify-self: start; }
+body[data-role='driver'] .delivery-card #current-delivery .detail { padding: 8px 0; }
+body[data-role='driver'] .delivery-card #current-delivery .detail:nth-last-child(-n+2) { grid-column: 1 / -1; }
 .delivery-card > :not(.delivery-clock) { position: relative; z-index: 1; }
 .delivery-clock { position: absolute; right: 24px; top: 20px; width: 128px; height: 128px; color: var(--muted); opacity: .08; pointer-events: none; }
 .delivery-clock .icon, .delivery-clock svg { display: block; width: 100%; height: 100%; }
@@ -110,7 +114,7 @@ body[data-role='driver'] #current-delivery > .empty > .icon svg { width: 40px; h
   .dashboard-metrics { gap: 12px; }
   body[data-role='driver'] .dashboard-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'delivery' 'attendance' 'activity' 'report' 'driver' 'truck';
+    grid-template-areas: 'delivery' 'attendance' 'truck' 'activity' 'report' 'driver';
   }
 }
 @media (max-width: 640px) {

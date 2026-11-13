@@ -17,7 +17,7 @@ export function renderDeliveryProgress(target, delivery) {
     if (step === index) item.setAttribute('aria-current', 'step');
     const marker = el('span', 'milestone-marker', step <= index ? '✓' : String(step + 1));
     marker.setAttribute('aria-hidden', 'true');
-    item.append(marker, el('strong', '', label), el('small', '', timestamp ? dateTime(timestamp) : 'Awaiting confirmation'));
+    item.append(marker, el('strong', '', label), el('small', '', timestamp ? `${step === 0 ? 'Created · ' : ''}${dateTime(timestamp)}` : 'Awaiting confirmation'));
     list.append(item);
   });
   target.append(list);

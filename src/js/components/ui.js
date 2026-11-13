@@ -112,7 +112,7 @@ export function button(label, fn, style = '') {
   });
   return node;
 }
-export function toast(message, error = false) {
+export function toast(message, error = false, tone = '') {
   let region = $('#toasts');
   if (!region) {
     region = el('div', 'toast-region');
@@ -120,7 +120,7 @@ export function toast(message, error = false) {
     region.setAttribute('aria-live', 'polite');
     document.body.append(region);
   }
-  const node = el('div', `toast ${error ? 'error' : ''}`, message);
+  const node = el('div', `toast ${error ? 'error' : tone === 'success' ? 'success' : ''}`, message);
   region.append(node);
   setTimeout(() => node.remove(), error ? 10000 : 5000);
 }
@@ -211,7 +211,7 @@ export function formData(form) {
   $$('input[type=checkbox][name]', form).forEach((input) => (data[input.name] = input.checked));
   return data;
 }
-export function handleForm(form, submit, after = () => {}) {
+export function handleForm(form, submit, after = () => {}, { notifySuccess = true } = {}) {
   form.dataset.requestId ||= crypto.randomUUID();
   // A retry of unchanged input reuses its ID. An edited submission is a new operation.
   form.addEventListener('input', () => {
@@ -230,7 +230,7 @@ export function handleForm(form, submit, after = () => {}) {
     try {
       await submit(formData(form), form.dataset.requestId);
       form.dataset.requestId = crypto.randomUUID();
-      toast('Saved successfully');
+      if (notifySuccess) toast('Saved successfully');
       await after();
     } catch (error) {
       if (message) message.textContent = errorMessage(error);
@@ -250,15 +250,15 @@ export function options(select, rows, label, placeholder = 'Select…', valueKey
   );
   select.value = previous;
 }
-export function tabs(onChange = () => {}) {
-  const buttons = $$('[data-tab]');
+export function tabs(onChange = () => {}, root = document) {
+  const buttons = $$('[data-tab]', root);
   function select(btn) {
     buttons.forEach((other) => {
       const selected = other === btn;
       other.setAttribute('aria-selected', String(selected));
       other.tabIndex = selected ? 0 : -1;
     });
-    $$('[data-panel]').forEach((panel) => {
+    $$('[data-panel]', root).forEach((panel) => {
       panel.hidden = panel.dataset.panel !== btn.dataset.tab;
     });
     onChange(btn.dataset.tab);

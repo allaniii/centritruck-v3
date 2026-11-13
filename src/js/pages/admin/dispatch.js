@@ -18,6 +18,7 @@ import { renderTruckChoices, truckStatus, updateTruckChoices, assignedDriverId }
 import { dataTable, filterEvents } from '../../components/table.js';
 import { command, list, rpc, exportRows } from '../../services/api.js';
 import { renderTruckBookings } from '../../components/dispatch-bookings.js';
+import { cancellationReview } from '../../components/cancellation-review.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { routeMap, geocode } from '../../components/route-map.js';
 import { dateTime, localInput, toInstant, localDay, errorMessage } from '../../utils/format.js';
@@ -25,6 +26,7 @@ const context = await startPage();
 if (context) {
   const filters = $('#filters');
   const form = $('#dispatch-dialog-form');
+  const cancellations = cancellationReview($('#cancellation-requests'), refresh);
   let tab = 'schedule';
   let trucks = [];
   let reservations = [];
@@ -323,13 +325,14 @@ if (context) {
     );
     $('#show-route').disabled = !$('#route-select').value;
     await table.load();
+    await cancellations.load();
     if ($('#dispatch-dialog').open) {
       reservations = await exportRows('dispatch_overview', { select: 'id,code,truck_id,driver_id,starts_at,ends_at,status', filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], order: 'starts_at', ascending: true });
       await eligibility();
     }
   }
   await liveUpdates(
-    ['dispatches', 'trucks', 'maintenance_schedules', 'coding_rules', 'coding_areas', 'company_settings', 'driver_truck_assignments'],
+    ['dispatches', 'trucks', 'maintenance_schedules', 'coding_rules', 'coding_areas', 'company_settings', 'driver_truck_assignments', 'cancellation_requests'],
     refresh,
   );
   if (new URLSearchParams(location.search).get('action') === 'new') $('#new-dispatch').click();
