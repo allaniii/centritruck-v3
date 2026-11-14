@@ -9,7 +9,7 @@ import { dateTime } from '../utils/format.js';
 /** @param {Notification} notification @param {NotificationProfile} profile */
 function recordHref(notification, profile) {
   if (!notification.kind || !notification.recordId) return null;
-  const path = notification.kind === 'dispatch' ? (profile.role === 'admin' ? 'dispatch' : 'delivery-status')
+  const path = ['dispatch', 'cancellation'].includes(notification.kind) ? (profile.role === 'admin' ? 'dispatch' : 'delivery-status')
     : notification.kind === 'attendance' ? 'attendance' : 'maintenance';
   const query = new URLSearchParams({ record: notification.recordId, kind: notification.kind });
   return appUrl(`${profile.role}/${path}.html?${query}`);
@@ -34,6 +34,7 @@ export function renderNotification(notification, profile, onOpen) {
   if (notification.body) card.append(el('p', 'notification-body', notification.body));
   if (notification.backgroundContext) {
     const context = el('details', 'notification-context');
+    if (notification.kind === 'cancellation') context.open = true;
     context.append(el('summary', '', 'Background context'), el('p', '', notification.backgroundContext));
     card.append(context);
   }
@@ -46,7 +47,7 @@ export function renderNotification(notification, profile, onOpen) {
   card.append(metadata);
 
   const href = recordHref(notification, profile);
-  const action = /** @type {HTMLElement} */ (el(href ? 'a' : 'button', 'notification-open', href ? 'View record' : 'Mark as read'));
+  const action = /** @type {HTMLElement} */ (el(href ? 'a' : 'button', 'notification-open', href ? (notification.kind === 'cancellation' ? 'View cancellation request' : 'View record') : 'Mark as read'));
   if (href) action.setAttribute('href', href);
   else action.setAttribute('type', 'button');
   action.setAttribute('aria-label', (href ? 'View record: ' : 'Mark as read: ') + notification.title);

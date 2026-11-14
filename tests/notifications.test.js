@@ -89,6 +89,18 @@ test('read actions block duplicates, preserve unread state on failure, and recov
   assert.equal(action.hasAttribute('aria-busy'), false);
 });
 
+test('cancellation notifications expose the admin note and link to the exact request in either portal', () => {
+  dom();
+  const notification = parseNotification({ ...row, kind: 'cancellation', title: 'DSP-20 · Cancellation request approved', background_context: 'Admin note: Return to depot.' });
+  for (const role of ['driver', 'admin']) {
+    const card = renderNotification(notification, { ...profile, role }, async () => {});
+    assert.equal(card.querySelector('details').open, true);
+    assert.match(card.textContent, /Admin note: Return to depot/);
+    assert.match(card.querySelector('a').href, new RegExp(`/${role}/${role === 'driver' ? 'delivery-status' : 'dispatch'}\\.html\\?record=${recordId}&kind=cancellation`));
+    assert.equal(card.querySelector('a').textContent, 'View cancellation request');
+  }
+});
+
 test('realtime reconciliation keeps expanded context and shows an honest empty state', () => {
   const target = dom();
   const notification = parseNotification(row);

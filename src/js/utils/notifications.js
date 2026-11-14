@@ -1,7 +1,7 @@
 // @ts-check
 
 /** @typedef {'info' | 'warning' | 'success'} NotificationType */
-/** @typedef {'dispatch' | 'attendance' | 'reports' | 'maintenance'} NotificationKind */
+/** @typedef {'dispatch' | 'attendance' | 'reports' | 'maintenance' | 'cancellation'} NotificationKind */
 /**
  * @typedef {Object} Notification
  * @property {string} id
@@ -18,7 +18,7 @@
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** @type {Record<NotificationKind, string>} */
-const labels = { dispatch: 'Dispatch', attendance: 'Attendance', reports: 'Maintenance report', maintenance: 'Vehicle maintenance' };
+const labels = { dispatch: 'Dispatch', attendance: 'Attendance', reports: 'Maintenance report', maintenance: 'Vehicle maintenance', cancellation: 'Cancellation request' };
 
 /** @param {unknown} value @param {number} limit */
 function text(value, limit) {

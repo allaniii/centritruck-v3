@@ -43,6 +43,12 @@ export async function testCancellations({ db, as, cmd, fails, admin, driver, oth
   assert.equal((await db.query('select status from public.cancellation_requests where id=$1', [third.id])).rows[0].status, 'Approved');
   await fails(() => cmd('cancellation_review', decision), /already been decided/);
   await as(driver);
+  const approvalNotices = (await db.query("select * from public.notifications where kind='cancellation' and record_id=$1 and type='success'", [third.id])).rows;
+  assert.equal(approvalNotices.length, 1, 'one exact-request approval confirmation, including after idempotent retries');
+  assert.match(approvalNotices[0].title, /DSP-.*Cancellation request approved/);
+  assert.match(approvalNotices[0].body, /approved your cancellation request.*Road is blocked/);
+  assert.match(approvalNotices[0].background_context, /Road closure confirmed/);
+  assert.equal((await db.query("select count(*)::int n from public.notifications where record_id=$1 and title='Delivery update: Cancelled'", [trip])).rows[0].n, 0);
   await fails(() => cmd('cancellation_request', payload), /already closed/);
   trip = await createTrip('On the Way');
   const underway = await cmd('cancellation_request', { ...payload, dispatch_id: trip });
@@ -75,9 +81,9 @@ export async function testCancellations({ db, as, cmd, fails, admin, driver, oth
   await as(driver);
   assert.equal((await db.query('select status from public.cancellation_requests where id=$1', [existing.id])).rows[0].status, 'No longer needed');
   await as(admin);
-  assert.ok((await db.query("select count(*)::int n from public.notifications where title like 'Cancellation request:%' and recipient_id=$1", [admin])).rows[0].n > 0);
+  assert.ok((await db.query("select count(*)::int n from public.notifications where kind='cancellation' and recipient_id=$1", [admin])).rows[0].n > 0);
   await as(driver);
-  assert.ok((await db.query("select count(*)::int n from public.notifications where title like 'Cancellation request:%' and recipient_id=$1", [driver])).rows[0].n > 0);
+  assert.ok((await db.query("select count(*)::int n from public.notifications where kind='cancellation' and recipient_id=$1", [driver])).rows[0].n > 0);
   await as(null, 'anon');
   await fails(() => db.query('select * from public.cancellation_requests'), /permission denied/);
   await as(driver);

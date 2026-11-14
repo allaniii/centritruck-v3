@@ -128,6 +128,8 @@ html .toast { background: #22242e; border-color: var(--accent); }
 html .toast.error { border-color: var(--red); }
 html .toast.success { background: #143326; border-color: #4ade80; color: #dcfce7; }
 html #delivery-selection-notice.delivery-completed { background: #143326; border-color: #4ade80; color: #dcfce7; }
+html #delivery-cancellation-decision.cancellation-approved { background: #143326; border-color: #4ade80; color: #dcfce7; }
+html[data-theme='light'] #delivery-cancellation-decision.cancellation-approved { background: #ecfdf3; border-color: #15803d; color: #166534; }
 html[data-theme='light'] #delivery-selection-notice.delivery-completed,
 html[data-theme='light'] .toast.success { background: #ecfdf3; border-color: #15803d; color: #166534; }
 html .login-panel { background: var(--bg); }

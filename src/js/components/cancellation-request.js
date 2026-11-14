@@ -5,6 +5,7 @@ import { dateTime, errorMessage } from '../utils/format.js';
 export const cancellationDraftKey = id => `cancellation-report:${id}`;
 export function cancellationRequest({ target, decisionTarget, trigger, getDelivery, refresh, company }) {
   let sequence = 0, pending = false, loading = false;
+  const announcedDecisions = new Set();
   const dialog = el('dialog', 'dialog');
   dialog.setAttribute('aria-labelledby', 'cancellation-title');
   dialog.innerHTML = `<div class="dialog-head"><h2 id="cancellation-title">Request Cancellation</h2><button type="button" class="icon-button" aria-label="Close request">×</button></div>
@@ -63,15 +64,20 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
     if (!decisionTarget) return;
     decisionTarget.hidden = true;
     decisionTarget.replaceChildren();
+    decisionTarget.classList.remove('cancellation-approved');
     try {
       const { rows } = await list('cancellation_requests', {
         filters: [['in', 'status', ['Approved', 'Declined']]], order: 'decided_at', pageSize: 1,
       });
       if (request !== sequence || !rows.length) return;
       const decision = rows[0];
+      const approved = decision.status === 'Approved';
+      decisionTarget.classList.toggle('cancellation-approved', approved);
       decisionTarget.append(
-        el('small', 'muted', 'Latest administrator decision'),
-        el('p', '', `${decision.dispatch_code} · Cancellation request ${decision.status.toLowerCase()}.${decision.status === 'Approved' ? ' This delivery was cancelled.' : ''}`),
+        el('strong', '', `Your cancellation request was ${decision.status.toLowerCase()}`),
+        el('p', '', `${decision.dispatch_code} · ${approved ? 'This delivery is cancelled. You no longer need to complete it.' : 'Your request was declined. Review the admin note below.'}`),
+        el('p', '', `${decision.pickup || ''} → ${decision.destination || ''} · ${decision.truck_code || ''} ${decision.plate || ''}`),
+        el('p', '', `Reason: ${decision.reason || ''}${decision.explanation ? ` — ${decision.explanation}` : ''}`),
         el('small', 'muted', dateTime(decision.decided_at)),
       );
       if (decision.decision_note) decisionTarget.append(el('p', '', `Admin note: ${decision.decision_note}`));
@@ -79,6 +85,13 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
         decisionTarget.append(el('p', 'muted', `The controls below are for ${delivery.code}, a different delivery.`));
       }
       decisionTarget.hidden = false;
+      const announcementKey = `cancellation-decision:${decision.id}:${decision.status}:${decision.decided_at}`;
+      if (!announcedDecisions.has(announcementKey)) {
+        announcedDecisions.add(announcementKey);
+        let seen = false;
+        try { seen = sessionStorage.getItem(announcementKey) === 'seen'; sessionStorage.setItem(announcementKey, 'seen'); } catch { /* Confirm once per page when storage is unavailable. */ }
+        if (!seen) toast(`${decision.dispatch_code}: your cancellation request was ${decision.status.toLowerCase()}.`, false, approved ? 'success' : '');
+      }
     } catch (error) {
       if (request !== sequence) return;
       decisionTarget.replaceChildren(el('p', '', `Latest cancellation decision unavailable. ${errorMessage(error)}`), button('Retry', refresh));
