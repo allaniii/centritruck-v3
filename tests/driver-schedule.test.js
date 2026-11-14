@@ -120,7 +120,7 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   trips.find(row => row.id === 'later').status = 'Cancelled';
   await refreshPage();
   assert.equal(fields.id.value, 'ready');
-  assert.match(document.querySelector('#delivery-selection-notice').textContent, /DSP-LATER.*no longer/);
+  assert.match(document.querySelector('#delivery-selection-notice').textContent, /DSP-LATER was cancelled\. Now showing DSP-READY/);
   const completionNotice = document.querySelector('#delivery-selection-notice');
   assert.equal(completionNotice.classList.contains('delivery-completed'), false);
   failSave = true;

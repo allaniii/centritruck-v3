@@ -14,9 +14,11 @@ test('Pending cancellation blocks departure but allows an ongoing delivery to fi
 });
 
 test('Cancellation UI redirects only new maintenance reports, submits other reasons directly, and recovers from load failures', async () => {
-  const { document, window } = parseHTML('<html><body><button id="trigger"></button><div id="target"></div></body></html>');
+  const { document, window } = parseHTML('<html><body><button id="trigger"></button><div id="target"></div><div id="decision"></div></body></html>');
   const writes = [], redirects = [], drafts = new Map(), notices = [];
   let save, rows = [], fail = false, refreshed = 0;
+  const decision = { id: 'approved', dispatch_id: 'other-trip', dispatch_code: 'DSP-2', status: 'Approved', decided_at: new Date().toISOString(), decision_note: 'Return to depot' };
+  let decisions = [decision], failDecision = false;
   Object.assign(globalThis, { document, window, Node: window.Node,
     Option: function(text, value) { const option = document.createElement('option'); option.textContent = text; option.value = value; return option; },
     location: { assign: url => redirects.push(url) }, sessionStorage: { setItem: (key, value) => drafts.set(key, value) } });
@@ -33,7 +35,13 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
         form.reset = () => { reason.value = 'Maintenance / vehicle problem'; report.value = ''; };
         form.closest('dialog').close = () => { form.closest('dialog').open = false; };
       } },
-    api: { list: async table => {
+    api: { list: async (table, options) => {
+      if (table === 'cancellation_requests' && options.order === 'decided_at') {
+        assert.deepEqual(options.filters, [['in', 'status', ['Approved', 'Declined']]]);
+        assert.equal(options.pageSize, 1);
+        if (failDecision) throw new Error('Decision offline');
+        return { rows: decisions };
+      }
       if (fail) throw new Error('Offline');
       return { rows: table === 'cancellation_requests' ? rows : [{ id: 'report', code: 'MR-1', status: 'Open', category: 'Engine' }] };
     }, command: async (...args) => writes.push(args) },
@@ -54,8 +62,12 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
   try { ({ cancellationRequest } = await import('../src/js/components/cancellation-request.js')); } finally { hooks.deregister(); }
   const trip = { id: 'trip', code: 'DSP-1', truck_id: 'truck', truck_code: 'TRK-1', status: 'Scheduled', pickup: 'Depot', destination: 'Manila' };
   const trigger = document.querySelector('#trigger'), target = document.querySelector('#target');
-  const controller = cancellationRequest({ target, trigger, getDelivery: () => trip, refresh: async () => { refreshed++; }, company: {} });
+  const decisionTarget = document.querySelector('#decision');
+  const controller = cancellationRequest({ target, decisionTarget, trigger, getDelivery: () => trip, refresh: async () => { refreshed++; }, company: {} });
   assert.equal(await controller.update(trip), false);
+  assert.match(decisionTarget.textContent, /DSP-2 · Cancellation request approved/);
+  assert.match(decisionTarget.textContent, /controls below are for DSP-1, a different delivery/);
+  assert.match(decisionTarget.textContent, /Return to depot/);
   await trigger.onclick();
   await save({ reason: 'Maintenance / vehicle problem', report_id: '', explanation: 'Engine is leaking' }, 'key1');
   assert.deepEqual(redirects, ['maintenance.html?cancel_dispatch=trip']);
@@ -79,4 +91,21 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
   assert.equal(await controller.update(trip), false);
   assert.equal(trigger.disabled, false);
   assert.equal(notices.length, 2);
+  // An approved trip leaves the queue; the remaining trip can have older withdrawn requests.
+  rows = [{ id: 'withdrawn', status: 'Withdrawn', reason: 'Other', explanation: 'Older request', created_at: new Date().toISOString() }];
+  await controller.update(trip);
+  assert.match(target.textContent, /DSP-1 · Cancellation request · Withdrawn/);
+  assert.match(decisionTarget.textContent, /DSP-2 · Cancellation request approved/);
+  await controller.update(undefined);
+  assert.equal(target.textContent, '');
+  assert.equal(trigger.disabled, true);
+  assert.match(decisionTarget.textContent, /DSP-2 · Cancellation request approved/);
+  assert.doesNotMatch(decisionTarget.textContent, /controls below/);
+  failDecision = true;
+  assert.equal(await controller.update(trip), false, 'a decision-summary outage must not block an eligible delivery');
+  assert.match(decisionTarget.textContent, /Decision offline/);
+  failDecision = false; decisions = [];
+  await controller.update(trip);
+  assert.equal(decisionTarget.hidden, true);
+  assert.equal(decisionTarget.textContent, '');
 });

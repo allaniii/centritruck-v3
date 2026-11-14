@@ -3,7 +3,7 @@ import { list, command } from '../services/api.js';
 import { dateTime, errorMessage } from '../utils/format.js';
 
 export const cancellationDraftKey = id => `cancellation-report:${id}`;
-export function cancellationRequest({ target, trigger, getDelivery, refresh, company }) {
+export function cancellationRequest({ target, decisionTarget, trigger, getDelivery, refresh, company }) {
   let sequence = 0, pending = false, loading = false;
   const dialog = el('dialog', 'dialog');
   dialog.setAttribute('aria-labelledby', 'cancellation-title');
@@ -59,13 +59,40 @@ export function cancellationRequest({ target, trigger, getDelivery, refresh, com
     await refresh();
   }, () => {}, { notifySuccess: false });
 
+  async function updateDecision(delivery, request) {
+    if (!decisionTarget) return;
+    decisionTarget.hidden = true;
+    decisionTarget.replaceChildren();
+    try {
+      const { rows } = await list('cancellation_requests', {
+        filters: [['in', 'status', ['Approved', 'Declined']]], order: 'decided_at', pageSize: 1,
+      });
+      if (request !== sequence || !rows.length) return;
+      const decision = rows[0];
+      decisionTarget.append(
+        el('small', 'muted', 'Latest administrator decision'),
+        el('p', '', `${decision.dispatch_code} · Cancellation request ${decision.status.toLowerCase()}.${decision.status === 'Approved' ? ' This delivery was cancelled.' : ''}`),
+        el('small', 'muted', dateTime(decision.decided_at)),
+      );
+      if (decision.decision_note) decisionTarget.append(el('p', '', `Admin note: ${decision.decision_note}`));
+      if (delivery && delivery.id !== decision.dispatch_id) {
+        decisionTarget.append(el('p', 'muted', `The controls below are for ${delivery.code}, a different delivery.`));
+      }
+      decisionTarget.hidden = false;
+    } catch (error) {
+      if (request !== sequence) return;
+      decisionTarget.replaceChildren(el('p', '', `Latest cancellation decision unavailable. ${errorMessage(error)}`), button('Retry', refresh));
+      decisionTarget.hidden = false;
+    }
+  }
   async function update(delivery) {
     const request = ++sequence;
+    const decisionTask = updateDecision(delivery, request);
     pending = false;
     loading = true;
     trigger.disabled = true;
     target.replaceChildren();
-    if (!delivery) { loading = false; return false; }
+    if (!delivery) { loading = false; await decisionTask; return false; }
     try {
       const { rows } = await list('cancellation_requests', { filters: [['eq', 'dispatch_id', delivery.id]], order: 'created_at', pageSize: 20 });
       if (request !== sequence) return false;
@@ -73,7 +100,7 @@ export function cancellationRequest({ target, trigger, getDelivery, refresh, com
       if (rows.length) {
         const current = rows[0];
         const panel = el('div', current.status === 'Pending' ? 'callout' : 'cancellation-result');
-        panel.append(el('strong', '', current.status === 'Pending' ? 'Cancellation requested · Awaiting admin review' : `Cancellation request · ${current.status}`));
+        panel.append(el('strong', '', `${delivery.code} · ${current.status === 'Pending' ? 'Cancellation requested · Awaiting admin review' : `Cancellation request · ${current.status}`}`));
         const details = el('details');
         details.append(el('summary', '', 'Request details'), el('p', '', `${current.reason}: ${current.explanation}`), el('small', 'muted', dateTime(current.created_at)));
         if (current.decision_note) details.append(el('p', '', current.decision_note));
@@ -92,7 +119,7 @@ export function cancellationRequest({ target, trigger, getDelivery, refresh, com
         target.append(panel);
         if (rows.length > 1) {
           const history = el('details', 'cancellation-history');
-          history.append(el('summary', '', 'Earlier requests'));
+          history.append(el('summary', '', `Earlier requests for ${delivery.code}`));
           rows.slice(1).forEach(row => { const item = el('p'); item.append(badge(row.status), el('span', '', ` ${dateTime(row.created_at)} · ${row.reason} · ${row.decision_note || row.explanation}`)); history.append(item); });
           target.append(history);
         }
@@ -107,6 +134,8 @@ export function cancellationRequest({ target, trigger, getDelivery, refresh, com
       target.replaceChildren(notice);
       // Keep cancellation and departure disabled until the pending state is known.
       return true;
+    } finally {
+      await decisionTask;
     }
   }
   return { update };

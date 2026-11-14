@@ -20,7 +20,7 @@ if (context) {
   let selectionSequence = 0, refreshSequence = 0, saving = false;
   const historyCache = new Map();
   const stack = deliveryStack($('#delivery-stack'), selectSchedule);
-  const cancellation = cancellationRequest({ target: $('#delivery-cancellation'), trigger: $('#request-cancellation'), getDelivery: () => selectedDelivery, refresh, company: context.company });
+  const cancellation = cancellationRequest({ target: $('#delivery-cancellation'), decisionTarget: $('#delivery-cancellation-decision'), trigger: $('#request-cancellation'), getDelivery: () => selectedDelivery, refresh, company: context.company });
   selectedId = new URLSearchParams(window.location?.search || '').get('cancel_requested') || null;
   const schedules = () => [state?.activeDelivery, ...(state?.scheduled || [])].filter(Boolean);
   function selectSchedule(id) {
@@ -124,6 +124,14 @@ if (context) {
   async function refresh() {
     const request = ++refreshSequence;
     const next = await driverState();
+    const previous = selectedDelivery;
+    let closedStatus;
+    if (previous && previous.id !== completedDeliveryId && ![next.activeDelivery, ...next.scheduled].some(row => row?.id === previous.id)) {
+      try {
+        const result = await list('dispatch_overview', { filters: [['eq', 'id', previous.id]], pageSize: 1 });
+        closedStatus = result.rows[0]?.status;
+      } catch { /* Keep the fallback notice when the previous trip cannot be read. */ }
+    }
     let recent;
     if (!next.activeDelivery && !next.scheduled.length) {
       const result = await list('dispatch_overview', { filters: [['in', 'status', ['Delivered', 'Cancelled']]], pageSize: 1, order: 'updated_at' });
@@ -134,13 +142,13 @@ if (context) {
     state = next;
     recentDelivery = recent;
     const rows = schedules();
-    const previous = selectedDelivery;
     if (!rows.some(row => row.id === selectedId)) {
       selectedId = state.delivery?.id;
       if (previous && wasOutstanding && previous.id !== completedDeliveryId) {
         const notice = $('#delivery-selection-notice');
         notice.classList.remove('delivery-completed');
-        notice.textContent = `${previous.code} is no longer in your outstanding deliveries. It may have been completed, cancelled, or reassigned.${selectedId ? ' Showing your active or next trip.' : ''}`;
+        const outcome = closedStatus === 'Cancelled' ? 'was cancelled.' : closedStatus === 'Delivered' ? 'was delivered.' : 'is no longer in your outstanding deliveries. It may have been completed, cancelled, or reassigned.';
+        notice.textContent = `${previous.code} ${outcome}${selectedId ? ` Now showing ${state.delivery.code}.` : ''}`;
         notice.hidden = false;
       }
     }
