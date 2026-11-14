@@ -18,12 +18,25 @@ export function cancellationReview(target, refresh) {
   dialog.innerHTML = `<div class="dialog-head"><h2 id="cancellation-review-title">Review Cancellation</h2><button type="button" class="icon-button" aria-label="Close review">×</button></div>
     <div class="dialog-body"><div id="cancellation-review-context"></div><form id="cancellation-review-form"><input name="id" type="hidden" />
     <label>Decision<select name="status" required><option value="">Choose decision</option><option value="Approved">Approve cancellation</option><option value="Declined">Decline request</option></select></label>
+    <fieldset id="vehicle-assessment" hidden><legend>Vehicle assessment</legend>
+    <label>After approval<select name="vehicle_disposition"><option value="">Choose vehicle availability</option><option value="Out of Service">Unavailable pending assessment</option><option value="Available">Assessed safe to remain available</option></select></label>
+    <label>Assessment / next action<textarea name="vehicle_note" minlength="5" maxlength="4000"></textarea></label></fieldset>
     <label>Decision note<textarea name="decision_note" minlength="3" maxlength="4000" required></textarea></label><p class="form-message" role="alert"></p>
     <div class="dialog-footer"><button type="submit" class="button primary">Confirm Decision</button></div></form></div>`;
   document.body.append(dialog);
   dialog.querySelector('.icon-button').onclick = () => dialog.close();
   dialog.addEventListener('close', () => { document.body.classList.remove('locked'); dialog._returnFocus?.focus(); });
   const form = dialog.querySelector('form');
+  let maintenanceRelated = false;
+  function assessment() {
+    const needed = maintenanceRelated && form.elements.status.value === 'Approved';
+    dialog.querySelector('#vehicle-assessment').hidden = !needed;
+    for (const key of ['vehicle_disposition', 'vehicle_note']) {
+      form.elements[key].required = needed;
+      form.elements[key].disabled = !needed;
+    }
+  }
+  form.elements.status.addEventListener('change', assessment);
   handleForm(form, (data, key) => command('cancellation_review', data, key), async () => {
     dialog.close(); toast('Cancellation decision recorded.', false, 'success'); await refresh();
   }, { notifySuccess: false });
@@ -39,8 +52,17 @@ export function cancellationReview(target, refresh) {
         if (report.image_path) context.append(button('View maintenance photo', () => viewMaintenancePhoto(report)));
       }
     }
-    context.append(el('p', 'muted', 'Approval cancels this delivery. Assess truck availability separately in Maintenance.'));
+    if (row.report_id) {
+      const affected = await list('dispatch_overview', { filters: [['eq', 'truck_id', row.truck_id], ['neq', 'id', row.dispatch_id], ['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], pageSize: 5, order: 'starts_at', ascending: true });
+      context.append(el('p', 'muted', `${affected.count} other outstanding trips use this truck. Approval does not cancel or reschedule them.`));
+      affected.rows.forEach(trip => context.append(el('p', '', `${trip.code} · ${dateTime(trip.starts_at)} · ${trip.destination}`)));
+      const followUp = el('a', 'button', 'Review affected trips');
+      followUp.href = `dispatch.html?truck=${encodeURIComponent(row.truck_id)}`;
+      context.append(followUp);
+    }
+    context.append(el('p', 'muted', 'Approval cancels this delivery. Maintenance-related approval also records a vehicle assessment.'));
     form.reset(); form.elements.id.value = row.id; form.dataset.requestId = crypto.randomUUID();
+    maintenanceRelated = Boolean(row.report_id); assessment();
     form.querySelector('.form-message').textContent = '';
     showDialog(dialog);
   }
@@ -56,5 +78,5 @@ export function cancellationReview(target, refresh) {
     ],
   });
   filter.onchange = () => { void table.load(true).catch(() => {}); };
-  return table;
+  return { ...table, open: async id => { const result = await list('cancellation_requests', { filters: [['eq', 'id', id]], pageSize: 1 }); if (result.rows[0]?.status === 'Pending') await review(result.rows[0]); else toast('This request has already been decided or is unavailable.'); } };
 }

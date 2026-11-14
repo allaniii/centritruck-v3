@@ -4,7 +4,7 @@ Use the ordered steps in README.md for initial setup. This guide explains releas
 
 ## Two deployments
 
-The frontend is static HTML/CSS/JavaScript. Netlify builds it with `npm run build` and publishes only `dist`. The backend is a separately managed Supabase project: migrations, Auth configuration, functions, Storage and Realtime. Deploying one does not deploy the other.
+The frontend is static HTML/CSS/JavaScript. Netlify runs `npm run verify` and publishes only `dist` after source, unit/DOM, database, local recovery, and build checks pass. GitHub Actions runs the same gate on pushes/pull requests. Node 24 is required by this verified toolchain. The backend is a separately managed Supabase project: migrations, Auth configuration, functions, Storage and Realtime. Deploying one does not deploy the other.
 
 Use distinct development and production Supabase projects. Give the company ownership of the production Git repository, Netlify site, domain, Supabase organization, email sender and route-provider account. Do not tie recovery exclusively to a student's personal account.
 
@@ -13,7 +13,7 @@ Use distinct development and production Supabase projects. Give the company owne
 | Setting           | Value                                                           |
 | ----------------- | --------------------------------------------------------------- |
 | Base directory    | Folder containing package.json; blank if repository root        |
-| Build command     | `npm run build`                                                 |
+| Build command     | `npm run verify`                                                |
 | Publish directory | `dist`                                                          |
 | Node              | 24                                                              |
 | Build environment | VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_APP_BASE |

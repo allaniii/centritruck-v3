@@ -41,7 +41,8 @@ export function money(value) {
   return new Intl.NumberFormat('en-PH', {
     style: 'currency',
     currency: 'PHP',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number(value) % 1 ? 2 : 0,
+    maximumFractionDigits: 2,
   }).format(value || 0);
 }
 export function percent(n, total) {

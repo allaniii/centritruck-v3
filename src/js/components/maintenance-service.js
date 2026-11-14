@@ -23,7 +23,10 @@ export function configureServiceActions(dialog, row = {}) {
   for (const button of dialog.querySelectorAll('[data-service-status]')) {
     const next = button.dataset.serviceStatus;
     button.disabled = closed || next === status ||
+      (next === 'In Progress' && row.starts_at && new Date(row.starts_at) > new Date()) ||
       (!row.id && ['Completed', 'Cancelled'].includes(next)) ||
       (status === 'In Progress' && next === 'Scheduled');
+    button.title = next === 'In Progress' && row.starts_at && new Date(row.starts_at) > new Date()
+      ? 'Reschedule maintenance before starting it earlier.' : '';
   }
 }

@@ -1,8 +1,8 @@
 import { startPage } from '../../app.js';
-import { $, details, setText, toast } from '../../components/ui.js';
+import { $, details, setText, toast, el } from '../../components/ui.js';
 import { renderTable, dataTable } from '../../components/table.js';
 import { chart } from '../../components/charts.js';
-import { rpc, exportRows } from '../../services/api.js';
+import { rpc, exportSnapshot } from '../../services/api.js';
 import {
   date,
   dateTime,
@@ -14,6 +14,10 @@ import {
   errorMessage,
 } from '../../utils/format.js';
 if (await startPage()) {
+  $('.page-header').after(el('p', 'muted', 'Trip outcomes and the monthly chart use scheduled departure dates. “Completed in period” uses actual completion time. Attendance counts completed-session hours within the selected Manila dates; open sessions are excluded. Fleet availability is a current snapshot.'));
+  const appliedRange = el('p', 'callout', 'No report has loaded yet.'); appliedRange.setAttribute('role', 'status');
+  $('.page-header').after(appliedRange);
+  const recordsRange = el('p', 'muted'); $('#report-records').before(recordsRange);
   const filters = $('#filters');
   const now = localDay();
   filters.elements.to.value = now;
@@ -23,14 +27,17 @@ if (await startPage()) {
   const range = () => ({ p_from: filters.elements.from.value, p_to: filters.elements.to.value });
   async function refresh() {
     summary = await rpc('report_summary', range());
+    appliedRange.textContent = `Loaded summaries: ${summary.period_from} through ${summary.period_to} (Manila). Fleet snapshot: ${dateTime(summary.fleet_snapshot_at)}. These dates remain in force if a later refresh fails.`;
     setText('#utilization', percent(summary.fleet - summary.available, summary.fleet));
     setText('#on-time', percent(summary.on_time, summary.delivered));
     setText('#attendance-hours', hours(summary.attendance_hours));
     details($('#dispatch-summary'), [
-      ['Total Dispatches', String(summary.dispatches)],
-      ['Completion Rate', percent(summary.delivered, summary.dispatches - summary.cancelled)],
-      ['Average Trip Duration', hours(summary.avg_trip_hours)],
-      ['Delivered Trips', String(summary.delivered)],
+      ['Trips scheduled in period', String(summary.dispatches)],
+      ['Completion rate · scheduled cohort', percent(summary.delivered, summary.dispatches - summary.cancelled)],
+      ['Average duration · scheduled cohort', hours(summary.avg_trip_hours)],
+      ['Delivered · scheduled cohort', String(summary.delivered)],
+      ['Deliveries completed in period', String(summary.completed_in_period)],
+      ['Cancellations recorded in period', String(summary.cancelled_in_period)],
     ]);
     details($('#maintenance-summary'), [
       ['Completed Services', String(summary.repairs)],
@@ -95,20 +102,17 @@ if (await startPage()) {
       };
     if (type === 'Attendance')
       return {
-        table: 'attendance_overview',
+        table: 'attendance_in_period',
         options: {
           order: 'time_in',
-          filters: [
-            ['gte', 'local_date', p_from],
-            ['lte', 'local_date', p_to],
-          ],
+          rpcParams: { p_from, p_to },
         },
         columns: [
           { label: 'Driver', key: 'driver_name' },
           { label: 'Date', key: 'local_date' },
           { label: 'Time In', key: 'time_in' },
           { label: 'Time Out', key: 'time_out' },
-          { label: 'Hours', key: 'hours' },
+          { label: 'Completed hours within period', key: 'hours' },
         ],
       };
     if (type === 'Maintenance')
@@ -129,7 +133,7 @@ if (await startPage()) {
       options: {
         order: 'starts_at',
         filters: [
-          ...dates('starts_at'),
+          ...dates(type === 'Deliveries' ? 'completed_at' : 'starts_at'),
           ...(type === 'Deliveries' ? [['eq', 'status', 'Delivered']] : []),
         ],
       },
@@ -140,6 +144,7 @@ if (await startPage()) {
         { label: 'Pickup', key: 'pickup' },
         { label: 'Destination', key: 'destination' },
         { label: 'Departure', key: 'starts_at' },
+        { label: 'Completion recorded', key: 'completed_at' },
         { label: 'Status', key: 'status' },
       ],
     };
@@ -152,6 +157,7 @@ if (await startPage()) {
       options: () => recordConfig.options,
     });
     await table.load();
+    recordsRange.textContent = $('#report-type').value === 'Truck availability' ? 'Records: current fleet snapshot.' : `Records: ${$('#report-type').value} · ${filters.elements.from.value} through ${filters.elements.to.value} (Manila).`;
   }
   async function run(button, work) {
     button.disabled = true;
@@ -185,7 +191,7 @@ if (await startPage()) {
   };
   $('#export-records').onclick = (e) =>
     run(e.target, async () => {
-      const rows = await exportRows(recordConfig.table, recordConfig.options);
+      const { rows } = await exportSnapshot(recordConfig.table, recordConfig.options);
       downloadCSV('centritruck-records.csv', recordConfig.columns, rows);
     });
   $('#print').onclick = () => window.print();

@@ -1,7 +1,9 @@
 import { startPage } from '../../app.js';
-import { $, badge, options, setText, toast } from '../../components/ui.js';
+import { $, badge, options, setText, toast, button, el } from '../../components/ui.js';
+import { correctAttendance } from '../../components/attendance-correction.js';
+import { showRecordAudit } from '../../components/record-audit.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { list, exportRows, rpc } from '../../services/api.js';
+import { one, exportRows, exportSnapshot, rpc } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { date, time, hours, downloadCSV, errorMessage } from '../../utils/format.js';
 if (await startPage()) {
@@ -13,6 +15,7 @@ if (await startPage()) {
     { label: 'Time Out', sortKey: 'time_out', render: (r) => time(r.time_out) },
     { label: 'Shift Duration', sortKey: 'hours', render: (r) => hours(r.hours) },
     { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
+    { label: 'Actions', render: row => { const actions = el('div', 'actions'); actions.append(button('Correct times', () => correctAttendance(row, refresh)), button('History', () => showRecordAudit(row.id))); return actions; } },
   ];
   const opts = () => ({
     order: 'time_in',
@@ -32,17 +35,16 @@ if (await startPage()) {
       setText('#showing', rows.length);
     },
   });
-  const drivers = await list('driver_overview', {
+  const drivers = await exportRows('driver_overview', {
     order: 'full_name',
     ascending: true,
-    pageSize: 500,
   });
-  options(filters.elements.driver_id, drivers.rows, 'full_name', 'All drivers');
+  options(filters.elements.driver_id, drivers, 'full_name', 'All drivers');
   filterEvents(filters, () => refresh(true));
   $('#export').onclick = async (e) => {
     e.target.disabled = true;
     try {
-      const rows = await exportRows('attendance_overview', opts());
+      const { rows } = await exportSnapshot('attendance_overview', opts());
       downloadCSV(
         'centritruck-attendance.csv',
         [
@@ -72,4 +74,6 @@ if (await startPage()) {
     setText('#drivers-tracked', totals.drivers);
   }
   await liveUpdates(['attendance'], () => refresh());
+  const correctionId = new URLSearchParams(location.search).get('correct');
+  if (correctionId) { const record = await one('attendance_overview', 'id', correctionId); if (record) correctAttendance(record, refresh); }
 }

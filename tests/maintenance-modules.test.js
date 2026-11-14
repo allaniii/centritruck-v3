@@ -35,7 +35,7 @@ test('one maintenance filter strip updates alerts, reports, services and fleet c
   const replacements = {
     '/app.js': ['app', 'startPage'],
     '/components/ui.js': ['ui', '$,el,button,badge,fillForm,showDialog,closeDialog,handleForm,options,tabs,setText,toast,empty'],
-    '/services/api.js': ['api', 'list,command,exportRows'],
+    '/services/api.js': ['api', 'list,command,exportRows,one'],
     '/services/maintenance.js': ['maintenance', 'maintenanceSummary,pendingReportStatuses'],
     '/lib/supabase-client.js': ['client', 'requireClient'],
     '/components/maintenance-workflow.js': ['workflow', 'reportPriority,renderFleetAttention,viewMaintenancePhoto'],

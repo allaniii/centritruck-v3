@@ -25,8 +25,8 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
     localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) } });
   globalThis.__cancellationTest = {
     ui: { ...ui, showDialog: dialog => { dialog.open = true; }, toast: (...args) => notices.push(args),
-      handleForm: (form, callback) => {
-        save = callback;
+      handleForm: (form, callback, after) => {
+        save = async (...args) => { await callback(...args); await after?.(); };
         form.elements = Object.fromEntries([...form.querySelectorAll('[name]')].map(field => [field.name, field]));
         const reason = form.elements.reason;
         Object.defineProperty(reason, 'value', { writable: true, value: 'Maintenance / vehicle problem' });
@@ -45,7 +45,7 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
       }
       if (fail) throw new Error('Offline');
       return { rows: table === 'cancellation_requests' ? rows : [{ id: 'report', code: 'MR-1', status: 'Open', category: 'Engine' }] };
-    }, command: async (...args) => writes.push(args) },
+    }, command: async (...args) => writes.push(args), exportRows: async (...args) => (await globalThis.__cancellationTest.api.list(...args)).rows },
   };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
@@ -55,7 +55,7 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
     },
     load(url, context, next) {
       if (url.endsWith('/components/ui.js?cancellation-test')) return { format: 'module', shortCircuit: true, source: 'export const {el,button,badge,showDialog,handleForm,confirmAction,toast}=globalThis.__cancellationTest.ui;' };
-      if (url.endsWith('/services/api.js?cancellation-test')) return { format: 'module', shortCircuit: true, source: 'export const {list,command}=globalThis.__cancellationTest.api;' };
+      if (url.endsWith('/services/api.js?cancellation-test')) return { format: 'module', shortCircuit: true, source: 'export const {list,command,exportRows}=globalThis.__cancellationTest.api;' };
       return next(url, context);
     },
   });
@@ -91,10 +91,10 @@ test('Cancellation UI redirects only new maintenance reports, submits other reas
   await trigger.onclick();
   await save({ reason: 'Maintenance / vehicle problem', report_id: '', explanation: 'Engine is leaking' }, 'key1');
   assert.deepEqual(redirects, ['maintenance.html?cancel_dispatch=trip']);
-  assert.equal(JSON.parse(drafts.get('cancellation-report:trip')).explanation, 'Engine is leaking');
+  assert.equal(JSON.parse(drafts.get('centritruck:draft:cancellation-request::trip')).explanation, 'Engine is leaking');
   assert.equal(writes.length, 0);
   await save({ reason: 'Blocked route', report_id: 'report', explanation: 'Road is closed' }, 'key2');
-  assert.deepEqual(writes[0], ['cancellation_request', { dispatch_id: 'trip', reason: 'Blocked route', explanation: 'Road is closed' }, 'key2']);
+  assert.deepEqual(writes[0], ['cancellation_request', { dispatch_id: 'trip', expected_truck_id: 'truck', reason: 'Blocked route', explanation: 'Road is closed' }, 'key2']);
   assert.equal(refreshed, 1);
   await save({ reason: 'Maintenance / vehicle problem', report_id: 'report', explanation: 'Engine is leaking' }, 'key3');
   assert.equal(writes[1][1].report_id, 'report');

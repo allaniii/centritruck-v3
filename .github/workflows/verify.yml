@@ -1,0 +1,21 @@
+name: Verify CentriTruck
+on:
+  pull_request:
+  push:
+    branches: [beebum, main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      # Hosted tests deliberately require a separate project and explicit credentials.
+      # Normal CI never authenticates against or writes to the production database.

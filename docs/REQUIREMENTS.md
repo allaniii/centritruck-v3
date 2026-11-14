@@ -1,5 +1,7 @@
 # CentriTruck — Supabase Backend Master Prompt
 
+This is the original project brief, retained for provenance. Later approved workflow/layout revisions are described in USER_GUIDE.md and CHANGE_AUDIT_2026-11-14.md. In particular, current navigation uses the approved compact top bar; historical sidebar/drawer instructions below describe the earlier reference.
+
 ## 1. Task, scope, and technology decision
 
 Build CentriTruck from scratch, a complete fleet management web application for a trucking company, with Administrator and Driver portals. Deliver the complete working source ZIP, Supabase migrations and functions, configuration templates, tests, and beginner-friendly setup/deployment/editing guides. Do not deliver only a dashboard mockup, snippets, or nonfunctional buttons.

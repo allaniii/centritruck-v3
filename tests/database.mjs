@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { testCancellations } from './cancellation-database.mjs';
 import { testAccounts } from './account-database.mjs';
+import { testWorkflowGaps } from './workflow-gaps.mjs';
 
 const db = new PGlite();
 await db.exec(`
@@ -480,6 +481,7 @@ await fails(
     cmd('dispatch_save', {
       ...planned,
       id: secondPlanned.id,
+      reason: 'Adjusting the planned delivery window',
       starts_at: instant(1.5),
       ends_at: instant(3.5),
     }),
@@ -514,8 +516,8 @@ await db.query("update public.dispatches set ends_at=now()+interval '2 hours' wh
 await as(driver);
 await fails(() => cmd('delivery', { id: firstPlanned.id, status: 'On the Way' }), /already On Route/);
 await as(admin);
-await cmd('dispatch_cancel', { id: firstPlanned.id });
-await cmd('dispatch_cancel', { id: secondPlanned.id });
+await cmd('dispatch_cancel', { id: firstPlanned.id, reason: 'Planned trip no longer required' });
+await cmd('dispatch_cancel', { id: secondPlanned.id, reason: 'Planned trip no longer required' });
 await db.exec('reset role');
 await db.query(
   `insert into public.attendance(driver_id,time_in,time_out) values($1,'2026-10-19T22:00:00+08:00','2026-10-20T08:00:00+08:00')`,
@@ -611,6 +613,7 @@ console.log('PASS aggregates and anonymous RPC/table denial');
 await fails(() => db.query('select public.check_driver_deletion($1)', [other]), /permission denied/);
 await testCancellations({ db, as, cmd, fails, admin, driver, other });
 await testAccounts({ db, as, cmd, fails, admin, driver, other });
+await testWorkflowGaps({ db, as, cmd, fails });
 await db.close();
 console.log(
   'Database integration checks passed (PGlite PostgreSQL; hosted Auth/network/concurrency not simulated).',

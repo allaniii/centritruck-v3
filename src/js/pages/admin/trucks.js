@@ -15,7 +15,7 @@ import {
   setText,
 } from '../../components/ui.js';
 import { dataTable, renderTable, filterEvents } from '../../components/table.js';
-import { list, rpc, command } from '../../services/api.js';
+import { list, rpc, command, one, exportRows } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { date, dateTime } from '../../utils/format.js';
 import { loadTruckMaintenance } from '../../components/maintenance-workflow.js';
@@ -131,16 +131,15 @@ if (context) {
           showDialog($('#truck-dialog'));
         }),
         action('Assign', async () => {
-          const drivers = await list('driver_overview', {
+          const drivers = await exportRows('driver_overview', {
             filters: [['eq', 'active', true]],
-            pageSize: 500,
             order: 'full_name',
             ascending: true,
           });
           fillForm(assignment, { truck_id: row.id, driver_id: row.driver_id || '' });
           options(
             assignment.elements.driver_id,
-            drivers.rows,
+            drivers,
             (r) => `${r.full_name}${r.plate ? ` · ${r.plate}` : ''}`,
             'Unassigned',
           );
@@ -201,4 +200,6 @@ if (context) {
     refresh,
   );
   if (new URLSearchParams(location.search).get('action') === 'new') $('#new-truck').click();
+  const editId = new URLSearchParams(location.search).get('edit');
+  if (editId) { const row = await one('truck_overview', 'id', editId); if (row && !row.archived_at) { fillForm(form, row); showDialog($('#truck-dialog')); } }
 }

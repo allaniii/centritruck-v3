@@ -8,8 +8,12 @@ import { disclosure } from '../../components/disclosure.js';
 import { list, rpc } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { dateTime, time, date } from '../../utils/format.js';
+import { needsAttention } from '../../components/needs-attention.js';
 const context = await startPage();
 if (context) {
+  const attentionTarget = el('section');
+  $('.page-header').after(attentionTarget);
+  const attention = needsAttention(attentionTarget);
   const operations = operationsChart({ canvas: $('#weekly-chart'), summary: $('#weekly-summary') });
   const activity = drivingActivity($('#activity-heatmap'), { driverSelect: $('#activity-driver') });
   const quick = el('div', 'quick-action-menu');
@@ -82,6 +86,7 @@ if (context) {
         list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'Under Maintenance']] }),
         list('cancellation_requests', { pageSize: 1, select: 'id', filters: [['eq', 'status', 'Pending']] }),
       ]);
+      await attention.load();
       setText('#total-trucks', summary.total_trucks);
       setText('#active-dispatches', summary.active_dispatches);
       setText('#maintenance-alerts', summary.maintenance_alerts);

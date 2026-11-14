@@ -54,6 +54,9 @@ export function watchInbox(profile, {
   const poll = setInterval(refresh, 30000);
   document.addEventListener('visibilitychange', schedule);
   window.addEventListener('online', schedule);
+  const onHide = event => { if (!event.persisted) stop(); };
+  const onShow = event => { if (event.persisted) schedule(); };
+  window.addEventListener('pageshow', onShow);
   function stop() {
     if (stopped) return;
     stopped = true;
@@ -62,8 +65,9 @@ export function watchInbox(profile, {
     client.removeChannel(channel);
     document.removeEventListener('visibilitychange', schedule);
     window.removeEventListener('online', schedule);
-    window.removeEventListener('pagehide', stop);
+    window.removeEventListener('pagehide', onHide);
+    window.removeEventListener('pageshow', onShow);
   }
-  window.addEventListener('pagehide', stop, { once: true });
+  window.addEventListener('pagehide', onHide);
   return stop;
 }

@@ -12,7 +12,7 @@ import {
   toast,
 } from '../../components/ui.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { command, invoke, exportRows } from '../../services/api.js';
+import { command, invoke, exportRows, one } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { date, errorMessage } from '../../utils/format.js';
 export async function setupDriverAccounts() {
@@ -154,4 +154,6 @@ export async function setupDriverAccounts() {
   );
   filterEvents(filters, () => table.load(true));
   await liveUpdates(['drivers', 'profiles', 'trucks', 'driver_truck_assignments'], refresh);
+  const editId = new URLSearchParams(location.search).get('edit');
+  if (editId) { const row = await one('driver_overview', 'id', editId); if (row) { fillForm(edit, { ...row, active: String(row.active) }); showDialog($('#driver-edit')); } }
 }

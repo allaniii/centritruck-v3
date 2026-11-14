@@ -2,6 +2,8 @@
  * still blocks deletion of linked objects, including a report linked during the scan.
  * Dry-run unless --delete is supplied. No secret/service-role key is accepted. */
 import { createClient } from '@supabase/supabase-js';
+if (process.argv.includes('--delete') && process.env.CT_STORAGE_MAINTENANCE_WINDOW !== 'yes')
+  throw new Error('Pause report submissions and review the dry run first. Set CT_STORAGE_MAINTENANCE_WINDOW=yes only for that controlled cleanup window.');
 const { CT_ADMIN_EMAIL, CT_ADMIN_PASSWORD, VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY } =
   process.env;
 if (!CT_ADMIN_EMAIL || !CT_ADMIN_PASSWORD || !VITE_SUPABASE_URL || !VITE_SUPABASE_PUBLISHABLE_KEY)
@@ -30,6 +32,7 @@ try {
       .from('maintenance_reports')
       .select('image_path')
       .not('image_path', 'is', null)
+      .order('id')
       .range(offset, offset + 999);
     if (result.error) throw result.error;
     result.data.forEach((r) => linked.add(r.image_path));

@@ -134,6 +134,7 @@ export function setText(selector, value) {
   if (node) node.textContent = value ?? '—';
 }
 const backdropDialogs = new WeakSet();
+const stackedDialogs = new WeakSet();
 function enableBackdropDismiss(dialog) {
   if (backdropDialogs.has(dialog)) return;
   backdropDialogs.add(dialog);
@@ -150,6 +151,12 @@ function enableBackdropDismiss(dialog) {
   dialog.addEventListener('close', () => { startedInside = false; });
 }
 export function showDialog(dialog, { dismissOnBackdrop = false } = {}) {
+  if (!stackedDialogs.has(dialog)) {
+    stackedDialogs.add(dialog);
+    dialog.addEventListener('close', () => queueMicrotask(() => {
+      document.body.classList.toggle('locked', [...document.querySelectorAll('dialog')].some(item => item.open));
+    }));
+  }
   if (dismissOnBackdrop) enableBackdropDismiss(dialog);
   dialog._returnFocus = document.activeElement;
   dialog.showModal();
@@ -217,34 +224,93 @@ export function formData(form) {
   $$('input[type=checkbox][name]', form).forEach((input) => (data[input.name] = input.checked));
   return data;
 }
+const changedForms = new Set();
+let changesGuardInstalled = false;
 export function handleForm(form, submit, after = () => {}, { notifySuccess = true } = {}) {
   form.dataset.requestId ||= crypto.randomUUID();
+  let committedKey;
+  let resetWhilePending = false;
+  let afterRunning = false;
+  form.addEventListener('reset', () => {
+    changedForms.delete(form);
+    if (form.dataset.pending === 'true' || afterRunning) resetWhilePending = true;
+    else { form.dataset.requestId = crypto.randomUUID(); committedKey = null; }
+  });
+  async function finishAfter() {
+    afterRunning = true;
+    const controls = Array.from(form.elements).filter(field => ['INPUT', 'SELECT', 'TEXTAREA'].includes(field.tagName));
+    const states = controls.map(field => field.disabled);
+    controls.forEach(field => { field.disabled = true; });
+    try {
+      await after();
+      $('#saved-refresh-error')?.remove();
+      const message = $('.form-message', form);
+      if (message) message.textContent = '';
+      if (resetWhilePending) {
+        form.dataset.requestId = crypto.randomUUID(); committedKey = null; resetWhilePending = false;
+      }
+    } catch (error) {
+      // after() may reset/fill the form before its read fails. Preserve the
+      // committed operation until recovery finishes, including external Retry.
+      if (committedKey) form.dataset.requestId = committedKey;
+      throw error;
+    } finally { controls.forEach((field, index) => { field.disabled = states[index]; }); afterRunning = false; }
+  }
   // A retry of unchanged input reuses its ID. An edited submission is a new operation.
   form.addEventListener('input', () => {
+    if (form.dataset.pending === 'true') return;
     form.dataset.requestId = crypto.randomUUID();
+    committedKey = null;
+    changedForms.add(form);
   });
+  if (!changesGuardInstalled && typeof window !== 'undefined') {
+    changesGuardInstalled = true;
+    window.addEventListener('beforeunload', event => {
+      if ([...changedForms].some(form => form.isConnected)) { event.preventDefault(); event.returnValue = ''; }
+    });
+  }
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (form.dataset.pending === 'true' || !form.reportValidity()) return;
+    if (form.dataset.pending === 'true' || afterRunning || !form.reportValidity()) return;
+    if (form.dataset.blockedReason) { toast(form.dataset.blockedReason, true); return; }
+    if (form.dataset.draftPending === 'true') { toast('Restore or discard the saved draft before submitting.', true); return; }
     const buttons = Array.from(form.elements).filter((field) => field.tagName === 'BUTTON' && field.type === 'submit');
     const disabledStates = buttons.map((button) => button.disabled);
+    const payload = formData(form);
+    const fields = Array.from(form.elements).filter(field => ['INPUT', 'SELECT', 'TEXTAREA'].includes(field.tagName));
+    const fieldStates = fields.map(field => field.disabled);
     const message = $('.form-message', form);
     form.dataset.pending = 'true';
     form.setAttribute('aria-busy', 'true');
     buttons.forEach((b) => (b.disabled = true));
+    fields.forEach(field => { field.disabled = true; });
     if (message) message.textContent = '';
+    const key = form.dataset.requestId;
     try {
-      await submit(formData(form), form.dataset.requestId);
-      form.dataset.requestId = crypto.randomUUID();
-      if (notifySuccess) toast('Saved successfully');
-      await after();
+      if (committedKey !== key) {
+        await submit(payload, key);
+        committedKey = key;
+        changedForms.delete(form);
+        if (notifySuccess) toast('Saved successfully');
+        form.dispatchEvent(new (form.ownerDocument.defaultView.CustomEvent)('form-saved'));
+      }
+      await finishAfter();
     } catch (error) {
-      if (message) message.textContent = errorMessage(error);
-      else toast(errorMessage(error), true);
+      const detail = committedKey === key
+        ? `Saved successfully. Could not refresh the page: ${errorMessage(error)} Use Retry refresh to load the latest information.`
+        : errorMessage(error);
+      if (message) message.textContent = detail;
+      // A callback may have closed the dialog before refreshing, so also expose recovery outside it.
+      if (committedKey === key) {
+        let notice = $('#saved-refresh-error');
+        if (!notice) { notice = el('div', 'callout error-box'); notice.id = 'saved-refresh-error'; notice.setAttribute('role', 'status'); $('#main')?.prepend(notice); }
+        notice.replaceChildren(el('p', '', detail), button('Retry refresh', finishAfter));
+      } else if (!message) toast(detail, true);
     } finally {
       form.dataset.pending = 'false';
       form.removeAttribute('aria-busy');
-      buttons.forEach((b, index) => (b.disabled = disabledStates[index]));
+      buttons.forEach((b, index) => (b.disabled = disabledStates[index] || Boolean(form.dataset.blockedReason)));
+      fields.forEach((field, index) => { field.disabled = fieldStates[index]; });
     }
   });
 }

@@ -10,20 +10,23 @@
 | --------------------------- | -------------------------------------------------------------------------------------------- |
 | profiles                    | Server-controlled role and active flag; admins see directory, drivers see own active profile |
 | drivers                     | License/contact details; own driver or admin                                                 |
-| trucks                      | Vehicle details; admin or assigned/historically related driver                               |
+| trucks                      | Mutable vehicle details; admin or currently assigned active driver                           |
 | driver_truck_assignments    | Assignment periods and actor; own driver or admin                                            |
 | dispatches                  | Planned interval, route, owner, lifecycle and actual timestamps; own driver or admin         |
 | delivery_status_logs        | Immutable accepted transitions; authorized dispatch owner/admin                              |
-| attendance                  | Server time in/out and Manila local start date; own driver/admin                             |
+| attendance                  | Server time in/out and Manila local start date; own driver/admin; audited admin corrections    |
 | maintenance_reports         | Issue, retained vehicle association, image path and review; own driver/admin                 |
-| maintenance_schedules       | Service reservations, cost and completion; related truck driver/admin                        |
+| maintenance_schedules       | Service records; current truck driver, submitting driver of linked report, or admin            |
 | coding_areas / coding_rules | Company-wide policy configuration readable by active accounts                                |
 | company_settings            | Company contact, threshold and default area readable by active accounts                      |
 | notification_preferences    | Own preferences only                                                                         |
 | notifications               | Own messages only; even admins cannot read other recipients' notices                         |
-| audit_logs                  | Actor/action/record/time, administrator read only                                            |
+| audit_logs                  | Actor/action/record/time, whitelisted before/after fields and reason; administrator read only  |
+| cancellation_requests       | Own request/decision/vehicle assessment or admin; immutable decision context                   |
+| operational_attention       | Invoker view of actionable exceptions; admin-only results                                     |
 | private.requests            | Retry/idempotency ledger, not exposed                                                        |
 | private.rate_limits         | Route-proxy minute buckets, not exposed                                                      |
+| private.driver_deletion_initiators | Short-lived deletion initiator attribution; not exposed                                 |
 
 All application tables have RLS. Browser roles have SELECT only on application tables. They have no direct INSERT/UPDATE/DELETE permissions, so protected workflows cannot be bypassed. SQL writes enter `public.command(action,payload,request_id)`, a security-invoker wrapper around `private.command`. Its security-definer implementation has an empty search path, qualified references, revoked default execution, current authenticated actor checks, role/ownership validation and explicit action allowlisting. This privilege boundary is needed because browser roles deliberately lack direct write grants.
 
@@ -33,13 +36,14 @@ All application tables have RLS. Browser roles have SELECT only on application t
 
 | Action                                         | Actor               | Writes / invariants                                                                                     |
 | ---------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| truck_save                                     | Admin               | Validated details; active trips block plate/availability changes                                        |
+| truck_save                                     | Admin               | Validated details; active trips block plate changes; in-progress maintenance prevents returning to Available |
 | truck_archive / truck_restore / truck_delete   | Admin               | Ends current assignment on archive; blocks active work; deletion only without history                   |
 | assign                                         | Admin               | Closes old current assignments and inserts new assignment atomically; blocks active dispatches          |
 | dispatch_save                                  | Admin               | Checks active accounts/license/truck/assignment, coding and interval conflicts; multiple non-overlapping reservations allowed; rescheduling only while Scheduled |
-| dispatch_cancel                                | Admin               | Closes dispatch and appends status log                                                                  |
+| dispatch_cancel                                | Admin               | Requires reason; closes dispatch and appends status/audit history                                       |
 | delivery                                       | Own driver or admin | Selected assigned schedule; start/end window, one ongoing trip, coding/maintenance/conflict checks; server timestamps and status log in one transaction |
 | attendance                                     | Driver              | Driver lock, unique open shift, server time in/out                                                      |
+| attendance_correct                             | Admin               | Reason, original-value comparison, overlap/future/time-order validation; audit and driver notice         |
 | report                                         | Driver              | Resolves current truck; requires own uploaded photo; server assigns suggested priority                   |
 | report_review                                  | Admin               | Confirms priority and review identity/time; requires notes; linked active service must complete first     |
 | truck_availability                             | Admin               | Changes Available/Out of Service without silently closing affected dispatches                            |
@@ -57,12 +61,12 @@ Request IDs are unique per actor. Reusing an ID with the same action and payload
 ## Status and eligibility rules
 
 - Truck base availability: Available or Out of Service. On Delivery and Under Maintenance are derived from operational records. Archive is separate.
-- Dispatch: Scheduled → On the Way → Delivered. Not Yet Delivered is an active state and may occur before/after departure; Delivered requires recorded departure. Cancelled is admin-only. Delivered/Cancelled are terminal. Repeat transitions are rejected unless they are the same idempotent retry.
+- Dispatch: Scheduled → On the Way → Delivered. Legacy Not Yet Delivered is only accepted for a previously departed On the Way trip; it cannot skip departure. Cancelled is admin-only and requires a reason. Delivered/Cancelled are terminal. Repeat transitions are rejected unless they are the same idempotent retry. Known document expiries are rechecked at departure; missing dates remain review warnings.
 - Intervals are half-open: `existing_start < proposed_end AND existing_end > proposed_start`. End exactly equal to another start does not overlap.
 - `private.dispatch_interval_conflict` is shared by reservation writes and both eligibility readers. Missed, unstarted schedules only reserve their original intervals. Ongoing trips reserve through their planned end or at least the current minute when overdue; later non-overlapping reservations remain possible. Starting a selected schedule requires its start to have arrived, its planned end not to have passed, and no other ongoing trip for that truck/driver. Actual departure also rechecks coding, maintenance, and remaining-window conflicts.
 - Active maintenance reservation overlaps block dispatch. An overdue unfinished service remains blocking. Creating conflicting maintenance never silently cancels a dispatch.
 - Services: Scheduled → In Progress → Completed, or explicit Cancelled. A completed/cancelled service cannot be edited through the normal flow. Completion updates last maintenance and the supplied next-maintenance date.
-- Reports: Open → Reviewed / Scheduled → Resolved. Service completion resolves linked reports. Cancelling a linked service returns the report to Reviewed.
+- Reports: Open (with assessment metadata when reviewed) → Scheduled → Resolved. Explicit resolution requires action notes. Service completion resolves linked reports; cancelling a linked service restores Open. Legacy unscheduled Reviewed rows are reopened by the correction migration.
 - Truck maintenance labels compare next-maintenance date to today's Manila date and the company threshold. A missing date is Not scheduled, not Up to date.
 
 ## Configurable coding
@@ -75,16 +79,16 @@ An active area uses either `rules` or an explicit `unrestricted` policy. A rules
 
 ## Time and metrics
 
-Instants are `timestamptz`. UI datetime-local fields are explicitly converted from Asia/Manila (+08:00) to UTC. Attendance local date is generated from time-in; an overnight shift belongs to its start day. Durations use server timestamps. The browser only displays the last server-calculated active duration and cannot set attendance/history timestamps.
+Instants are `timestamptz`. UI datetime-local fields are explicitly converted from Asia/Manila (+08:00) to UTC. Attendance local date identifies the start day for record browsing; report hours clip completed sessions to the selected interval. Drivers cannot set timestamps. Authorized admin corrections preserve original values, actor and reason, reject stale/overlapping/future intervals, and notify the driver.
 
 - Total Trucks: nonarchived trucks.
 - Active Dispatches: statuses other than Delivered/Cancelled, including future Scheduled trips.
 - Maintenance Alerts: nonarchived trucks with next-maintenance dates Due Soon/Overdue.
 - Weekly operations: noncancelled dispatches scheduled in the last seven Manila calendar days; driver results obey driver RLS.
-- Reports: departures in inclusive selected date range (implemented with an exclusive next-day boundary); repairs/cost by actual completion; completed attendance hours by shift start day; availability is current.
+- Reports: labelled scheduled-trip cohorts use scheduled departure dates; separate completed/cancelled-in-period metrics use actual closure time. Repairs/cost use actual completion, attendance clips completed intervals to the range, and availability is a current snapshot. Deliveries CSV uses completion dates; Attendance CSV exposes clipped hours with original session endpoints.
 - Completion rate excludes cancelled trips from its denominator. On-time rate compares delivered completion time to planned end. Zero denominators show an em dash.
 
-Aggregates run in PostgreSQL through invoker RPCs. Reports allow a bounded 367-day inclusive range. Tables default to 20 rows; exports page through authorized queries and stop above 50,000 rows. Selector lists are bounded to 500 trucks/drivers, 100 coding areas and 200 rules; introduce searchable remote selectors before exceeding these small-fleet bounds. Dashboard monitoring lists are recent records, not a replacement for the paginated module tables.
+Aggregates run in PostgreSQL through invoker RPCs. Reports allow a bounded 367-day inclusive range. Record CSV exports use `export_snapshot`, one bounded statement snapshot with an explicit 50,000-row limit. Internal roster loading uses deterministic paginated queries with change/duplicate detection. The driver queries its current assignment directly. Driver history/notifications are paginated; truck choices render 20 matches plus a retained selection and support search. Dashboard monitoring lists remain labelled previews. Use `npm run profile:workflows` for the reproducible synthetic 2,000-truck baseline; hosted concurrency testing is still required before changing the fleet lock.
 
 ## Storage and orphan cleanup
 
@@ -98,7 +102,7 @@ To review objects older than seven days, set these process environment values us
 node scripts/cleanup-uploads.mjs
 ```
 
-This is a dry run. Review its object paths. Only if those are the intended old unlinked uploads, run:
+This is a dry run. Review its object paths. Cleanup must take place in a controlled maintenance window with report submissions paused: a linked-image policy is not a complete concurrent upload/link/delete protocol. Set `CT_STORAGE_MAINTENANCE_WINDOW=yes` only after that operational precondition is satisfied. Only then run:
 
 ```powershell
 node scripts/cleanup-uploads.mjs --delete
@@ -110,7 +114,9 @@ The script signs in as an administrator user, **not** service_role, so the linke
 
 The migration adds selected application tables to `supabase_realtime`. Subscribers use their authenticated session; SELECT RLS filters delivery. No public broadcast channels are used. The client subscribes, reconciles on subscription/reconnection, debounces changes and refetches aggregates. Visible tabs also reconcile every 30 seconds; requests do not overlap. Page exit removes channels/listeners. Failed refreshes display stale/retry feedback instead of claiming a live success.
 
-A notification channel and bounded polling update unread messages. The inbox fetches the latest 30 notifications plus an independent unread count across the recipient's full history. Realtime events received during a request queue another refresh; stale responses cannot replace newer results. Expanded background context and keyboard focus survive reconciliation, and failed requests preserve the previous inbox.
+A notification channel and bounded polling update unread messages. Each inbox page fetches 30 notifications plus an independent full-history unread count. Previous/Next and Unread only make older records reachable. Realtime events received during a request queue another refresh; stale responses cannot replace newer results. Expanded context/focus survive reconciliation. Offline/last-synced feedback distinguishes stale data; back/forward restoration reconnects operational subscriptions.
+
+Historical dispatch/report/service views use minimal vehicle identity snapshots when the reader no longer has access to the current truck. New records capture code, plate and type; existing records were backfilled from the vehicle identity available at migration time, which cannot reconstruct earlier unrecorded plate/name changes. Former drivers cannot read the truck's later mutable details or unrelated maintenance. Operational audit triggers use a field allowlist and never copy passwords, tokens or unrestricted request payloads.
 
 Apply `20261031010000_notification_context.sql` before deploying the updated frontend. Notifications now store `body`, `background_context`, `tidbit` and `type` (`info`, `warning`, `success`) alongside the existing title, creation timestamp and record link. `private.notify` captures dispatch routes, driver/truck details, report reasons, service context and status/priority metadata in the same transaction as the event. These are event-time snapshots; older rows keep empty context instead of receiving a fabricated backstory. The client maps snake_case database fields to the JSDoc-typed `Notification` model in `src/js/utils/notifications.js`; `jsconfig.json` enables strict checking of modules marked `@ts-check`. Notification preferences and recipient RLS still apply.
 

@@ -1,7 +1,7 @@
 import { $, el, icon, button, showDialog, setText, toast, enhanceTaskControls } from './ui.js';
 import { appUrl } from '../config.js';
 import { signOut } from '../auth/session.js';
-import { command } from '../services/api.js';
+import { command, list } from '../services/api.js';
 import { fetchNotifications, createNotificationLoader } from '../services/notifications.js';
 import { renderNotificationList } from './notification.js';
 import { disclosure } from './disclosure.js';
@@ -26,6 +26,8 @@ const driver = [
   ['delivery-status', 'Delivery Status', 'dispatch'],
   ['maintenance', 'Maintenance', 'maintenance'],
 ];
+let notificationPage = 0, unreadOnly = false;
+let committedNotificationPage = 0, committedUnreadOnly = false;
 export function mountLayout(profile, company) {
   document.body.classList.add('task-interface');
   enhanceTaskControls();
@@ -178,7 +180,23 @@ export function mountLayout(profile, company) {
   const body = el('div', 'dialog-body notice-list');
   body.id = 'notifications-list';
   body.append(el('p', 'muted', 'Loading notifications…'));
-  nd.append(head, body);
+  const tools = el('div', 'toolbar notification-tools');
+  const unreadLabel = el('label', '', 'Unread only ');
+  const unread = el('input'); unread.type = 'checkbox';
+  async function changeFeed(page, onlyUnread) {
+    notificationPage = page; unreadOnly = onlyUnread;
+    try { await notifications(profile); }
+    catch (error) { notificationPage = committedNotificationPage; unreadOnly = committedUnreadOnly; unread.checked = unreadOnly; throw error; }
+  }
+  unread.onchange = async () => { try { await changeFeed(0, unread.checked); } catch { toast('Could not filter notifications. Previous results retained; retry.', true); } };
+  unreadLabel.prepend(unread);
+  const previous = button('Previous', () => changeFeed(Math.max(0, notificationPage - 1), unreadOnly));
+  previous.id = 'notification-previous'; previous.disabled = true;
+  const next = button('Next', () => changeFeed(notificationPage + 1, unreadOnly));
+  next.id = 'notification-next'; next.disabled = true;
+  const page = el('span', '', ''); page.id = 'notification-page'; page.setAttribute('aria-live', 'polite');
+  tools.append(unreadLabel, previous, next, page);
+  nd.append(head, tools, body);
   document.body.append(nd);
   nd.addEventListener('close', () => {
     document.body.classList.remove('locked');
@@ -193,9 +211,10 @@ function updateNotificationCount(count) {
   $('#notification-count').hidden = !count;
   $('.notification-toggle')?.setAttribute('aria-label', count ? `Notifications, ${count} unread` : 'Notifications');
 }
-export const notifications = createNotificationLoader(fetchNotifications, (feed, profile) => {
+export const notifications = createNotificationLoader(profile => fetchNotifications(profile, list, { page: notificationPage, unreadOnly }), (feed, profile) => {
   const target = $('#notifications-list');
   if (!target) return;
+  committedNotificationPage = feed.page || 0; committedUnreadOnly = Boolean(feed.unreadOnly);
   renderNotificationList(target, feed.items, profile, async (notification, href) => {
     if (notification.unread) {
       await command('notification', { id: notification.id });
@@ -212,4 +231,8 @@ export const notifications = createNotificationLoader(fetchNotifications, (feed,
     }
   });
   updateNotificationCount(feed.unreadCount);
+  if ($('#notification-previous')) $('#notification-previous').disabled = notificationPage === 0;
+  if ($('#notification-next')) $('#notification-next').disabled = (notificationPage + 1) * 30 >= (feed.total || 0);
+  setText('#notification-page', feed.total ? `Page ${notificationPage + 1} · ${feed.total} notifications` : 'No matching notifications');
+  if (!feed.items.length && notificationPage > 0) { notificationPage--; void notifications(profile).catch(() => {}); }
 });

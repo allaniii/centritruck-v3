@@ -2,7 +2,7 @@ import { authenticate, body, handler, HttpError } from '../_shared/http.ts';
 
 Deno.serve(
   handler(async (req) => {
-    const { admin, client } = await authenticate(req, true);
+    const { admin, client, user } = await authenticate(req, true);
     const data = await body(req);
     if (data.action === 'delete') {
       const id = String(data.id || '');
@@ -68,6 +68,7 @@ Deno.serve(
       user_metadata: { full_name: fullName },
       app_metadata: {
         provision_key: requestId,
+        provisioned_by: user.id,
         phone,
         license_number: license,
         license_expiry: expiry,

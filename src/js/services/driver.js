@@ -1,12 +1,14 @@
-import { list, rpc, command, exportRows } from './api.js';
+import { list, rpc, command, exportRows, one } from './api.js';
 import { requireClient } from '../lib/supabase-client.js';
 import { $, details, badge, empty, setText, confirmAction, toast } from '../components/ui.js';
 import { dateTime, errorMessage, hours } from '../utils/format.js';
 import { selectDriverDeliveries } from '../utils/delivery.js';
 import { renderDeliveryProgress } from '../components/delivery-progress.js';
 export async function driverState() {
-  const [assignments, deliveries, shifts] = await Promise.all([
-    list('truck_overview', { filters: [['is', 'archived_at', null]], pageSize: 50 }),
+  const { data: { user } } = await requireClient().auth.getUser();
+  if (!user) throw new Error('Sign in again to load your deliveries.');
+  const [assignments, deliveries, shifts, driver] = await Promise.all([
+    list('truck_overview', { filters: [['is', 'archived_at', null], ['eq', 'driver_id', user.id]], pageSize: 1 }),
     exportRows('dispatch_overview', {
       filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]],
       order: 'starts_at',
@@ -17,12 +19,10 @@ export async function driverState() {
       order: 'time_in',
       pageSize: 1,
     }),
+    one('drivers', 'id', user.id),
   ]);
-  const {
-    data: { user },
-  } = await requireClient().auth.getUser();
   const truck = assignments.rows.find((t) => t.driver_id === user?.id);
-  return { truck, ...selectDriverDeliveries(deliveries), shift: shifts.rows[0] };
+  return { truck, driver, ...selectDriverDeliveries(deliveries), shift: shifts.rows[0] };
 }
 export function renderTruck(target, truck, extraFields = []) {
   if (!target) return;
@@ -73,6 +73,11 @@ export async function renderCoding(truck, company, delivery, { includeTruckDetai
   if (includeTruckDetails) renderTruck(target, truck);
   if (!truck) {
     if (!includeTruckDetails) empty(target, 'No assigned truck', 'Coding status will appear after assignment.');
+    return;
+  }
+  if (delivery && ['Delivered', 'Cancelled'].includes(delivery.status)) {
+    details(target, [['Trip truck', truck.code], ['Plate', truck.plate], ['Coding', 'Historical trip']]);
+    setText('#coding-context', 'This trip is closed. Check My Truck for current vehicle readiness and coding.');
     return;
   }
   const area = delivery?.area || company.default_area;

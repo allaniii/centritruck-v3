@@ -1,5 +1,9 @@
 # Verification record and acceptance plan
 
+Current release (November 14, 2026): use `npm run verify` as the local/GitHub/Netlify gate. It runs source checks, the expanded unit/DOM suite, migrated PostgreSQL workflow/security regressions, a synthetic local backup/restore exercise, and the 19-entry build. See CHANGE_AUDIT_2026-11-14.md for final executed results and FOLLOWUP_REVIEW_2026-11-14.md for checks still awaiting an approved browser/staging session. No browser acceptance is implied by compilation or DOM tests.
+
+The October 21 figures below are a historical preparation record, not the current test count or deployment status.
+
 Prepared 21 October 2026. This document separates executed checks from acceptance steps requiring a hosted project and a real browser. No external project was selected, modified or reset.
 
 Final release checks repeated after a clean `npm ci --ignore-scripts`: all seven unit/DOM tests, all nine PostgreSQL integration groups, the 17-page production build and source checks passed. A second production build using `VITE_APP_BASE=/centritruck/` also passed, with nested asset paths verified.

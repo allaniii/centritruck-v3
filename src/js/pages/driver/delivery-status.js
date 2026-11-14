@@ -6,12 +6,18 @@ import { command, list } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { routeMap } from '../../components/route-map.js';
 import { dateTime, errorMessage } from '../../utils/format.js';
-import { configureDeliveryForm, deliveryStatus } from '../../utils/delivery.js';
+import { configureDeliveryForm, deliveryStatus, departureBlockReason } from '../../utils/delivery.js';
 import { renderDeliveryProgress } from '../../components/delivery-progress.js';
 import { deliveryStack } from '../../components/delivery-stack.js';
 import { cancellationRequest } from '../../components/cancellation-request.js';
+import { driverHistory } from '../../components/driver-history.js';
 const context = await startPage();
 if (context) {
+  const historyTarget = el('section'); $('#main').append(historyTarget);
+  const records = driverHistory(historyTarget);
+  const historyLink = el('a', 'button', 'Trip & Request History'); historyLink.href = '#trip-request-history';
+  historyLink.onclick = () => { historyTarget.querySelector('details').open = true; };
+  $('.page-header').append(historyLink);
   const form = $('#delivery-form');
   const map = routeMap($('#route-map'), $('#route-message'));
   let state, selectedId, selectedDelivery, recentDelivery, lastMapKey;
@@ -23,6 +29,7 @@ if (context) {
   const cancellation = cancellationRequest({ target: $('#delivery-cancellation'), decisionTarget: $('#delivery-cancellation-decision'), trigger: $('#request-cancellation'), getDelivery: () => selectedDelivery, refresh, company: context.company, returnFocus: $('#show-current-trip') });
   selectedId = new URLSearchParams(window.location?.search || '').get('cancel_requested') || null;
   const schedules = () => [state?.activeDelivery, ...(state?.scheduled || [])].filter(Boolean);
+  const blocked = () => departureBlockReason(selectedDelivery, state?.truck, state?.driver);
   function selectSchedule(id) {
     if (saving) return;
     selectedId = id || state?.delivery?.id;
@@ -63,7 +70,7 @@ if (context) {
     form.reset();
     await refresh();
     // Reapply eligibility after handleForm restores its pre-submit button state.
-    setTimeout(() => configureDeliveryForm(form, selectedDelivery, state?.activeDelivery?.id, new Date(), pendingCancellation), 0);
+    setTimeout(() => configureDeliveryForm(form, selectedDelivery, state?.activeDelivery?.id, new Date(), pendingCancellation, blocked()), 0);
   }, { notifySuccess: false });
   async function showSelection() {
     const request = ++selectionSequence;
@@ -81,7 +88,7 @@ if (context) {
       for (const radio of form.querySelectorAll('[type=radio]')) radio.checked = false;
       $('.form-message', form).textContent = '';
     }
-    const actions = configureDeliveryForm(form, delivery, state?.activeDelivery?.id, new Date(), pendingCancellation);
+    const actions = configureDeliveryForm(form, delivery, state?.activeDelivery?.id, new Date(), pendingCancellation, blocked());
     $('#delivery-action-context').textContent = `${delivery ? `${delivery.code}: ` : ''}${actions.reason}`;
     renderDeliveryProgress($('[data-delivery-progress]'), delivery);
     const history = $('#delivery-history');
@@ -110,16 +117,17 @@ if (context) {
     };
     const mapKey = delivery ? JSON.stringify([delivery.id, delivery.pickup, delivery.destination, delivery.pickup_lat, delivery.pickup_lng, delivery.destination_lat, delivery.destination_lng]) : '';
     const mapTask = mapKey !== lastMapKey ? (lastMapKey = mapKey, map(delivery)) : Promise.resolve();
-    await Promise.all([
+    const tripTruck = delivery ? { id: delivery.truck_id, code: delivery.truck_code, plate: delivery.plate } : state?.truck;
+    void Promise.all([
       loadHistory(), mapTask,
-      renderCoding(state?.truck, context.company, delivery, { isCurrent: () => request === selectionSequence }),
-      cancellation.update(delivery).then(pending => {
+      renderCoding(tripTruck, context.company, delivery, { isCurrent: () => request === selectionSequence }),
+    ]).catch(error => { if (request === selectionSequence) toast(`Secondary trip information unavailable: ${errorMessage(error)}`, true); });
+    await cancellation.update(delivery).then(pending => {
         if (request !== selectionSequence) return;
         pendingCancellation = pending;
-        const latest = configureDeliveryForm(form, delivery, state?.activeDelivery?.id, new Date(), pending);
+        const latest = configureDeliveryForm(form, delivery, state?.activeDelivery?.id, new Date(), pending, blocked());
         $('#delivery-action-context').textContent = `${delivery ? `${delivery.code}: ` : ''}${latest.reason}`;
-      }),
-    ]);
+      });
   }
   async function refresh() {
     const request = ++refreshSequence;
@@ -154,6 +162,7 @@ if (context) {
     }
     historyCache.clear();
     await showSelection();
+    void records.refresh().catch(() => {});
   }
   await liveUpdates(['dispatches', 'delivery_status_logs', 'trucks', 'coding_rules', 'driver_truck_assignments', 'cancellation_requests'], refresh);
 }

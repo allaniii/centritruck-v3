@@ -1,8 +1,8 @@
 import { el, button, badge, showDialog, handleForm, confirmAction, toast } from './ui.js';
-import { list, command } from '../services/api.js';
+import { list, command, exportRows } from '../services/api.js';
 import { dateTime, errorMessage } from '../utils/format.js';
 
-export const cancellationDraftKey = id => `cancellation-report:${id}`;
+export const cancellationDraftKey = (id, owner = '') => `centritruck:draft:cancellation-request:${owner}:${id}`;
 export function cancellationRequest({ target, decisionTarget, trigger, getDelivery, refresh, company, returnFocus }) {
   let sequence = 0, pending = false, loading = false;
   const announcedDecisions = new Set();
@@ -37,30 +37,32 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
     if (!trip || ['Delivered', 'Cancelled'].includes(trip.status)) return;
     trigger.disabled = true;
     try {
-      const reports = await list('report_overview', { filters: [['eq', 'truck_id', trip.truck_id], ['neq', 'status', 'Resolved']], pageSize: 500 });
+      const reports = await exportRows('report_overview', { filters: [['eq', 'truck_id', trip.truck_id], ['neq', 'status', 'Resolved']] });
       form.reset();
       form.dataset.requestId = crypto.randomUUID();
       form.querySelector('.form-message').textContent = '';
       form.elements.report_id.replaceChildren(new Option('Create a new maintenance report', ''));
-      reports.rows.forEach(row => form.elements.report_id.add(new Option(`${row.code} · ${row.category} · ${row.status}`, row.id)));
+      reports.forEach(row => form.elements.report_id.add(new Option(`${row.code} · ${row.category} · ${row.status}`, row.id)));
       dialog.querySelector('#cancellation-trip').textContent = `${trip.code} · ${trip.truck_code} · ${trip.pickup} → ${trip.destination}`;
       wording();
       showDialog(dialog);
     } catch (error) { toast(errorMessage(error), true); }
     finally { trigger.disabled = false; }
   };
+  let redirected = false;
   handleForm(form, async (data, key) => {
+    redirected = false;
     if (data.reason === 'Maintenance / vehicle problem' && !data.report_id) {
-      sessionStorage.setItem(cancellationDraftKey(trip.id), JSON.stringify({ explanation: data.explanation }));
+      sessionStorage.setItem(cancellationDraftKey(trip.id, trip.driver_id), JSON.stringify({ explanation: data.explanation, owner: trip.driver_id, savedAt: Date.now() }));
       location.assign(`maintenance.html?cancel_dispatch=${encodeURIComponent(trip.id)}`);
+      redirected = true;
       return;
     }
-    await command('cancellation_request', { dispatch_id: trip.id, reason: data.reason, explanation: data.explanation,
+    await command('cancellation_request', { dispatch_id: trip.id, expected_truck_id: trip.truck_id, reason: data.reason, explanation: data.explanation,
       ...(data.reason === 'Maintenance / vehicle problem' ? { report_id: data.report_id } : {}) }, key);
     dialog.close();
     toast('Cancellation requested. Awaiting administrator review.', false, 'success');
-    await refresh();
-  }, () => {}, { notifySuccess: false });
+  }, async () => { if (!redirected) await refresh(); }, { notifySuccess: false });
 
   async function updateDecision(delivery, request) {
     if (!decisionTarget) return;
@@ -95,6 +97,7 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
         const copy = el('div', 'decision-copy');
         copy.append(el('strong', '', `${decision.dispatch_code} · Cancellation ${decision.status.toLowerCase()}`),
           el('p', '', approved ? 'You no longer need to complete this delivery.' : 'Review the admin note before continuing.'));
+        if (approved && decision.vehicle_disposition === 'Out of Service') copy.append(el('p', '', 'Vehicle unavailable pending assessment. Follow the admin instructions before using this truck.'));
         const detail = el('div', 'decision-details');
         detail.id = `${decisionTarget.id}-details`;
         detail.hidden = true;
@@ -102,6 +105,7 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
           el('p', '', `Reason: ${decision.reason || ''}${decision.explanation ? ` — ${decision.explanation}` : ''}`),
           el('small', 'muted', dateTime(decision.decided_at)));
         if (decision.decision_note) detail.append(el('p', '', `Admin note: ${decision.decision_note}`));
+        if (decision.vehicle_disposition) detail.append(el('p', '', `Vehicle: ${decision.vehicle_disposition}. ${decision.vehicle_note || ''}`));
         detail.append(el('p', 'muted decision-selection'), el('p', 'muted', 'The full request remains available in Notifications.'));
         const actions = el('div', 'decision-actions');
         const expand = el('button', 'button', 'View details');
@@ -169,6 +173,7 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
         const details = el('details');
         details.append(el('summary', '', 'Request details'), el('p', '', `${current.reason}: ${current.explanation}`), el('small', 'muted', dateTime(current.created_at)));
         if (current.decision_note) details.append(el('p', '', current.decision_note));
+        if (current.vehicle_disposition) details.append(el('p', '', `Vehicle: ${current.vehicle_disposition}. ${current.vehicle_note || ''}`));
         if (current.report_id) details.append(el('p', 'muted', 'Maintenance report linked.'));
         panel.append(details);
         if (pending) {
@@ -187,6 +192,11 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
           history.append(el('summary', '', `Earlier requests for ${delivery.code}`));
           rows.slice(1).forEach(row => { const item = el('p'); item.append(badge(row.status), el('span', '', ` ${dateTime(row.created_at)} · ${row.reason} · ${row.decision_note || row.explanation}`)); history.append(item); });
           target.append(history);
+          if (rows.length === 20) {
+            const all = el('a', 'button', 'Browse full request history'); all.href = '#trip-request-history';
+            all.onclick = () => { const panel = document.querySelector('#trip-request-history > details'); if (panel) panel.open = true; };
+            target.append(all);
+          }
         }
       }
       loading = false;
@@ -200,7 +210,7 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
       // Keep cancellation and departure disabled until the pending state is known.
       return true;
     } finally {
-      await decisionTask;
+      void decisionTask;
     }
   }
   return { update };

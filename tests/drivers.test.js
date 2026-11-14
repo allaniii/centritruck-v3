@@ -29,7 +29,7 @@ globalThis.__driverTest = {
 const replacements = {
   '/components/ui.js': ['ui', '$,el,button,badge,fillForm,showDialog,closeDialog,handleForm,confirmAction,options,toast'],
   '/components/table.js': ['table', 'dataTable,filterEvents'],
-  '/services/api.js': ['api', 'command,invoke,exportRows'],
+  '/services/api.js': ['api', 'command,invoke,exportRows,one'],
   '/services/realtime.js': ['realtime', 'liveUpdates'],
 };
 const hooks = registerHooks({
@@ -55,6 +55,7 @@ test('driver deletion is available only for archived accounts and requires confi
   const { window } = parseHTML(readFileSync('admin/drivers.html', 'utf8'));
   globalThis.window = window;
   globalThis.document = window.document;
+  globalThis.location = { search: '' };
   await setupDriverAccounts();
   const render = state.columns.find(column => column.label === 'Actions').render;
   const driver = { id: '00000000-0000-4000-8000-000000000002', full_name: 'Archived Driver', active: false };

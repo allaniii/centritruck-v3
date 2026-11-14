@@ -9,7 +9,7 @@ import { selectDriverDeliveries } from '../src/js/utils/delivery.js';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-test('Delivery Status selects the requested trip, updates its map/form/history, and submits that dispatch ID', async () => {
+test('Delivery Status selects the requested trip, updates its map/form/history, and submits that dispatch ID', { timeout: 5000 }, async () => {
   const { document, window } = parseHTML(readFileSync('driver/delivery-status.html', 'utf8'));
   Object.assign(globalThis, { document, window, Node: window.Node });
   const now = Date.now();
@@ -27,6 +27,7 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   const notices = [];
   let failSave = false;
   let stateLoads = 0;
+  let holdRoute = true, releaseRoute;
   let submit, afterSave, refreshPage;
   globalThis.__driverScheduleTest = {
     app: { startPage: async () => ({ company: {}, profile: { role: 'driver' } }) },
@@ -56,14 +57,14 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
         row.departed_at = new Date().toISOString();
       },
     },
-    map: { routeMap: () => async row => { maps.push(row?.id); } },
+    map: { routeMap: () => async row => { maps.push(row?.id); if (holdRoute) await new Promise(resolve => { releaseRoute = resolve; }); } },
     realtime: { liveUpdates: async (_tables, refresh) => { refreshPage = refresh; await refresh(); } },
     cancellation: { cancellationRequest: () => ({ update: async () => false }) },
   };
   const replacements = {
-    '/app.js': ['app', 'startPage'], '/components/ui.js': ['ui', '$,badge,handleForm,confirmAction,toast,el,details,button,empty'],
+    '/app.js': ['app', 'startPage'], '/components/ui.js': ['ui', '$,badge,handleForm,confirmAction,toast,el,details,button,empty,showDialog'],
     '/services/driver.js': ['driver', 'driverState,renderDelivery,renderCoding'],
-    '/services/api.js': ['api', 'command,list'],
+    '/services/api.js': ['api', 'command,list,one,exportRows'],
     '/components/route-map.js': ['map', 'routeMap'], '/services/realtime.js': ['realtime', 'liveUpdates'],
     '/components/cancellation-request.js': ['cancellation', 'cancellationRequest'],
   };
@@ -82,6 +83,8 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   });
   try { await import('../src/js/pages/driver/delivery-status.js'); }
   finally { hooks.deregister(); }
+  assert.equal(typeof releaseRoute, 'function', 'a slow provider is still pending while the core page finishes initialization');
+  holdRoute = false; releaseRoute(); await tick();
   const stack = document.querySelector('#delivery-stack');
   const queue = stack.querySelector('.delivery-queue');
   queue.open = true;

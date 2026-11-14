@@ -15,7 +15,7 @@ import {
 } from '../../components/ui.js';
 import { maintenanceInbox, prioritizeReports } from '../../components/maintenance-inbox.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { list, command, exportRows } from '../../services/api.js';
+import { list, command, exportRows, one } from '../../services/api.js';
 import { maintenanceSummary, pendingReportStatuses } from '../../services/maintenance.js';
 import { requireClient } from '../../lib/supabase-client.js';
 import { liveUpdates } from '../../services/realtime.js';
@@ -35,12 +35,11 @@ if (await startPage()) {
   const filterValues = () => Object.fromEntries(['truck_id', 'search', 'from', 'to'].map(name => [name, filters.elements[name].value]));
   const sharedQuery = resource => maintenanceQuery(filterValues(), resource);
   async function openService(row = {}, report = null) {
-    const trucks = await list('truck_overview', {
+    const trucks = await exportRows('truck_overview', {
       filters: [['is', 'archived_at', null]],
-      pageSize: 500,
       order: 'code',
     });
-    options(form.elements.truck_id, trucks.rows, (r) => `${r.code} · ${r.plate}`);
+    options(form.elements.truck_id, trucks, (r) => `${r.code} · ${r.plate}`);
     fillForm(form, {
       status: 'Scheduled',
       priority: 'Medium',
@@ -248,4 +247,16 @@ if (await startPage()) {
   }
   await liveUpdates(['maintenance_schedules', 'maintenance_reports', 'trucks', 'dispatches'], refresh);
   if (new URLSearchParams(location.search).get('action') === 'new') $('#new-service').click();
+  const reviewId = new URLSearchParams(location.search).get('review');
+  const serviceId = new URLSearchParams(location.search).get('service');
+  if (serviceId) { const row = await one('service_overview', 'id', serviceId); if (row) await openService(row); }
+  if (reviewId) {
+    const row = await one('report_overview', 'id', reviewId);
+    if (row && pendingReportStatuses.includes(row.status)) {
+      const actions = reportActions(row);
+      actions.querySelector('button')?.click();
+      const schedule = button('Schedule this issue', () => { closeDialog($('#review-dialog')); return openService({}, row); });
+      $('#review-report-context').append(schedule);
+    }
+  }
 }

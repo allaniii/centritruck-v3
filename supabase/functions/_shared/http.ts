@@ -65,6 +65,7 @@ export async function authenticate(req: Request, adminOnly = false) {
 
 export function handler(run: (req: Request) => Promise<unknown>) {
   return async (req: Request) => {
+    const requestId = crypto.randomUUID();
     let headers: Record<string, string> = { 'Content-Type': 'application/json' };
     try {
       headers = cors(req);
@@ -72,7 +73,7 @@ export function handler(run: (req: Request) => Promise<unknown>) {
       if (req.method !== 'POST') throw new HttpError(405, 'POST required');
       if (Number(req.headers.get('content-length') || 0) > 16384)
         throw new HttpError(413, 'Request too large');
-      return new Response(JSON.stringify(await run(req)), { headers });
+      return new Response(JSON.stringify(await run(req)), { headers: { ...headers, 'X-Request-Id': requestId } });
     } catch (error) {
       // Do not log credentials, passwords, tokens, upstream bodies or personal data.
       const status = error instanceof HttpError ? error.status : 500;
@@ -80,7 +81,8 @@ export function handler(run: (req: Request) => Promise<unknown>) {
         error instanceof HttpError
           ? error.message
           : 'Request failed. Please retry or contact your administrator.';
-      return new Response(JSON.stringify({ error: message }), { status, headers });
+      console.error(JSON.stringify({ event: 'request_failed', request_id: requestId, status, function: new URL(req.url).pathname.split('/').pop() }));
+      return new Response(JSON.stringify({ error: message, request_id: requestId }), { status, headers: { ...headers, 'X-Request-Id': requestId } });
     }
   };
 }
@@ -89,7 +91,9 @@ export async function body(req: Request): Promise<Record<string, unknown>> {
   const text = await req.text();
   if (text.length > 16384) throw new HttpError(413, 'Request too large');
   try {
-    return JSON.parse(text);
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Object required');
+    return parsed;
   } catch {
     throw new HttpError(400, 'Invalid JSON');
   }

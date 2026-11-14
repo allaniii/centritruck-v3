@@ -1,6 +1,7 @@
 import { supabase, requireClient } from '../lib/supabase-client.js';
 import { appUrl } from '../config.js';
 import { one } from '../services/api.js';
+import { clearFormDrafts } from '../services/form-draft.js';
 export async function getProfile() {
   const {
     data: { user },
@@ -21,11 +22,13 @@ export async function signOut() {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
   }
+  clearFormDrafts();
   location.assign(appUrl('login.html'));
 }
 export async function guard(role) {
   const profile = await getProfile();
   if (!profile?.active) {
+    clearFormDrafts();
     if (supabase) await supabase.auth.signOut({ scope: 'local' });
     location.replace(appUrl('login.html'));
     return null;
@@ -35,7 +38,7 @@ export async function guard(role) {
     return null;
   }
   supabase.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') location.replace(appUrl('login.html'));
+    if (event === 'SIGNED_OUT') { clearFormDrafts(); location.replace(appUrl('login.html')); }
   });
   return profile;
 }

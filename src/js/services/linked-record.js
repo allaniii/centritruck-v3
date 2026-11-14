@@ -10,8 +10,7 @@ const sources = {
   maintenance: ['service_overview', 'Maintenance service'],
   cancellation: ['cancellation_requests', 'Cancellation request'],
 };
-export async function openLinkedRecord() {
-  const params = new URLSearchParams(location.search);
+export async function openLinkedRecord(params = new URLSearchParams(location.search)) {
   const id = params.get('record');
   const source = sources[params.get('kind')];
   if (!id || !source) return;
@@ -31,14 +30,16 @@ export async function openLinkedRecord() {
       ['driver_name', 'Driver'], ['truck_code', 'Truck'], ['plate', 'Plate'],
       ['status', 'Status'], ['origin', 'Origin'], ['pickup', 'Pickup'], ['destination', 'Destination'],
       ['reason', 'Cancellation reason'], ['explanation', 'Driver explanation'], ['decision_note', 'Admin / outcome note'],
+      ['vehicle_disposition', 'Vehicle availability decision'], ['vehicle_note', 'Vehicle assessment'],
       ['area', 'Coding area'], ['category', 'Issue'], ['service_type', 'Service'],
       ['priority', 'Priority'], ['description', 'Description'], ['action_taken', 'Action taken'],
       ['notes', 'Notes'], ['mechanic', 'Mechanic'],
     ].filter(([key]) => record[key] != null).map(([key, label]) => [label, record[key]]);
-    for (const [key, label] of [['starts_at', 'Start'], ['ends_at', 'End'], ['time_in', 'Time in'], ['time_out', 'Time out'], ['created_at', 'Created'], ['decided_at', 'Decision recorded']]) {
+    for (const [key, label] of [['starts_at', 'Scheduled start'], ['ends_at', 'Planned end'], ['departed_at', 'Departure recorded'], ['completed_at', 'Completion / cancellation recorded'], ['time_in', 'Time in'], ['time_out', 'Time out'], ['created_at', 'Created'], ['decided_at', 'Decision recorded']]) {
       if (record[key]) fields.push([label, dateTime(record[key])]);
     }
     details(grid, fields);
+    if (document.body.dataset.role === 'admin') body.append(button('Change history', async () => { const { showRecordAudit } = await import('../components/record-audit.js'); await showRecordAudit(id); }));
     // Older generic cancellation notifications still open the dispatch. Include its approval context.
     if (params.get('kind') === 'dispatch' && record.status === 'Cancelled') {
       const { rows } = await list('cancellation_requests', { filters: [['eq', 'dispatch_id', id], ['eq', 'status', 'Approved']], order: 'decided_at', pageSize: 1 });
@@ -50,7 +51,7 @@ export async function openLinkedRecord() {
         approval.append(context); body.append(approval);
       }
     }
-    body.append(grid, el('p', 'muted', 'Close this summary to use the page controls.'), button('Close', () => dialog.close()));
+    body.append(grid, el('p', 'muted', 'This summary refers only to the record above. Close it to return to the page.'), button('Close', () => dialog.close()));
     dialog.append(body);
     document.body.append(dialog);
     const previous = document.activeElement;

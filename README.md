@@ -11,9 +11,10 @@ For day-to-day operation, see the [complete Administrator and Driver interface g
 - Administrator: dashboard, trucks, driver accounts, assignments, dispatch scheduling/history, coding rules, maintenance schedules/reports, attendance, reports/CSV/print, company and account settings.
 - Driver: dashboard, attendance, assigned truck, delivery confirmation/history, maintenance reports with private images.
 - Database-enforced permissions, active-account checks, atomic operations, retry IDs, history-preserving archive/restore and safe deletion checks.
-- Seventeen separate HTML pages, responsive CSS, accessible native dialogs, mobile navigation drawer, reduced-motion support and bounded tables.
+- Nineteen separate HTML pages, responsive CSS, accessible native dialogs, compact top navigation, reduced-motion support and paginated records.
 - Authenticated realtime updates with a 30-second reconciliation fallback while visible.
-- Notification cards with event summaries, expandable background context, status/priority badges, Manila timestamps and full-inbox unread counts.
+- Paginated notifications with unread filtering, contextual decisions, exact-record links, Manila timestamps and full-inbox unread counts.
+- Needs Attention, audited attendance correction, driver trip/request history, explicit maintenance-cancellation vehicle assessment, recoverable report drafts, and document-readiness checks.
 - Leaflet/OpenStreetMap map display and an authenticated OpenRouteService proxy for location search and route estimates.
 - All 25 supplied screenshot references, versioned SQL, Edge Function source, configuration templates, locked dependencies and tests.
 
@@ -41,7 +42,7 @@ centritruck/
   driver/                Separate driver HTML pages
   src/styles/            Shared theme, layout, components, page styles
   src/js/auth/           Sign-in, recovery and session guards
-  src/js/components/     Header/sidebar, table, dialog helpers, charts and maps
+  src/js/components/     Header/navigation, table, dialog helpers, charts and maps
   src/js/services/       Database, realtime, uploads and driver data
   src/js/pages/          One JavaScript module per HTML page
   src/js/utils/          Dates, CSV safety and formatting
@@ -121,7 +122,7 @@ npx.cmd supabase@2.121.0 migration list --linked
 
 Replace `YOUR_PROJECT_REF` with the new project's identifier. Enter the database password in the CLI prompt if requested. Review the dry run before applying.
 
-There is one ordered initial migration:
+Apply every versioned SQL file in `supabase/migrations/` in filename order. The initial migration is:
 
 ```text
 supabase/migrations/20261020110957_centritruck_initial.sql
@@ -133,7 +134,7 @@ Do not run the same SQL again in the SQL Editor after `db push`. Do not reset an
 
 In the Dashboard SQL Editor, run `scripts/security-audit.sql`. Check that all application tables have RLS, all views are security-invoker views, the bucket is private, and the two denial-check queries return zero rows. Also review Supabase's Security/Performance Advisors. Do not resolve permissions problems by disabling RLS or exposing `private` in Data API schemas. The exposed application schema is `public`; `private` must remain unexposed.
 
-**Alternative only:** an experienced operator may execute the initial SQL once through the SQL Editor instead of `db push`, but must reconcile CLI migration history before later CLI upgrades. The supported beginner path above avoids that extra work.
+**Alternative only:** an experienced operator may execute all delivered migrations once, in order, through the SQL Editor instead of `db push`, but must reconcile CLI migration history before later CLI upgrades. Applying only the initial SQL does not install the current workflows. The supported beginner path above avoids that extra work.
 
 ## 6. Configure Auth and recovery email
 
@@ -231,6 +232,8 @@ npm.cmd test
 npm.cmd run test:database
 npm.cmd run build
 npm.cmd run check
+npm.cmd run test:restore
+npm.cmd run verify
 npm.cmd run preview
 ```
 
@@ -238,12 +241,14 @@ npm.cmd run preview
 
 The database tests use isolated in-memory PostgreSQL (PGlite) with Auth/Storage schema fixtures. They do not contact your Supabase project. The optional `npm.cmd run test:live` requires the separate test credentials described in `docs/TESTING.md`; it creates attendance test records and must not target production.
 
+`npm run verify` is the release gate used by GitHub Actions and Netlify: source checks, unit/DOM tests, database integration tests, a synthetic local restore exercise, and the production build. The local restore test does not certify hosted Auth/SMTP or Storage recovery. See [the change audit](docs/CHANGE_AUDIT_2026-11-14.md) and [follow-up review](docs/FOLLOWUP_REVIEW_2026-11-14.md) for the current verification scope.
+
 ## 10. First working end-to-end flow
 
 1. Sign in as the administrator you bootstrapped.
 2. In **Settings → Company**, enter company contact information and the maintenance threshold.
 3. In **Settings → Coding Schedule**, create an area. Choose either verified active coding rules or an explicit no-restriction policy for an appropriate test area. Save at least one active rule when policy is `rules`. Then choose the default area in Company settings. A missing policy correctly blocks dispatches.
-4. Create a driver account through Drivers. Deliver its initial credentials privately; do not commit passwords. The driver can use recovery to choose a new password.
+4. Create a driver account through Settings. Deliver its initial credentials privately; do not commit passwords. The driver can use recovery to choose a new password.
 5. Add a truck, then use its **Assign** action to assign the driver. Trucks and drivers cannot be reassigned while they have active dispatches.
 6. Create a dispatch using that driver/truck, a configured area, departure and planned end. Times are interpreted in Asia/Manila, even if a developer's computer uses another timezone. Select actual location search results for the map, or enter coordinates. Start with a departure at or just before the current Manila time to test departure; end must be in the future.
 7. In a different browser/private window, sign in as the driver. Time in, then time out. Time stamps come from PostgreSQL, not the browser.
@@ -311,7 +316,7 @@ npx.cmd supabase@2.121.0 db dump --linked --data-only --use-copy --file ..\centr
 
 Protect these exports as private company data. Database exports do not include Storage file bytes: separately copy private maintenance images using authenticated Storage download/S3 tooling or the Dashboard, preserving object paths. Save migration history, function source and an inventory of Auth/SMTP/origin settings; keep credentials in the company's secret store.
 
-**Restore drill:** create an isolated empty recovery project, install PostgreSQL client tools, follow Supabase's [current restore procedure](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) for `roles.sql`, `schema.sql` and `data.sql`, and disable triggers only within the restore session as prescribed (`session_replication_role=replica`). This prevents this app's Auth trigger from duplicating profile rows during a data restore. Do not apply the initial migration and then restore the same schema on top of it. Restore custom Auth triggers/Storage policies from the retained migration as needed, migration history, Storage bytes, hosted Auth settings and function secrets. Run audit/test/smoke checks before switching the frontend. Never restore over a live project as a first test. No backup/restore drill was executed for this ZIP.
+**Restore drill:** create an isolated empty recovery project, install PostgreSQL client tools, follow Supabase's [current restore procedure](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) for `roles.sql`, `schema.sql` and `data.sql`, and disable triggers only within the restore session as prescribed (`session_replication_role=replica`). This prevents this app's Auth trigger from duplicating profile rows during a data restore. Do not apply the initial migration and then restore the same schema on top of it. Restore custom Auth triggers/Storage policies from the retained migration as needed, migration history, Storage bytes, hosted Auth settings and function secrets. Run audit/test/smoke checks before switching the frontend. Never restore over a live project as a first test. The synthetic local restore exercise now runs through npm run test:restore. A hosted recovery-project restore, actual Storage transfer and SMTP recovery remain unverified.
 
 Linked maintenance images are retained with their reports and cannot be removed through ordinary user Storage deletion. Interrupted uploads may leave unlinked objects. Use the authenticated cleanup script documented in `docs/DATABASE.md` to review objects older than seven days; never bulk-delete a bucket. Keep the company's actual retention policy separate from operational archive behavior.
 

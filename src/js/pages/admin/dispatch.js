@@ -16,9 +16,10 @@ import {
 } from '../../components/ui.js';
 import { renderTruckChoices, truckStatus, updateTruckChoices, assignedDriverId } from '../../components/truck-choices.js';
 import { dataTable, filterEvents } from '../../components/table.js';
-import { command, list, rpc, exportRows } from '../../services/api.js';
+import { command, list, rpc, exportRows, one } from '../../services/api.js';
 import { renderTruckBookings } from '../../components/dispatch-bookings.js';
 import { cancellationReview } from '../../components/cancellation-review.js';
+import { reasonAction } from '../../components/reason-action.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { routeMap, geocode } from '../../components/route-map.js';
 import { dateTime, localInput, toInstant, localDay, errorMessage } from '../../utils/format.js';
@@ -94,18 +95,8 @@ if (context) {
             actions.append(
               button(
                 'Cancel',
-                async () => {
-                  if (
-                    await confirmAction(
-                      'Cancel dispatch?',
-                      'This closes the dispatch and keeps its history.',
-                      'Cancel Dispatch',
-                    )
-                  ) {
-                    await command('dispatch_cancel', { id: r.id });
-                    await refresh();
-                  }
-                },
+                () => reasonAction(`Cancel ${r.code}`, 'This closes the trip, releases its reservation, and keeps its history. Explain why it cannot proceed.',
+                  (data, key) => command('dispatch_cancel', { id: r.id, reason: data.reason }, key), refresh),
                 'danger',
               ),
             );
@@ -115,24 +106,30 @@ if (context) {
     ],
   });
   async function open(row = {}) {
+    let reason = form.querySelector('[name="reason"]');
+    if (!reason) {
+      const label = el('label', '', 'Reason for changing this dispatch');
+      reason = el('textarea'); reason.name = 'reason'; reason.minLength = 5; reason.maxLength = 4000;
+      label.append(reason); form.querySelector('.form-message').before(label);
+    }
+    reason.required = Boolean(row.id); reason.closest('label').hidden = !row.id;
     const [t, a, bookings] = await Promise.all([
-      list('truck_overview', {
+      exportRows('truck_overview', {
         filters: [['is', 'archived_at', null]],
-        pageSize: 500,
         order: 'code',
       }),
-      list('coding_areas', { filters: [['eq', 'active', true]], pageSize: 100, order: 'name' }),
+      exportRows('coding_areas', { filters: [['eq', 'active', true]], order: 'name' }),
       exportRows('dispatch_overview', { select: 'id,code,truck_id,driver_id,starts_at,ends_at,status', filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], order: 'starts_at', ascending: true }),
     ]);
     reservations = bookings;
-    trucks = t.rows.map((truck) => ({ ...truck, eligibility_status: 'Checking...' }));
+    trucks = t.map((truck) => ({ ...truck, eligibility_status: 'Checking...' }));
     options(form.elements.truck_id, trucks, (r) => `${r.code} · ${r.plate} · ${r.status}`);
-    options(form.elements.area, a.rows, 'name', 'Select area', 'name');
+    options(form.elements.area, a, 'name', 'Select area', 'name');
     const departure = row.starts_at || new Date().toISOString();
     const plannedEnd = row.ends_at || new Date(new Date(departure).getTime() + 8 * 3600000).toISOString();
     fillForm(form, {
       ...row,
-      area: row.area || context.company?.default_area || a.rows[0]?.name || '',
+      area: row.area || context.company?.default_area || a[0]?.name || '',
       starts_at: localInput(departure),
       ends_at: localInput(plannedEnd),
     });
@@ -241,7 +238,13 @@ if (context) {
       btn.disabled = false;
     }
   };
-  for (const key of ['pickup', 'destination'])
+  for (const key of ['pickup', 'destination']) {
+    form.elements[key].addEventListener('input', () => {
+      form.elements[`${key}_lng`].value = '';
+      form.elements[`${key}_lat`].value = '';
+      locations[key] = [];
+      $(`#${key}-match`).replaceChildren(new Option('Address changed — look up a new match', ''));
+    });
     $(`#${key}-match`).onchange = (e) => {
       if (e.target.value === '') return;
       const point = locations[key]?.[Number(e.target.value)];
@@ -250,6 +253,7 @@ if (context) {
       form.elements[`${key}_lat`].value = point.geometry.coordinates[1];
       form.dataset.requestId = crypto.randomUUID();
     };
+  }
   handleForm(
     form,
     (data, id) =>
@@ -304,7 +308,7 @@ if (context) {
       list('truck_overview', { filters: [['is', 'archived_at', null], ['eq', 'status', 'Available'], ['eq', 'coding_today', 'Allowed']], pageSize: 50, order: 'code', ascending: true }),
       list('dispatch_overview', { filters: [['in', 'status', ['On the Way', 'Not Yet Delivered']]], pageSize: 50, order: 'starts_at' }),
       list('dispatch_overview', { filters: [['eq', 'status', 'Scheduled']], pageSize: 50, order: 'starts_at', ascending: true }),
-      list('truck_overview', { pageSize: 500, order: 'code', ascending: true }),
+      exportRows('truck_overview', { order: 'code', ascending: true }).then(rows => ({ rows, count: rows.length })),
     ]);
     options(filters.elements.truck_id, fleet.rows, row => `${row.code} · ${row.plate}`, 'All trucks');
     if (!filters.dataset.scopeLoaded) {
@@ -336,4 +340,8 @@ if (context) {
     refresh,
   );
   if (new URLSearchParams(location.search).get('action') === 'new') $('#new-dispatch').click();
+  const editId = new URLSearchParams(location.search).get('edit');
+  if (editId) { const record = await one('dispatch_overview', 'id', editId); if (record?.status === 'Scheduled') await open(record); }
+  const reviewId = new URLSearchParams(location.search).get('review_cancel');
+  if (reviewId) await cancellations.open(reviewId);
 }

@@ -15,7 +15,8 @@ import { driverState } from '../../services/driver.js';
 import { command, list } from '../../services/api.js';
 import { cancellationDraftKey } from '../../components/cancellation-request.js';
 import { requireClient } from '../../lib/supabase-client.js';
-import { uploadImage, validateImage } from '../../services/uploads.js';
+import { uploadImage, uploadPath, validateImage } from '../../services/uploads.js';
+import { formDraft } from '../../services/form-draft.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { dateTime, errorMessage } from '../../utils/format.js';
 import { reportPriority } from '../../components/maintenance-workflow.js';
@@ -24,6 +25,7 @@ if (context) {
   const form = $('#report-form');
   let uploadedPath = null;
   let uploadedFile = null;
+  let uploadConfirmed = false;
   let previewUrl;
   const cancellationId = new URLSearchParams(location.search).get('cancel_dispatch');
   let cancellationTrip, cancellationExplanation = '';
@@ -33,7 +35,10 @@ if (context) {
       for (const field of form.elements) field.disabled = true;
       throw new Error('This delivery is no longer available for a cancellation request. Return to Delivery Status.');
     }
-    try { cancellationExplanation = JSON.parse(sessionStorage.getItem(cancellationDraftKey(cancellationId)) || '{}').explanation || ''; } catch { /* The driver can enter the explanation again. */ }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(cancellationDraftKey(cancellationId, context.profile.id)) || '{}');
+      if (saved.owner === context.profile.id && Date.now() - saved.savedAt < 86400000) cancellationExplanation = saved.explanation || '';
+    } catch { /* The driver can enter the explanation again. */ }
     form.elements.description.value = cancellationExplanation;
     form.elements.location.value = `${cancellationTrip.pickup} → ${cancellationTrip.destination}`;
     form.querySelector('[type=submit]').textContent = 'Submit Report & Request Cancellation';
@@ -54,6 +59,8 @@ if (context) {
   }
   form.elements.image.addEventListener('change', () => {
     const file = form.elements.image.files[0];
+    uploadedPath = null; uploadedFile = null; uploadConfirmed = false;
+    draft.save({ imagePath: null });
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     $('#image-preview').hidden = true;
     try {
@@ -122,18 +129,23 @@ if (context) {
     form,
     async (data, id) => {
       const file = form.elements.image.files[0];
-      if (!file) throw new Error('Attach a photo before submitting your maintenance report.');
+      if (!file && !uploadConfirmed) throw new Error('Attach a photo before submitting your maintenance report.');
       validateImage(file);
-      if (uploadedPath && uploadedFile !== file) {
+      if (file && uploadedPath && uploadedFile && uploadedFile !== file) {
         await requireClient().storage.from('maintenance-images').remove([uploadedPath]);
         uploadedPath = null;
+        uploadConfirmed = false;
       }
-      if (file && !uploadedPath) {
+      if (file && (!uploadedPath || !uploadConfirmed || uploadedFile !== file)) {
         setText('#upload-status', 'Uploading 0%');
-        uploadedPath = await uploadImage(file, (value) =>
-          setText('#upload-status', `Uploading ${value}%`),
-        );
+        if (!uploadedPath || uploadedFile !== file) uploadedPath = uploadPath(context.profile.id, file);
         uploadedFile = file;
+        draft.save({ imagePath: uploadedPath });
+        await uploadImage(file, (value) =>
+          setText('#upload-status', `Uploading ${value}%`),
+          uploadedPath,
+        );
+        uploadConfirmed = true;
       }
       setText('#upload-status', uploadedPath ? 'Photo uploaded. Saving report…' : 'Saving report…');
       // Preserve the image path and request ID on uncertain failures. A retry cannot duplicate
@@ -143,6 +155,7 @@ if (context) {
         {
           ...(cancellationTrip ? { dispatch_id: cancellationTrip.id, reason: 'Maintenance / vehicle problem', explanation: data.description } : {}),
           category: data.category,
+          expected_truck_id: cancellationTrip?.truck_id || reportTruck?.id,
           description: data.description,
           location: data.location,
           image_path: uploadedPath,
@@ -152,26 +165,49 @@ if (context) {
     },
     async () => {
       if (cancellationTrip) {
-        try { sessionStorage.removeItem(cancellationDraftKey(cancellationId)); } catch { /* Submission is already saved. */ }
+        try { sessionStorage.removeItem(cancellationDraftKey(cancellationId, context.profile.id)); } catch { /* Submission is already saved. */ }
         location.assign(`delivery-status.html?cancel_requested=${encodeURIComponent(cancellationTrip.id)}`);
         return;
       }
       form.reset();
       uploadedPath = null;
       uploadedFile = null;
+      uploadConfirmed = false;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       $('#image-preview').hidden = true;
       setText('#upload-status', 'Report submitted');
       await refresh();
     },
   );
+  let initialState = await driverState();
+  const reportTruck = initialState.truck;
+  const draft = formDraft(form, {
+    owner: context.profile.id, scope: cancellationId ? `cancellation-report:${cancellationId}` : `maintenance-report:${reportTruck?.id || 'unassigned'}`,
+    fields: ['category', 'description', 'location'],
+    restored: async extra => {
+      if (!extra.imagePath?.startsWith(`${context.profile.id}/`)) return;
+      const { data, error } = await requireClient().storage.from('maintenance-images').createSignedUrl(extra.imagePath, 60);
+      if (!error && data?.signedUrl) {
+        uploadedPath = extra.imagePath; uploadConfirmed = true;
+        $('#image-preview').src = data.signedUrl; $('#image-preview').hidden = false;
+        setText('#upload-status', 'Uploaded draft photo restored. Review the report before submitting.');
+      } else setText('#upload-status', 'Text restored. Attach the photo again before submitting.');
+    },
+  });
   async function refresh() {
-    const state = await driverState();
+    const state = initialState || await driverState(); initialState = null;
+    const changed = !cancellationTrip && (state.truck?.id || null) !== (reportTruck?.id || null);
+    form.dataset.blockedReason = changed ? 'Your truck assignment changed. Reload to review the report for the current truck. Your earlier vehicle draft is retained.' : (!cancellationTrip && !reportTruck ? 'No truck assigned. Contact the administrator.' : '');
+    if (changed && !$('#report-assignment-change')) {
+      const notice = el('div', 'callout error-box'); notice.id = 'report-assignment-change'; notice.setAttribute('role', 'alert');
+      notice.append(el('p', '', form.dataset.blockedReason), button('Reload report form', () => location.reload()));
+      form.prepend(notice);
+    }
     details($('#report-vehicle'), [
-      ['Truck', cancellationTrip ? `${cancellationTrip.truck_code} · ${cancellationTrip.plate}` : state.truck ? `${state.truck.code} · ${state.truck.plate}` : 'No truck assigned'],
+      ['Truck', cancellationTrip ? `${cancellationTrip.truck_code} · ${cancellationTrip.plate}` : reportTruck ? `${reportTruck.code} · ${reportTruck.plate}` : 'No truck assigned'],
       ['Driver', context.profile.full_name],
     ]);
-    form.querySelector('[type=submit]').disabled = !cancellationTrip && !state.truck;
+    form.querySelector('[type=submit]').disabled = Boolean(form.dataset.blockedReason);
     await table.load();
   }
   await liveUpdates(['maintenance_reports', 'driver_truck_assignments'], refresh);

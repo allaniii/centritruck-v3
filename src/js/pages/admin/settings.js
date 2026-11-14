@@ -15,6 +15,7 @@ import { list, one, command, exportRows } from '../../services/api.js';
 import { dateTime } from '../../utils/format.js';
 import { setupDriverAccounts } from './drivers.js';
 import { weeklyCodingRules } from '../../utils/coding-schedule.js';
+import { auditChanges } from '../../components/record-audit.js';
 const context = await startPage();
 if (context) {
   const company = $('#company-form'),
@@ -46,6 +47,7 @@ if (context) {
       { label: 'User', render: (r) => auditUsers.get(r.actor_id) || r.actor_id || 'System' },
       { label: 'Action', render: (r) => el('code', '', r.action) },
       { label: 'Record ID', render: (r) => el('code', '', r.record_id || '—') },
+      { label: 'Changes / reason', render: auditChanges },
     ],
   });
   async function loadAudit(reset = false) {
@@ -108,8 +110,8 @@ if (context) {
   );
   async function refresh() {
     const [areas, rules] = await Promise.all([
-      list('coding_areas', { order: 'name', ascending: true, pageSize: 100 }),
-      list('coding_rules', { order: 'weekday', ascending: true, pageSize: 200 }),
+      exportRows('coding_areas', { order: 'name', ascending: true }).then(rows => ({ rows })),
+      exportRows('coding_rules', { order: 'weekday', ascending: true }).then(rows => ({ rows })),
     ]);
     options(rule.elements.area, areas.rows, 'name', 'Select area', 'name');
     options(preset.elements.area, areas.rows.filter(row => row.active), 'name', 'Choose an area', 'name');

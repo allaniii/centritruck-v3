@@ -1,6 +1,6 @@
 # CentriTruck interface guide
 
-Updated November 6, 2026. This guide covers the Administrator and Driver portals, including confirmed delivery milestones, queued trips, maintenance assessment, fleet breakdown handling, and truck history.
+Updated November 14, 2026. This guide covers the Administrator and Driver portals, delivery/cancellation decisions, queued trips, maintenance assessment, recovery, attendance corrections, and history.
 
 ## 1. Getting around
 
@@ -97,7 +97,7 @@ Future dates are unavailable. A single date can be inspected by choosing the sam
 
 ### Confirming a milestone
 
-1. Use Choose your schedule to select the assigned trip you intend to update. Check the dispatch ID, route, and Update Status context.
+1. Use the delivery cards, Next/Previous, or View all deliveries to choose the assigned trip. Check the dispatch ID, route, and Update Status context.
 2. Choose On Route when departure actually occurs. The option is unavailable before the scheduled start or if the trip is already on route.
 3. Select Confirm Status Update and approve the confirmation dialog.
 4. At completion, choose Delivered, submit, and confirm again.
@@ -109,17 +109,25 @@ An older delivery exception can appear as On Route with an explanatory note. It 
 
 ### Inspecting queued trips
 
-Use Choose your schedule at the top of Delivery Status, or expand Other Scheduled Trips and choose Select this schedule. The displayed details, map, milestone history, and confirmation form all follow that selection.
+Use Next/Previous or swipe left to cycle the delivery stack. The front card moves to the back and the following cards advance. Delivery labels and the outstanding count identify the queue. Expand View all deliveries to search and select a specific trip. Details, map, milestone history, and confirmation form follow that selection.
 
 You can start a selected scheduled trip once its departure time has arrived and before its planned end, provided no other trip is On Route and the truck passes the server's coding, maintenance, and conflict checks. Selecting a future trip lets you inspect it; On Route remains disabled until its scheduled time. An expired scheduled window must be rescheduled by an administrator.
 
-Select Show ongoing / next trip to return to the ongoing assignment or next unexpired schedule. After recording Delivered, the page retains that trip's completed milestone view until you choose another schedule.
+Select Return to active / next trip to return to the ongoing assignment or next unexpired schedule. After recording Delivered, a green confirmation names the completed delivery and the page advances to your remaining work. Use Trip & Request History to inspect older completed or cancelled trips.
 
 Several non-overlapping trips may be scheduled for one truck. A missed, unstarted schedule does not lock all later bookings; its record stays available for administrator review. A genuinely ongoing trip must be completed or cancelled before another trip can start. Selecting a different schedule never silently completes, cancels, or changes the earlier one.
 
 ### Route Map and recorded history
 
 The route map displays a planned road route when coordinates and routing services are available. It is not live location tracking. The recorded update history shows server timestamps in Manila time.
+
+### Requesting cancellation
+
+Select Request Cancellation for the displayed delivery, choose a reason, and explain the problem. For maintenance/vehicle issues, link your existing unresolved report for that truck or continue to the Maintenance form to submit a report/photo and request together. Other reasons use the cancellation form directly.
+
+A request is pending until the administrator decides. You may withdraw a pending request; withdrawal does not cancel the delivery. Pending review blocks departure, while an already-running trip can still be completed when appropriate. Approval confirms that the named delivery is cancelled. Decline leaves it open and includes an admin note. Maintenance-related approval also states whether the truck is unavailable or assessed safe to remain available. Follow those vehicle instructions.
+
+Trip & Request History lets you filter trips by status, date and search, and browse cancellation decisions separately. Notifications open the exact request, including its outcome and admin note. Closing a historical summary returns to your current page without changing the active trip controls.
 
 ## 6. Driver: My Truck and Attendance
 
@@ -144,6 +152,8 @@ Current initial suggestions are High for Brakes, Engine, Tires, and Transmission
 
 Submitted Reports History shows your truck, issue, status, priority assessment, submission time, and photo access. Existing historical reports without photos remain available.
 
+Unsubmitted report text and an uploaded photo reference can be restored from a draft in the same browser session. Choose Restore draft or Discard draft explicitly. Drafts expire after one day and clear on successful submission/sign-out. If the photo was not uploaded successfully, attach it again. A draft is not a submitted report, and status changes are never silently queued offline.
+
 ## 8. Administrator: initial setup
 
 Complete these steps before dispatching:
@@ -160,6 +170,8 @@ Missing coding configuration, an unavailable truck, an inactive or ineligible dr
 ## 9. Administrator Dashboard
 
 The dashboard contains fleet totals, Trip Report, delivery and attendance monitoring, maintenance queues, recent dispatches, truck information, and Activity by Time. Quick Actions opens the existing creation and reporting pages.
+
+Needs Attention gathers missed departures, long-open shifts, unscheduled reports, pending cancellation requests, overdue maintenance, blocked scheduled trips and document-date reviews. Use each row's action to open the relevant correction/review form. A flagged record is preserved until an administrator resolves it; the system does not guess check-out times or silently cancel missed trips.
 
 Trip Report uses the same completion-date definitions and period filters described in section 4.
 
@@ -188,7 +200,7 @@ Coding checks cover the complete planned interval. The server also checks truck/
 
 After choosing a truck, Existing schedules lists its other open bookings and marks overlaps with the new start/planned end. Missed, unstarted windows do not permanently lock the truck. A truck currently On Route can still be reserved for a later available interval; the driver cannot start that later trip until the ongoing one is closed.
 
-Only scheduled dispatches expose Edit. Use Cancel with confirmation when an assignment must be closed; its history is retained. Delivered is recorded through the driver workflow.
+Only scheduled dispatches expose Edit. Explain rescheduling or assignment changes in the required reason field. Use Cancel and provide a reason when an assignment must close; its history is retained. Delivered is recorded through the driver workflow. Known licence/registration expiry is checked at booking and departure; missing document dates are flagged for review.
 
 ### Route display
 
@@ -196,10 +208,10 @@ Choose a dispatch in the route controls and select Show Route, or use Show Route
 
 ## 11. Administrator: maintenance review and service
 
-1. Open Maintenance and select Driver Reports.
+1. Open Maintenance. Driver Reports and Alerts appear above Schedule/Maintenance History, under one shared filter strip.
 2. Use the Truck filter to focus on a vehicle, or keep All trucks.
 3. Open Review. Read the report, view its photo, and inspect the suggested priority.
-4. Choose the confirmed priority, record Action Taken, and save Reviewed or Resolved as appropriate.
+4. Choose the confirmed priority, record Action Taken, and choose Assessment recorded · keep Open or Resolved. Assessed unscheduled issues stay in the Open inbox until scheduled or explicitly resolved.
 5. For work requiring a service, select Schedule and complete the service details.
 
 Priority can be confirmed or adjusted during service scheduling as well. The suggested priority remains available as context. Drivers cannot override the administrator's assessment.
@@ -211,6 +223,8 @@ Scheduling a linked report moves it out of the pending-report queue. Cancelling 
 Choose the truck, service type, date, priority, mechanic, cost, and notes. The scheduled date reserves a full Manila calendar day for new or rescheduled services. Existing legacy intervals retain their recorded times when only their details/status are edited on the same date.
 
 Use In Progress when work begins and Complete when it finishes. Enter the next maintenance date when applicable. Cancel preserves the service record. Closed service controls are disabled.
+
+Future maintenance cannot be started before its scheduled start; reschedule it first if work must begin earlier. Cancelling a linked service restores its report to Open. Starting or cancelling maintenance never silently cancels affected deliveries.
 
 ## 12. Several trucks break down at once
 
@@ -265,9 +279,17 @@ Administrators manage driver accounts through Drivers/Settings, including accoun
 
 Attendance monitoring lists driver dates, time-in/out records, and durations. It uses the same attendance records shown to each driver.
 
+Use Correct times to repair a verified attendance error. Enter Manila times and a reason; leave time out blank only for a shift that is still open. Future, reversed, overlapping or stale corrections are rejected. Original values, the admin actor and reason remain in Change history, and the driver receives a notification.
+
 Reports provides range controls, operational summaries, charts, record selection, CSV export, and printing. Choose the report type and dates before exporting. Read each summary's definition; the dashboard Trip Report specifically counts completion dates.
 
 Settings contains company/account information, coding configuration, driver management, notification preferences, and audit records. Use the audit filters to inspect recorded operational actions.
+
+Use the account menu's My Profile, Password & Security, and Notification Preferences links for your personal settings. Notifications support Unread only and Previous/Next pages. The unread badge counts the full inbox. Click outside the notifications dialog or use Close/Escape to dismiss it.
+
+Reports label scheduled-trip outcomes separately from deliveries completed in the selected period. Completed attendance hours are clipped to the selected Manila dates and exclude still-open shifts. Fleet availability is a current snapshot. Record exports use a consistent server snapshot; amounts preserve centavos.
+
+Last synced indicates when operational information last refreshed. Offline/stale messages mean the displayed information may be old. If a save succeeds but refreshing fails, use Retry refresh; the already-saved change is retained. The map can load independently while essential delivery controls are usable.
 
 ## 16. Errors and common situations
 
