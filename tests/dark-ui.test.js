@@ -25,10 +25,10 @@ test('Activity splits actual trip duration across Manila four-hour windows and m
     { departed_at: 'invalid' },
   ];
   const { minutes, totalMinutes } = aggregateActivity(rows, now);
-  assert.equal(minutes[0][0], 60);
-  assert.equal(minutes[1][0], 90);
-  assert.equal(minutes[5][6], 30);
-  assert.equal(minutes[2][4], 30);
+  assert.equal(minutes[0][1], 60);
+  assert.equal(minutes[1][1], 90);
+  assert.equal(minutes[5][0], 30);
+  assert.equal(minutes[2][5], 30);
   assert.equal(totalMinutes, 210);
   assert.equal(aggregateActivity([], now).totalMinutes, 0);
 });
@@ -40,8 +40,8 @@ test('Activity clips trips to the visible week, counts time before cancellation 
     { departed_at: '2026-10-26T02:00:00+08:00', completed_at: '2026-10-26T06:00:00+08:00', status: 'Delivered' },
     { departed_at: '2026-10-27T02:00:00+08:00', completed_at: null, status: 'Delivered' },
   ], now);
-  assert.equal(minutes[0][5], 60);
-  assert.deepEqual([minutes[0][0], minutes[1][0], minutes[2][0]], [240, 240, 120]);
+  assert.equal(minutes[0][6], 60);
+  assert.deepEqual([minutes[0][1], minutes[1][1], minutes[2][1]], [240, 240, 120]);
   assert.ok(minutes.flat().every(value => value <= 240));
   assert.equal(totalMinutes, 660);
 });
@@ -53,15 +53,15 @@ test('Heatmap exposes exact values on hover and tap and supports arrow-key focus
   const cells = [...target.querySelectorAll('button')];
   assert.equal(cells.length, 42);
   assert.equal(cells.filter(c => c.getAttribute('tabindex') === '0').length, 1);
-  cells[7].dispatchEvent(new window.Event('pointerenter'));
+  cells[8].dispatchEvent(new window.Event('pointerenter'));
   assert.match(target.querySelector('.heatmap-readout').textContent, /Oct\. 26 \(Mon\), 04–08 Manila: 1h 30m on trip · 38%/);
-  cells[7].click();
-  assert.equal(cells[7].getAttribute('aria-pressed'), 'true');
+  cells[8].click();
+  assert.equal(cells[8].getAttribute('aria-pressed'), 'true');
   let focused = false;
-  cells[14].focus = () => { focused = true; };
+  cells[15].focus = () => { focused = true; };
   const key = new window.Event('keydown');
   key.key = 'ArrowDown';
-  cells[7].dispatchEvent(key);
+  cells[8].dispatchEvent(key);
   assert.equal(focused, true);
 });
 
@@ -70,11 +70,21 @@ test('Activity brightness follows fixed time thresholds and dates, regardless of
   const document = dom('<div id="heatmap"></div>');
   const target = document.querySelector('#heatmap');
   renderActivity(target, aggregateActivity([{ departed_at: '2026-10-26T04:00:00+08:00', completed_at: '2026-10-26T04:10:00+08:00', status: 'Delivered' }], now));
-  assert.equal(target.querySelectorAll('button')[7].dataset.level, '1');
+  assert.equal(target.querySelectorAll('button')[8].dataset.level, '1');
   assert.deepEqual([...target.querySelectorAll('.heatmap-legend-item')].map(item => item.textContent), activityLevels);
-  assert.equal(target.querySelectorAll('.heatmap-date')[4].textContent, 'Oct. 30');
-  assert.equal(target.querySelectorAll('.heatmap-day')[4].lastElementChild.textContent, 'Fri');
+  assert.equal(target.querySelectorAll('.heatmap-date')[5].textContent, 'Oct. 30');
+  assert.equal(target.querySelectorAll('.heatmap-day')[5].lastElementChild.textContent, 'Fri');
   assert.match(target.querySelector('.heatmap-caption').textContent, /10m recorded on trips/);
+});
+
+test('The November 8 Sunday column comes first and retains its recorded activity', () => {
+  const document = dom('<div id="heatmap"></div>');
+  const target = document.querySelector('#heatmap');
+  renderActivity(target, aggregateActivity([{ departed_at: '2026-11-08T09:00:00+08:00', completed_at: '2026-11-08T10:00:00+08:00', status: 'Delivered' }], new Date('2026-11-14T18:00:00+08:00')));
+  assert.deepEqual([...target.querySelectorAll('.heatmap-day')].map(header => header.textContent), ['Nov. 8Sun', 'Nov. 9Mon', 'Nov. 10Tue', 'Nov. 11Wed', 'Nov. 12Thu', 'Nov. 13Fri', 'Nov. 14Sat']);
+  const sunday = target.querySelectorAll('button')[14];
+  assert.match(sunday.title, /Nov\. 8 \(Sun\).*1h on trip/);
+  assert.equal(sunday.dataset.level, '1');
 });
 
 test('Quick search filters authorized navigation and opens/closes with focus restoration', () => {

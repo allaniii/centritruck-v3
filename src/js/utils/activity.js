@@ -1,6 +1,6 @@
 import { operationPeriod } from './operations.js';
 
-export const activityDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const activityDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const activityTimes = ['00–04', '04–08', '08–12', '12–16', '16–20', '20–24'];
 
 // Recorded time on a trip includes delivery stops. Merge overlaps so a driver
@@ -12,7 +12,7 @@ export function aggregateActivity(rows, now = new Date(), { fleet = false, scope
   const dates = Array.from({ length: 7 }, () => []);
   for (let instant = from; instant < to; instant += 86400000) {
     const manila = new Date(instant + 8 * 60 * 60 * 1000);
-    dates[(manila.getUTCDay() + 6) % 7].push(manila.toISOString().slice(0, 10));
+    dates[manila.getUTCDay()].push(manila.toISOString().slice(0, 10));
   }
   const intervals = new Map();
   for (const row of rows) {
@@ -44,7 +44,7 @@ export function aggregateActivity(rows, now = new Date(), { fleet = false, scope
     for (let cursor = start; cursor < end;) {
       const manila = new Date(cursor + offset);
       const next = Math.min(end, (Math.floor((cursor + offset) / window) + 1) * window - offset);
-      minutes[Math.floor(manila.getUTCHours() / 4)][(manila.getUTCDay() + 6) % 7] += (next - cursor) / 60000;
+      minutes[Math.floor(manila.getUTCHours() / 4)][manila.getUTCDay()] += (next - cursor) / 60000;
       cursor = next;
     }
   }
