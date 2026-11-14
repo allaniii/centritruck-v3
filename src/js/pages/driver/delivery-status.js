@@ -20,7 +20,7 @@ if (context) {
   let selectionSequence = 0, refreshSequence = 0, saving = false;
   const historyCache = new Map();
   const stack = deliveryStack($('#delivery-stack'), selectSchedule);
-  const cancellation = cancellationRequest({ target: $('#delivery-cancellation'), decisionTarget: $('#delivery-cancellation-decision'), trigger: $('#request-cancellation'), getDelivery: () => selectedDelivery, refresh, company: context.company });
+  const cancellation = cancellationRequest({ target: $('#delivery-cancellation'), decisionTarget: $('#delivery-cancellation-decision'), trigger: $('#request-cancellation'), getDelivery: () => selectedDelivery, refresh, company: context.company, returnFocus: $('#show-current-trip') });
   selectedId = new URLSearchParams(window.location?.search || '').get('cancel_requested') || null;
   const schedules = () => [state?.activeDelivery, ...(state?.scheduled || [])].filter(Boolean);
   function selectSchedule(id) {

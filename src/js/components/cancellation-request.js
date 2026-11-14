@@ -3,9 +3,11 @@ import { list, command } from '../services/api.js';
 import { dateTime, errorMessage } from '../utils/format.js';
 
 export const cancellationDraftKey = id => `cancellation-report:${id}`;
-export function cancellationRequest({ target, decisionTarget, trigger, getDelivery, refresh, company }) {
+export function cancellationRequest({ target, decisionTarget, trigger, getDelivery, refresh, company, returnFocus }) {
   let sequence = 0, pending = false, loading = false;
   const announcedDecisions = new Set();
+  const dismissedDecisions = new Set();
+  let renderedDecisionKey;
   const dialog = el('dialog', 'dialog');
   dialog.setAttribute('aria-labelledby', 'cancellation-title');
   dialog.innerHTML = `<div class="dialog-head"><h2 id="cancellation-title">Request Cancellation</h2><button type="button" class="icon-button" aria-label="Close request">×</button></div>
@@ -62,30 +64,77 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
 
   async function updateDecision(delivery, request) {
     if (!decisionTarget) return;
-    decisionTarget.hidden = true;
-    decisionTarget.replaceChildren();
-    decisionTarget.classList.remove('cancellation-approved');
     try {
       const { rows } = await list('cancellation_requests', {
         filters: [['in', 'status', ['Approved', 'Declined']]], order: 'decided_at', pageSize: 1,
       });
-      if (request !== sequence || !rows.length) return;
+      if (request !== sequence) return;
+      decisionTarget.querySelector('.decision-load-error')?.remove();
+      if (!rows.length) {
+        decisionTarget.hidden = true;
+        decisionTarget.replaceChildren();
+        renderedDecisionKey = null;
+        return;
+      }
       const decision = rows[0];
       const approved = decision.status === 'Approved';
-      decisionTarget.classList.toggle('cancellation-approved', approved);
-      decisionTarget.append(
-        el('strong', '', `Your cancellation request was ${decision.status.toLowerCase()}`),
-        el('p', '', `${decision.dispatch_code} · ${approved ? 'This delivery is cancelled. You no longer need to complete it.' : 'Your request was declined. Review the admin note below.'}`),
-        el('p', '', `${decision.pickup || ''} → ${decision.destination || ''} · ${decision.truck_code || ''} ${decision.plate || ''}`),
-        el('p', '', `Reason: ${decision.reason || ''}${decision.explanation ? ` — ${decision.explanation}` : ''}`),
-        el('small', 'muted', dateTime(decision.decided_at)),
-      );
-      if (decision.decision_note) decisionTarget.append(el('p', '', `Admin note: ${decision.decision_note}`));
-      if (delivery && delivery.id !== decision.dispatch_id) {
-        decisionTarget.append(el('p', 'muted', `The controls below are for ${delivery.code}, a different delivery.`));
-      }
-      decisionTarget.hidden = false;
       const announcementKey = `cancellation-decision:${decision.id}:${decision.status}:${decision.decided_at}`;
+      const dismissalKey = `dismissed-cancellation:${decision.driver_id || decision.id}`;
+      let dismissed = dismissedDecisions.has(announcementKey);
+      try { dismissed ||= localStorage.getItem(dismissalKey) === announcementKey; } catch { /* In-memory dismissal still works when storage is blocked. */ }
+      if (dismissed) {
+        decisionTarget.hidden = true;
+        decisionTarget.replaceChildren();
+        renderedDecisionKey = null;
+        return;
+      }
+      if (renderedDecisionKey !== announcementKey) {
+        decisionTarget.replaceChildren();
+        decisionTarget.classList.toggle('cancellation-approved', approved);
+        const header = el('div', 'decision-heading');
+        const copy = el('div', 'decision-copy');
+        copy.append(el('strong', '', `${decision.dispatch_code} · Cancellation ${decision.status.toLowerCase()}`),
+          el('p', '', approved ? 'You no longer need to complete this delivery.' : 'Review the admin note before continuing.'));
+        const detail = el('div', 'decision-details');
+        detail.id = `${decisionTarget.id}-details`;
+        detail.hidden = true;
+        detail.append(el('p', '', `${decision.pickup || ''} → ${decision.destination || ''} · ${decision.truck_code || ''} ${decision.plate || ''}`),
+          el('p', '', `Reason: ${decision.reason || ''}${decision.explanation ? ` — ${decision.explanation}` : ''}`),
+          el('small', 'muted', dateTime(decision.decided_at)));
+        if (decision.decision_note) detail.append(el('p', '', `Admin note: ${decision.decision_note}`));
+        detail.append(el('p', 'muted decision-selection'), el('p', 'muted', 'The full request remains available in Notifications.'));
+        const actions = el('div', 'decision-actions');
+        const expand = el('button', 'button', 'View details');
+        expand.type = 'button';
+        expand.setAttribute('aria-expanded', 'false');
+        expand.setAttribute('aria-controls', detail.id);
+        expand.onclick = () => {
+          detail.hidden = !detail.hidden;
+          expand.textContent = detail.hidden ? 'View details' : 'Hide details';
+          expand.setAttribute('aria-expanded', String(!detail.hidden));
+        };
+        const dismiss = el('button', 'button', 'Dismiss');
+        dismiss.type = 'button';
+        dismiss.setAttribute('aria-label', `Dismiss cancellation confirmation for ${decision.dispatch_code}`);
+        dismiss.onclick = () => {
+          dismissedDecisions.add(announcementKey);
+          try { localStorage.setItem(dismissalKey, announcementKey); }
+          catch { toast('Dismissed for this visit. Your browser could not remember this preference.'); }
+          decisionTarget.hidden = true;
+          decisionTarget.replaceChildren();
+          decisionTarget.classList.remove('cancellation-approved');
+          renderedDecisionKey = null;
+          returnFocus?.focus();
+        };
+        actions.append(expand, dismiss);
+        header.append(copy, actions);
+        decisionTarget.append(header, detail);
+        renderedDecisionKey = announcementKey;
+      }
+      const selection = decisionTarget.querySelector('.decision-selection');
+      selection.textContent = delivery && delivery.id !== decision.dispatch_id ? `Currently viewing ${delivery.code}.` : '';
+      selection.hidden = !selection.textContent;
+      decisionTarget.hidden = false;
       if (!announcedDecisions.has(announcementKey)) {
         announcedDecisions.add(announcementKey);
         let seen = false;
@@ -94,7 +143,10 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
       }
     } catch (error) {
       if (request !== sequence) return;
-      decisionTarget.replaceChildren(el('p', '', `Latest cancellation decision unavailable. ${errorMessage(error)}`), button('Retry', refresh));
+      decisionTarget.querySelector('.decision-load-error')?.remove();
+      const errorNotice = el('div', 'decision-load-error');
+      errorNotice.append(el('p', '', `Latest cancellation decision unavailable. ${errorMessage(error)}`), button('Retry', refresh));
+      decisionTarget.append(errorNotice);
       decisionTarget.hidden = false;
     }
   }

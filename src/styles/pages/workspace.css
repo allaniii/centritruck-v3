@@ -94,6 +94,16 @@ body[data-role='driver'] .page-secondary #coding-details { grid-template-columns
 .delivery-actions { grid-area: actions; }
 .delivery-actions .card-head { align-items: center; gap: 10px; }
 #delivery-cancellation:empty { display: none; }
+#delivery-cancellation-decision .decision-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#delivery-cancellation-decision .decision-copy { min-width: 0; overflow-wrap: anywhere; }
+#delivery-cancellation-decision .decision-copy p { margin: 4px 0 0; }
+#delivery-cancellation-decision .decision-actions { display: flex; gap: 8px; flex-shrink: 0; }
+#delivery-cancellation-decision .decision-actions .button { min-height: 44px; }
+#delivery-cancellation-decision .decision-details { margin-top: 12px; padding-top: 12px; border-top: 1px solid currentColor; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #delivery-cancellation-decision .decision-heading { align-items: flex-start; flex-direction: column; }
+  #delivery-cancellation-decision .decision-actions { flex-wrap: wrap; }
+}
 #delivery-cancellation { margin-bottom: 16px; }
 #delivery-cancellation summary, .cancellation-history summary { cursor: pointer; padding-block: 10px; }
 #delivery-cancellation .actions { margin-top: 12px; flex-wrap: wrap; }
