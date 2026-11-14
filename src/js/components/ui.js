@@ -133,7 +133,24 @@ export function setText(selector, value) {
   const node = $(selector);
   if (node) node.textContent = value ?? '—';
 }
-export function showDialog(dialog) {
+const backdropDialogs = new WeakSet();
+function enableBackdropDismiss(dialog) {
+  if (backdropDialogs.has(dialog)) return;
+  backdropDialogs.add(dialog);
+  let startedInside = false;
+  const outside = event => {
+    const r = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom);
+  };
+  dialog.addEventListener('pointerdown', event => { startedInside = !outside(event); });
+  dialog.addEventListener('click', event => {
+    if (!startedInside && outside(event)) dialog.close();
+    startedInside = false;
+  });
+  dialog.addEventListener('close', () => { startedInside = false; });
+}
+export function showDialog(dialog, { dismissOnBackdrop = false } = {}) {
+  if (dismissOnBackdrop) enableBackdropDismiss(dialog);
   dialog._returnFocus = document.activeElement;
   dialog.showModal();
   document.body.classList.add('locked');
@@ -151,18 +168,7 @@ export function initDialogs() {
       document.body.classList.remove('locked');
       dialog._returnFocus?.focus();
     });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) {
-        const r = dialog.getBoundingClientRect();
-        if (
-          event.clientX < r.left ||
-          event.clientX > r.right ||
-          event.clientY < r.top ||
-          event.clientY > r.bottom
-        )
-          dialog.close();
-      }
-    });
+    enableBackdropDismiss(dialog);
   });
 }
 export async function confirmAction(title, message, actionLabel = 'Confirm') {

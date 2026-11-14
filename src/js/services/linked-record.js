@@ -59,7 +59,7 @@ export async function openLinkedRecord() {
       dialog.remove();
       previous?.focus();
     });
-    showDialog(dialog);
+    showDialog(dialog, { dismissOnBackdrop: true });
   } catch (error) {
     toast(errorMessage(error), true);
   }

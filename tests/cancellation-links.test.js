@@ -15,7 +15,7 @@ test('notification details show the exact cancellation request and retain approv
       one: async (table, column, value) => { reads.push([table, column, value]); return table === 'cancellation_requests' ? request : { id, code: 'DSP-20', status: 'Cancelled' }; },
       list: async (table, options) => { assert.equal(table, 'cancellation_requests'); assert.deepEqual(options.filters, [['eq', 'dispatch_id', id], ['eq', 'status', 'Approved']]); return { rows: [request] }; },
     },
-    ui: { ...ui, showDialog: () => {}, toast: message => errors.push(message) },
+    ui: { ...ui, showDialog: (_dialog, options) => { assert.equal(options.dismissOnBackdrop, true); }, toast: message => errors.push(message) },
   };
   const hooks = registerHooks({
     resolve(specifier, context, next) {

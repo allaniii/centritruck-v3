@@ -87,7 +87,7 @@ export function mountLayout(profile, company) {
   const bell = button(
     '',
     async () => {
-      if (!$('#notifications-dialog').open) showDialog($('#notifications-dialog'));
+      if (!$('#notifications-dialog').open) showDialog($('#notifications-dialog'), { dismissOnBackdrop: true });
       const target = $('#notifications-list');
       target.setAttribute('aria-busy', 'true');
       target.querySelector('.notification-load-error')?.remove();
