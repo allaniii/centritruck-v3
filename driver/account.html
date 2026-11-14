@@ -17,9 +17,13 @@
     <link rel="stylesheet" href="/src/styles/dark-theme.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
-      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+      body[data-loading] { overflow: hidden; }
+      #page-loading { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--bg, #0d0e11); color: var(--ink, #fff); }
+      #page-loading img { display: block; width: min(176px, 42vw); height: auto; border-radius: 16px; animation: loading-logo-pulse 1.6s ease-in-out infinite; }
+      @keyframes loading-logo-pulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #page-loading img { animation: none; opacity: 1; } }
     </style>
-    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+    <noscript><style>body[data-loading] { overflow: auto; } body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
   </head>
   <body data-loading data-entry="./pages/driver/account.js" data-role="driver" data-page="account" data-title="My Account">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -89,7 +93,7 @@
       </section>
     </main>
     <noscript>Enable JavaScript to use CentriTruck.</noscript>
-    <div id="page-loading" role="status">Loading CentriTruck…</div>
+    <div id="page-loading" role="status"><img src="/images/logo.jpg" alt="" width="176" height="176" fetchpriority="high" /><span class="sr-only">Loading CentriTruck…</span></div>
     <script type="module" src="/src/js/boot.js"></script>
   </body>
 </html>
