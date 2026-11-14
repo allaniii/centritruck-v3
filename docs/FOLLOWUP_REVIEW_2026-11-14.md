@@ -22,9 +22,15 @@ The highest remaining priority is approved browser/staging verification and oper
 
 ## Items still requiring verification
 
+### 0. Frontend publication remains pending
+
+Code commit `8d5c783` is pushed to `beebum` and passed GitHub CI. The live frontend still serves the previous bundles. `main` contains separate login/editor work; integration was declined and no change to `main` was made. Database/Edge updates are deployed, so the revised frontend needs an approved publication to expose all corresponding controls. In particular, older production cancellation controls may lack newly required inputs.
+
+Browser acceptance of the revised features should use a local preview of `beebum`, or the new production version after an approved publication. Inspecting the old live frontend cannot verify these new features.
+
 ### 1. Browser acceptance — approval required
 
-No browser session has been opened for this task. Request approval before beginning. Start with read-only inspection of the published site in an available connected browser, then use a separate staging/test account for submissions. Do not approve/cancel real deliveries or correct company shifts as test fixtures.
+No browser session has been opened for this task. Request approval before beginning. Start with read-only inspection of the revised local preview (or an approved updated publication) in an available connected browser, then use a separate staging/test account for submissions. Do not approve/cancel real deliveries or correct company shifts as test fixtures.
 
 Test at approximately 360/390, 768 and 1440 pixels, plus 200% zoom:
 
@@ -78,6 +84,7 @@ These are consequential choices, not rules inferred by the implementation:
 | Correction explanation visibility | Admin audit retains the full reason and originals; driver gets a correction notice and updated record | Add a read-own correction timeline if drivers need full self-service explanation/dispute acknowledgment |
 | Critical notification preferences | Dispatch preferences continue to govern related notifications; request history remains accessible | Decide whether cancellation/vehicle-hold decisions must always appear regardless of routine-update preferences |
 | Expiry reminders outside portal | Readiness/Needs Attention computes due states when loaded/refreshed; edits notify affected drivers | Add scheduled reminders/escalation only if somebody must be alerted while nobody is using the portal |
+| Audit coverage and retention | Operational field allowlist preserves state, timing, assignment, expiry and cost changes; every free-text/contact edit is not fully versioned | Define required text-field history and retention before expanding audit data or deleting long-lived audit/idempotency records |
 
 ## Additional workflow opportunities
 

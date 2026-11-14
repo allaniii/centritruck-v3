@@ -77,4 +77,12 @@ Five samples on a synthetic local 2,000-truck fleet produced these medians: flee
 
 The pre-deployment logical snapshot includes 23 application/Auth/Storage-metadata tables plus function/view/policy/constraint information. It is encrypted with Windows current-user DPAPI and was decrypted/checksummed successfully. It is in ignored `.local-backups/pre-gap-fixes.consistent.dpapi`, outside the release. Standard pg_dump could not run because Docker/Podman is unavailable. This local snapshot is machine/user bound, excludes actual Storage file bytes and platform configuration, and does not replace a company-owned portable backup and hosted recovery drill.
 
-GitHub Actions and Netlify now run `npm run verify` before publication. Browser verification has not been started: it requires the user's approval. See [the follow-up review](FOLLOWUP_REVIEW_2026-11-14.md) for the remaining acceptance plan and product decisions.
+The release branch configures GitHub Actions and Netlify to run `npm run verify`. [GitHub CI passed for code commit 8d5c783](https://github.com/allaniii/centritruck-v3/actions/runs/43595673287).
+
+## Frontend publication status
+
+The implementation is committed and pushed on `beebum`. The production site's HTML still references the previous frontend bundles; the new dashboard, driver-history and report-range bundles were not observed as published. `main` has separate login/editor changes and is not an ancestor of the release branch. Integration was proposed and declined, so no merge or push to `main` was performed.
+
+The six database migrations and both Edge Functions **are deployed**. Until an approved frontend publication, the previous production UI may not expose the new inputs required by changed server workflows, including cancellation reasons and maintenance approval assessments. Use a local preview of `beebum` to inspect the revised UI; do not describe the production frontend as updated.
+
+Browser verification has not been started: it requires the user's approval. See [the follow-up review](FOLLOWUP_REVIEW_2026-11-14.md) for the remaining acceptance plan and product decisions.
