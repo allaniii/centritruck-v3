@@ -28,11 +28,12 @@ for (const page of pages) {
     const link = match[1];
     if (link.startsWith('#') || link.startsWith('%') || /^(https?:|mailto:|tel:)/.test(link))
       continue;
-    const path = link.startsWith('/')
+    const localLink = link.split(/[?#]/)[0];
+    const path = localLink.startsWith('/')
       ? resolve(
-          link.startsWith('/icons/') || link.startsWith('/images/') ? 'public' + link : '.' + link,
+          localLink.startsWith('/icons/') || localLink.startsWith('/images/') ? 'public' + localLink : '.' + localLink,
         )
-      : resolve(dirname(page), link);
+      : resolve(dirname(page), localLink);
     assert.ok(existsSync(path), `${page} references missing ${link}`);
   }
 }

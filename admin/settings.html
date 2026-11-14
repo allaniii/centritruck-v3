@@ -70,25 +70,13 @@
       </div>
       <section id="panel-account" role="tabpanel" data-panel="account">
         <section class="card narrow">
-          <div class="card-head"><h2>Account Settings</h2></div>
-          <form id="account-form" class="settings-form-layout"><div class="form-grid">
-              <label class=""
-                >Full Name *<input type="text" name="full_name" id="full_name" required /></label
-              ><label class="">Email Address<input type="email" name="email" readonly /></label>
-              <div class="full callout">
-                Roles are managed on the server. Change your password through the recovery.
-              </div>
-              <label class="check-row full"
-                >Maintenance alerts<input type="checkbox" name="maintenance" checked /></label
-              ><label class="check-row full"
-                >Dispatch updates<input type="checkbox" name="dispatch" checked /></label
-              ><label class="check-row full"
-                >Driver reports<input type="checkbox" name="reports" checked
-              /></label>
-            </div><div class="settings-form-actions"><p class="form-message" role="alert"></p>
-<div class="dialog-footer">
-              <button class="button primary" type="submit">Save Changes</button>
-            </div></div></form>
+          <div class="card-head"><h2>My Account</h2></div>
+          <p class="muted">Manage your profile, password and personal notifications.</p>
+          <div class="actions">
+            <a class="button" href="account.html#profile">Profile Information</a>
+            <a class="button" href="account.html#security">Password &amp; Security</a>
+            <a class="button" href="account.html#preferences">Notification Preferences</a>
+          </div>
         </section>
       </section>
       <section id="panel-company" role="tabpanel" data-panel="company" hidden>

@@ -41,11 +41,18 @@ test('Fleet activity counts simultaneous drivers separately while merging overla
 test('Admin dashboard actually initializes the activity module and keeps its driver filter during realtime refresh', async () => {
   const document = dom(readFileSync('admin/dashboard.html', 'utf8'));
   const calls = [];
+  const reviewQueries = [];
   let refreshDashboard;
   globalThis.__adminActivityTest = {
     app: { startPage: async () => ({ profile: { role: 'admin' } }) },
     api: {
-      list: async () => ({ rows: [], count: 0 }),
+      list: async (table, options) => {
+        if (table === 'report_overview' || table === 'cancellation_requests') {
+          reviewQueries.push({ table, options });
+          return { rows: [], count: table === 'report_overview' ? 12 : 3 };
+        }
+        return { rows: [], count: 0 };
+      },
       rpc: async () => ({ total_trucks: 0, active_dispatches: 0, maintenance_alerts: 0, server_time: now.toISOString() }),
       exportRows: async (table, options) => {
         calls.push({ table, options });
@@ -78,6 +85,12 @@ test('Admin dashboard actually initializes the activity module and keeps its dri
   });
   try { await import('../src/js/pages/admin/dashboard.js'); }
   finally { hooks.deregister(); }
+  assert.equal(document.querySelector('#open-report-count').textContent, '12');
+  assert.equal(document.querySelector('#cancellation-request-count').textContent, '3');
+  assert.deepEqual(reviewQueries[0].options.filters, [['eq', 'status', 'Open']]);
+  assert.deepEqual(reviewQueries[1].options.filters, [['eq', 'status', 'Pending']]);
+  assert.equal(document.querySelector('#open-report-count').closest('a').getAttribute('href'), 'maintenance.html#driver-reports');
+  assert.equal(document.querySelector('#cancellation-request-count').closest('a').getAttribute('href'), 'dispatch.html#cancellation-requests');
   const target = document.querySelector('#activity-heatmap');
   const select = document.querySelector('#activity-driver');
   assert.equal(target.querySelectorAll('.heatmap-grid button').length, 42);

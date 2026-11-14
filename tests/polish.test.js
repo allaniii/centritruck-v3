@@ -163,7 +163,7 @@ test('Admin top navigation preserves all destinations and account actions withou
   const profile = document.querySelector('.profile-toggle');
   profile.click();
   assert.equal(document.querySelector('#profile-menu').hidden, false);
-  assert.equal(document.querySelector('#profile-menu a'), null);
+  assert.equal(document.querySelector('#profile-menu a').getAttribute('href'), '/admin/account.html#profile');
   assert.ok(document.querySelector('#profile-menu [data-theme-toggle]'));
   assert.ok([...document.querySelectorAll('#profile-menu button')].some((node) => node.textContent === 'Sign Out'));
   location.hash = '#account';
@@ -187,6 +187,9 @@ test('Driver navigation exposes only the existing driver portal destinations', (
   assert.equal(document.querySelector('[data-page="drivers"]'), null);
   assert.equal(document.querySelector('#profile-menu .owner-contact').getAttribute('href'), 'tel:09171234567');
   assert.equal(document.querySelector('#profile-menu a[href="/driver/dashboard.html"]'), null);
+  assert.ok(document.querySelector('#profile-menu a[href="/driver/account.html#profile"]'));
+  assert.ok(document.querySelector('#profile-menu a[href="/driver/account.html#security"]'));
+  assert.ok(document.querySelector('#profile-menu a[href="/driver/account.html#preferences"]'));
   assert.ok(document.querySelector('#profile-menu [data-theme-toggle]'));
   assert.equal(document.querySelector('#app-header .period-controls, #header-period'), null);
 });

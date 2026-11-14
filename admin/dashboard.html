@@ -55,6 +55,13 @@
             </div>
           </a>
         </div>
+        <section class="card" aria-labelledby="needs-review-title">
+          <div class="card-head"><h2 id="needs-review-title">Needs Review</h2></div>
+          <div class="actions dashboard-review-links">
+            <a class="button" href="maintenance.html#driver-reports"><span id="open-report-count">—</span> open driver reports</a>
+            <a class="button" href="dispatch.html#cancellation-requests"><span id="cancellation-request-count">—</span> pending cancellation requests</a>
+          </div>
+        </section>
         <div class="dashboard-layout">
           <div class="dashboard-primary">
             <section class="card">
@@ -69,15 +76,15 @@
               <p class="muted" id="weekly-summary"></p>
             </section>
             <section class="card">
-              <div class="card-head"><h2>Delivery Monitoring</h2></div>
+              <div class="card-head"><h2>Delivery Monitoring</h2><a class="button link" href="dispatch.html">Open Dispatch</a></div>
               <div id="delivery-monitor"></div>
             </section>
             <section class="card">
-              <div class="card-head"><h2>Driver Attendance Monitoring</h2></div>
+              <div class="card-head"><h2>Driver Attendance Monitoring</h2><a class="button link" href="attendance.html">Open Attendance</a></div>
               <div id="attendance-monitor"></div>
             </section>
             <section class="card">
-              <div class="card-head"><h2>Driver Maintenance Queue</h2></div>
+              <div class="card-head"><h2>Open Driver Reports</h2><a class="button link" href="maintenance.html#driver-reports">Review Reports</a></div>
               <div id="maintenance-queue"></div>
             </section>
           </div>

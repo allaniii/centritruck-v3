@@ -17,8 +17,7 @@ import { setupDriverAccounts } from './drivers.js';
 import { weeklyCodingRules } from '../../utils/coding-schedule.js';
 const context = await startPage();
 if (context) {
-  const account = $('#account-form'),
-    company = $('#company-form'),
+  const company = $('#company-form'),
     area = $('#area-form'),
     rule = $('#rule-form'),
     codingDefault = $('#coding-default-form');
@@ -80,10 +79,7 @@ if (context) {
     fillForm(rule, { active: true });
     rule.elements.area.focus();
   };
-  const prefs = await one('notification_preferences', 'profile_id', context.profile.id);
-  fillForm(account, { ...context.profile, ...prefs });
   fillForm(company, context.company);
-  handleForm(account, (data, id) => command('profile', data, id));
   async function reloadCompany() {
     context.company = await one('company_settings', 'id', true);
     fillForm(company, context.company);

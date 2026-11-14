@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { testCancellations } from './cancellation-database.mjs';
+import { testAccounts } from './account-database.mjs';
 
 const db = new PGlite();
 await db.exec(`
@@ -609,6 +610,7 @@ await fails(
 console.log('PASS aggregates and anonymous RPC/table denial');
 await fails(() => db.query('select public.check_driver_deletion($1)', [other]), /permission denied/);
 await testCancellations({ db, as, cmd, fails, admin, driver, other });
+await testAccounts({ db, as, cmd, fails, admin, driver, other });
 await db.close();
 console.log(
   'Database integration checks passed (PGlite PostgreSQL; hosted Auth/network/concurrency not simulated).',

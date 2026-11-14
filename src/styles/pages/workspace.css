@@ -1,4 +1,19 @@
 /* Shared inner-page composition. Colors, typography and behavior use existing components. */
+.account-workspace { max-width: 960px; }
+.account-workspace > .tabs { margin-bottom: 16px; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+.account-workspace > .tabs button { flex-shrink: 0; min-height: 44px; }
+.account-workspace .card { padding: 20px; }
+.account-workspace .card-head { margin-bottom: 16px; }
+.account-workspace fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.account-workspace .check-row { justify-content: flex-start; gap: 12px; min-height: 60px; padding-block: 10px; }
+.account-workspace .check-row small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.account-workspace .dialog-footer { justify-content: flex-start; }
+.account-password-fields { display: grid; gap: 8px; max-width: 560px; }
+.account-password-fields > label:not(:first-child) { margin-top: 10px; }
+.account-password { display: flex; align-items: stretch; gap: 8px; }
+.account-password input { min-width: 0; flex: 1; }
+.account-password .button, .account-workspace .dialog-footer .button { min-height: 44px; }
+.account-access summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
 .main > .page-header { margin-bottom: 16px; }
 .main .stack, .main .grid { gap: 16px; }
 .page-split {

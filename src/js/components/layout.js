@@ -131,6 +131,11 @@ export function mountLayout(profile, company) {
   const profileMenu = el('nav', 'profile-menu');
   profileMenu.id = 'profile-menu';
   profileMenu.setAttribute('aria-label', 'Account');
+  for (const [section, label] of [['profile', 'My Profile'], ['security', 'Password & Security'], ['preferences', 'Notification Preferences']]) {
+    const link = el('a', '', label);
+    link.href = appUrl(`${role}/account.html#${section}`);
+    profileMenu.append(link);
+  }
   const signout = button('Sign Out', signOut);
   signout.prepend(icon('logout'));
   const themeToggle = el('button', 'theme-switch');

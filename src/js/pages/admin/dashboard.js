@@ -50,9 +50,10 @@ if (context) {
       'coding_rules',
       'profiles',
       'drivers',
+      'cancellation_requests',
     ],
     async () => {
-      const [summary, trucks, dispatch, alerts, attendance, reports, drivers, available, running, servicing] = await Promise.all([
+      const [summary, trucks, dispatch, alerts, attendance, reports, drivers, available, running, servicing, cancellations] = await Promise.all([
         rpc('dashboard_summary'),
         list('truck_overview', { pageSize: 1, filters: [['is', 'archived_at', null]] }),
         list('dispatch_overview', { pageSize: 6, order: 'updated_at' }),
@@ -74,15 +75,18 @@ if (context) {
             ],
           ],
         }),
-        list('report_overview', { pageSize: 8, filters: [['neq', 'status', 'Resolved']] }),
+        list('report_overview', { pageSize: 8, filters: [['eq', 'status', 'Open']] }),
         list('driver_overview', { pageSize: 1, select: 'id', order: 'full_name' }),
         list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'Available']] }),
         list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'On Delivery']] }),
         list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'Under Maintenance']] }),
+        list('cancellation_requests', { pageSize: 1, select: 'id', filters: [['eq', 'status', 'Pending']] }),
       ]);
       setText('#total-trucks', summary.total_trucks);
       setText('#active-dispatches', summary.active_dispatches);
       setText('#maintenance-alerts', summary.maintenance_alerts);
+      setText('#open-report-count', reports.count);
+      setText('#cancellation-request-count', cancellations.count);
       const truck = trucks.rows[0];
       if (truck)
         details($('#truck-info'), [

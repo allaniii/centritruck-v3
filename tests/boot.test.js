@@ -41,7 +41,7 @@ test('Production HTML starts the correct portal module and clears the loading sc
   // Use Vite's actual HTML output: it replaces module scripts and drops their data attributes.
   const result = await build({ logLevel: 'silent', build: { write: false } });
   const pages = result.output.filter(file => /^(admin|driver)\/.*\.html$/.test(file.fileName));
-  assert.equal(pages.length, 13);
+  assert.equal(pages.length, 15);
   for (const page of pages) {
     const expected = `./pages/${page.fileName.replace(/\.html$/, '.js')}`
       .replace('/admin/drivers.js', '/admin/driver-directory.js');

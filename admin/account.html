@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="%BASE_URL%theme-init.js"></script>
+    <script type="module" src="/src/js/theme.js"></script>
+    <meta name="description" content="CentriTruck My Account" />
+    <title>My Account · CentriTruck</title>
+    <link rel="icon" href="/images/logo.jpg" type="image/jpeg" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/animations.css" />
+    <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
+    <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <style>
+      body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
+      #page-loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #f6f7f9); color: var(--ink, #171717); }
+    </style>
+    <noscript><style>body[data-loading] > :not(#page-loading) { visibility: visible; } #page-loading { display: none; }</style></noscript>
+  </head>
+  <body data-loading data-entry="./pages/admin/account.js" data-role="admin" data-page="account" data-title="My Account">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="app-header"></header>
+    <main id="main" class="main account-workspace">
+      <div class="page-header"><div><h1>My Account</h1><p class="muted">Manage your profile, password and personal notifications.</p></div></div>
+      <div class="tabs" role="tablist" aria-label="Account sections">
+        <button id="tab-profile" type="button" role="tab" data-tab="profile" aria-controls="panel-profile" aria-selected="true">Profile</button>
+        <button id="tab-security" type="button" role="tab" data-tab="security" aria-controls="panel-security" aria-selected="false">Password &amp; Security</button>
+        <button id="tab-preferences" type="button" role="tab" data-tab="preferences" aria-controls="panel-preferences" aria-selected="false">Notifications</button>
+      </div>
+      <section id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" data-panel="profile" class="stack">
+        <section class="card">
+          <div class="card-head"><h2>Profile Information</h2></div>
+          <form id="profile-form">
+            <div class="form-grid">
+              <label>Full name<input name="full_name" required maxlength="120" autocomplete="name" /></label>
+              <label>Sign-in email<input name="email" type="email" readonly autocomplete="email" /></label>
+            </div>
+            <p class="muted">Contact your administrator if your sign-in email needs to change.</p>
+            <div id="account-identity" class="details"></div>
+            <p class="form-message" role="alert"></p>
+            <div class="dialog-footer"><button type="submit" class="button primary">Save Profile</button></div>
+          </form>
+        </section>
+        <section class="card" id="driver-account" hidden>
+          <div class="card-head"><h2>Driver Details</h2></div>
+          <div class="details" id="driver-account-details"><p class="muted">Loading driver details…</p></div>
+          <p class="muted">Contact your administrator to update contact details, license information or truck assignments.</p>
+        </section>
+        <details class="card account-access"><summary>How your access works</summary><p id="access-description"></p><a id="administration-link" class="button" href="../admin/settings.html" hidden>Company &amp; Administration Settings</a></details>
+      </section>
+      <section id="panel-security" role="tabpanel" aria-labelledby="tab-security" data-panel="security" hidden>
+        <section class="card">
+          <div class="card-head"><h2>Change Password</h2></div>
+          <p class="muted">Confirm your current password, then choose a new password with 12 to 128 characters.</p>
+          <form id="password-form">
+            <div class="account-password-fields">
+              <label for="current-password">Current password</label>
+              <div class="account-password"><input id="current-password" name="current_password" type="password" required autocomplete="current-password" data-password-input data-password-label="current password" /><button type="button" class="button" data-password-toggle="current-password" aria-label="Show current password" aria-pressed="false">Show</button></div>
+              <label for="new-password">New password</label>
+              <div class="account-password"><input id="new-password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" data-password-input data-password-label="new password" /><button type="button" class="button" data-password-toggle="new-password" aria-label="Show new password" aria-pressed="false">Show</button></div>
+              <label for="confirm-password">Confirm new password</label>
+              <div class="account-password"><input id="confirm-password" name="confirm_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" data-password-input data-password-label="password confirmation" /><button type="button" class="button" data-password-toggle="confirm-password" aria-label="Show password confirmation" aria-pressed="false">Show</button></div>
+            </div>
+            <p class="form-message" role="alert"></p>
+            <div class="dialog-footer"><button type="submit" class="button primary">Change Password</button></div>
+          </form>
+          <p class="muted">If you have forgotten your current password, use Forgot password on the sign-in page.</p>
+        </section>
+      </section>
+      <section id="panel-preferences" role="tabpanel" aria-labelledby="tab-preferences" data-panel="preferences" hidden>
+        <section class="card">
+          <div class="card-head"><h2>Notification Preferences</h2></div>
+          <p class="muted">Choose which in-app notifications you receive. Delivery and maintenance records remain available in their modules.</p>
+          <div id="preferences-status" role="status"></div>
+          <form id="preferences-form">
+            <fieldset id="preference-fields" disabled><legend class="sr-only">Personal notification categories</legend>
+              <label class="check-row"><input type="checkbox" name="dispatch" checked /><span>Dispatch updates<small>Schedules, delivery status and cancellation requests.</small></span></label>
+              <label class="check-row"><input type="checkbox" name="maintenance" checked /><span>Maintenance alerts<small>Maintenance schedules and service updates.</small></span></label>
+              <label class="check-row"><input type="checkbox" name="reports" checked /><span>Driver reports<small>New maintenance reports and report updates.</small></span></label>
+              <p class="form-message" role="alert"></p>
+              <div class="dialog-footer"><button type="submit" class="button primary">Save Preferences</button></div>
+            </fieldset>
+          </form>
+        </section>
+      </section>
+    </main>
+    <noscript>Enable JavaScript to use CentriTruck.</noscript>
+    <div id="page-loading" role="status">Loading CentriTruck…</div>
+    <script type="module" src="/src/js/boot.js"></script>
+  </body>
+</html>
