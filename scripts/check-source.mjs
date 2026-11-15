@@ -45,7 +45,9 @@ assert.ok(
   walk('supabase/migrations').some((p) => p.endsWith('.sql')),
   'Missing migration',
 );
-if (existsSync('dist')) {
+const checkBuild = process.argv.includes('--build');
+if (checkBuild) {
+  assert.ok(existsSync('dist'), 'Missing build output: run npm run build first');
   assert.equal(
     pages.filter((p) => existsSync(`dist/${p}`)).length,
     pages.length,
@@ -58,5 +60,5 @@ if (existsSync('dist')) {
     );
 }
 console.log(
-  `PASS ${pages.length} HTML entries: viewport, unique IDs, local links; JavaScript syntax; migration presence; build isolation.`,
+  `PASS ${pages.length} HTML entries: viewport, unique IDs, local links; JavaScript syntax; migration presence${checkBuild ? '; build isolation' : ''}.`,
 );

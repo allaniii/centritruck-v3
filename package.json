@@ -14,7 +14,8 @@
     "test:database": "node tests/database.mjs",
     "test:live": "node tests/live-security.mjs",
     "check": "node scripts/check-source.mjs",
-    "verify": "npm run check && npm test && npm run test:database && npm run test:restore && npm run build",
+    "check:build": "node scripts/check-source.mjs --build",
+    "verify": "npm run check && npm test && npm run test:database && npm run test:restore && npm run build && npm run check:build",
     "test:restore": "node tests/restore.mjs",
     "profile:workflows": "node scripts/profile-workflows.mjs",
     "storage:audit": "node scripts/cleanup-uploads.mjs"
