@@ -42,11 +42,16 @@ test('Admin dashboard actually initializes the activity module and keeps its dri
   const document = dom(readFileSync('admin/dashboard.html', 'utf8'));
   const calls = [];
   const reviewQueries = [];
+  const routeQueries = [];
   let refreshDashboard;
   globalThis.__adminActivityTest = {
     app: { startPage: async () => ({ profile: { role: 'admin' } }) },
     api: {
       list: async (table, options) => {
+        if (table === 'dispatch_overview' && options.select === 'id') {
+          routeQueries.push(options);
+          return { rows: [{ id: 'running-trip' }], count: 7 };
+        }
         if (table === 'report_overview' || table === 'cancellation_requests') {
           reviewQueries.push({ table, options });
           return { rows: [], count: table === 'report_overview' ? 12 : 3 };
@@ -87,6 +92,11 @@ test('Admin dashboard actually initializes the activity module and keeps its dri
   finally { hooks.deregister(); }
   assert.equal(document.querySelector('#open-report-count').textContent, '12');
   assert.equal(document.querySelector('#cancellation-request-count').textContent, '3');
+  assert.equal(document.querySelector('#on-route-count').textContent, '7');
+  assert.deepEqual(routeQueries[0].filters, [['in', 'status', ['On the Way', 'Not Yet Delivered']]]);
+  assert.equal(document.querySelector('#on-route-count').closest('a').getAttribute('href'), 'dispatch.html?status=on-route');
+  assert.equal(document.querySelector('.dashboard-metrics').nextElementSibling.id, 'needs-attention');
+  assert.equal(document.querySelector('#needs-review-title'), null);
   assert.deepEqual(reviewQueries[0].options.filters, [['eq', 'status', 'Open']]);
   assert.deepEqual(reviewQueries[1].options.filters, [['eq', 'status', 'Pending']]);
   assert.equal(document.querySelector('#open-report-count').closest('a').getAttribute('href'), 'maintenance.html#driver-reports');

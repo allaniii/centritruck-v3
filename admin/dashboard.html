@@ -36,7 +36,7 @@
         <div class="page-actions"></div>
       </div>
       <div class="stack dashboard-content">
-        <div class="grid three dashboard-metrics">
+        <div class="grid four dashboard-metrics">
           <a class="card stat card-link" href="trucks.html" aria-label="Total trucks: open Truck Management">
             <div class="stat-icon green" data-icon="truck"></div>
             <div>
@@ -51,6 +51,13 @@
               <small>Active Dispatch</small>
             </div>
           </a>
+          <a class="card stat card-link" href="dispatch.html?status=on-route" aria-label="On Route: view trips underway">
+            <div class="stat-icon green" data-icon="dispatch"></div>
+            <div>
+              <div class="stat-value" id="on-route-count">—</div>
+              <small>On Route</small>
+            </div>
+          </a>
           <a class="card stat card-link" href="maintenance.html" aria-label="Maintenance alerts: open Maintenance">
             <div class="stat-icon red" data-icon="maintenance"></div>
             <div>
@@ -59,13 +66,7 @@
             </div>
           </a>
         </div>
-        <section class="card" aria-labelledby="needs-review-title">
-          <div class="card-head"><h2 id="needs-review-title">Needs Review</h2></div>
-          <div class="actions dashboard-review-links">
-            <a class="button" href="maintenance.html#driver-reports"><span id="open-report-count">—</span> open driver reports</a>
-            <a class="button" href="dispatch.html#cancellation-requests"><span id="cancellation-request-count">—</span> pending cancellation requests</a>
-          </div>
-        </section>
+        <section id="needs-attention" class="card attention-card" aria-label="Needs Attention"></section>
         <div class="dashboard-layout">
           <div class="dashboard-primary">
             <section class="card">

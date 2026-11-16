@@ -11,9 +11,7 @@ import { dateTime, time, date } from '../../utils/format.js';
 import { needsAttention } from '../../components/needs-attention.js';
 const context = await startPage();
 if (context) {
-  const attentionTarget = el('section');
-  $('.page-header').after(attentionTarget);
-  const attention = needsAttention(attentionTarget);
+  const attention = needsAttention($('#needs-attention'));
   const operations = operationsChart({ canvas: $('#weekly-chart'), summary: $('#weekly-summary') });
   const activity = drivingActivity($('#activity-heatmap'), { driverSelect: $('#activity-driver') });
   const quick = el('div', 'quick-action-menu');
@@ -57,7 +55,7 @@ if (context) {
       'cancellation_requests',
     ],
     async () => {
-      const [summary, trucks, dispatch, alerts, attendance, reports, drivers, available, running, servicing, cancellations] = await Promise.all([
+      const [summary, trucks, dispatch, alerts, attendance, reports, drivers, available, running, servicing, cancellations, onRoute] = await Promise.all([
         rpc('dashboard_summary'),
         list('truck_overview', { pageSize: 1, filters: [['is', 'archived_at', null]] }),
         list('dispatch_overview', { pageSize: 6, order: 'updated_at' }),
@@ -85,10 +83,12 @@ if (context) {
         list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'On Delivery']] }),
         list('truck_overview', { pageSize: 1, select: 'id', filters: [['is', 'archived_at', null], ['eq', 'status', 'Under Maintenance']] }),
         list('cancellation_requests', { pageSize: 1, select: 'id', filters: [['eq', 'status', 'Pending']] }),
+        list('dispatch_overview', { pageSize: 1, select: 'id', filters: [['in', 'status', ['On the Way', 'Not Yet Delivered']]] }),
       ]);
       await attention.load();
       setText('#total-trucks', summary.total_trucks);
       setText('#active-dispatches', summary.active_dispatches);
+      setText('#on-route-count', onRoute.count);
       setText('#maintenance-alerts', summary.maintenance_alerts);
       setText('#open-report-count', reports.count);
       setText('#cancellation-request-count', cancellations.count);

@@ -56,9 +56,18 @@ body[data-role='driver'] .page-secondary #coding-details { grid-template-columns
 .delivery-schedule-picker { display: grid; gap: 7px; margin-bottom: 10px; }
 .delivery-schedule-picker select { min-width: 0; width: 100%; }
 .schedule-picker-note { margin-bottom: 18px; font-size: 12px; }
-.maintenance-inboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .maintenance-inbox { min-width: 0; }
-.maintenance-filters { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 1.5fr) repeat(2, minmax(135px, .8fr)) auto; gap: 10px; align-items: end; margin: 0; }
+.maintenance-metric { color: var(--ink); text-align: left; width: 100%; }
+html .maintenance-metric:hover { border-color: var(--accent-text); box-shadow: var(--shadow-hover); }
+.maintenance-tabs { width: max-content; margin-bottom: 18px; scroll-margin-top: 20px; }
+.maintenance-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; flex: 0 0 auto; }
+html .maintenance-tabs [aria-selected='true'] .badge { color: inherit; background: #0002; box-shadow: none; }
+.maintenance-panel { min-width: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.maintenance-panel-description { margin: 0 0 12px; font-size: 13px; }
+.maintenance-panel .card-head { flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.maintenance-panel .card-head > .muted { font-size: 12px; }
+.maintenance-workspace .maintenance-records .pager { padding: 0; }
+.maintenance-filters { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(180px, 1.4fr) repeat(2, minmax(135px, .8fr)) minmax(160px, 1fr) auto; gap: 10px; align-items: end; margin: 0 0 16px; }
 .maintenance-filters label { display: grid; gap: 5px; font-size: 12px; min-width: 0; }
 .maintenance-filters input, .maintenance-filters select { width: 100%; min-width: 0; }
 .maintenance-filters > p { grid-column: 1 / -1; margin: 0; font-size: 11px; }
@@ -70,6 +79,24 @@ body[data-role='driver'] .page-secondary #coding-details { grid-template-columns
 .maintenance-report-description summary { cursor: pointer; font-size: 13px; padding-block: 8px; }
 .maintenance-records .tabs { margin-bottom: 16px; }
 .maintenance-inbox .pager { flex-wrap: wrap; gap: 8px; }
+.maintenance-inbox .pager > span { margin-right: auto; }
+.maintenance-inbox .pager { justify-content: flex-end; }
+.fleet-attention-actions { margin-top: 14px; }
+.maintenance-panel .fleet-attention-item { padding: 0; }
+.maintenance-panel .fleet-attention-item > summary { display: grid; grid-template-columns: minmax(200px, 1.1fr) minmax(170px, 1fr) minmax(110px, .6fr) auto; gap: 16px; padding: 14px 12px; color: var(--ink); border-radius: 10px; list-style: none; }
+.fleet-attention-item > summary::-webkit-details-marker { display: none; }
+.maintenance-panel .fleet-attention-item > summary:hover { background: var(--surface-raised); }
+.maintenance-panel .fleet-attention-item > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.fleet-attention-identity { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.fleet-attention-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.fleet-attention-status .badge { white-space: normal; }
+.fleet-attention-work { display: grid; gap: 4px; }
+.fleet-attention-work, .fleet-attention-trips { color: var(--muted); font-size: 12px; }
+.fleet-attention-toggle { display: flex; align-items: center; justify-self: end; gap: 6px; color: var(--accent-text); font-size: 12px; }
+.fleet-attention-item[open] > summary .fleet-attention-toggle .icon { transform: rotate(90deg); }
+.maintenance-panel .fleet-attention-item[open] { padding-bottom: 16px; }
+.maintenance-panel .fleet-attention-item > :not(summary) { margin-left: 12px; margin-right: 12px; }
+.maintenance-panel .attention-issue > .badge { justify-self: start; }
 .delivery-queue-count { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .delivery-stack-stage { --card-peek: clamp(34px, 12%, 110px); --queue-depth: 0; position: relative; padding: calc(var(--queue-depth) * 12px) calc(var(--queue-depth) * var(--card-peek)) 8px 0; isolation: isolate; touch-action: pan-y; overflow-x: clip; }
 .delivery-stack-front { position: relative; z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-wrap: anywhere; box-shadow: 0 8px 20px #00000014; }
@@ -82,9 +109,31 @@ body[data-role='driver'] .page-secondary #coding-details { grid-template-columns
 .delivery-neighbor-code { font-size: 10px; color: var(--muted); }
 .delivery-stack-peek:hover { border-color: var(--accent); background: var(--accent-soft); }
 .delivery-stack-peek:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -3px; }
-#maintenance-reports .maintenance-inbox-item { padding: 20px 0; }
-#maintenance-reports .maintenance-item-heading { align-items: flex-start; gap: 10px; }
-#maintenance-reports .maintenance-item-heading > strong { flex-basis: 100%; }
+#driver-reports { container-type: inline-size; container-name: driver-reports; }
+#maintenance-reports .maintenance-report-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 4px 20px; padding: 12px 0; }
+.maintenance-report-info { min-width: 0; }
+.maintenance-report-info p { margin: 5px 0 0; }
+.maintenance-report-status { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.maintenance-report-status .badge { white-space: normal; }
+.maintenance-report-status .priority-review small { color: var(--muted); font-size: 12px; }
+.maintenance-report-actions { justify-content: flex-start; gap: 8px; }
+.maintenance-report-actions .button { min-height: 44px; padding: 10px 12px; }
+.maintenance-report-row .maintenance-report-description { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.maintenance-report-row .maintenance-report-description summary { min-height: 44px; line-height: 28px; }
+.maintenance-report-row .maintenance-report-description p { margin: 4px 0 0; white-space: pre-wrap; }
+#maintenance-reports .pager { justify-content: flex-end; }
+#maintenance-reports .pager > span { margin-right: auto; }
+@container driver-reports (min-width: 440px) {
+  #maintenance-reports .maintenance-report-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .maintenance-report-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@container driver-reports (min-width: 660px) {
+  #maintenance-reports .maintenance-report-row { grid-template-columns: minmax(0, 1fr) 130px auto; }
+  .maintenance-report-actions { grid-column: auto; }
+}
+@container driver-reports (min-width: 900px) {
+  #maintenance-reports .maintenance-report-row { grid-template-columns: minmax(240px, 1fr) minmax(200px, .7fr) auto; }
+}
 .delivery-stack-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .delivery-number { color: var(--accent-text); font-size: 12px; }
 .delivery-stack-front h3 { margin: 10px 0 4px; }
@@ -137,7 +186,7 @@ body[data-role='driver']:is([data-page='maintenance'], [data-page='attendance'])
 @media (max-width: 540px) { .dispatch-summary { grid-template-columns: minmax(0,1fr); } .dispatch-filters > .button { width: 100%; } }
 
 @media (max-width: 1100px) {
-  .maintenance-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .maintenance-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .delivery-workspace { grid-template-areas: 'selection' 'actions' 'map' 'coding' 'history'; }
   .delivery-selection { grid-area: selection; }
   .delivery-actions { grid-area: actions; }
@@ -154,11 +203,15 @@ body[data-role='driver']:is([data-page='maintenance'], [data-page='attendance'])
   body[data-role='driver'] .page-secondary #coding-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 800px) {
+  .maintenance-panel .fleet-attention-item > summary { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .fleet-attention-identity { grid-column: 1; grid-row: 1; }
+  .fleet-attention-toggle { grid-column: 2; grid-row: 1; }
+  .fleet-attention-work { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .fleet-attention-trips { grid-column: 1 / -1; }
   body[data-role='driver'] .status-choices { gap: 8px; }
   body[data-role='driver'] .status-choices label { min-height: 48px; padding: 10px; }
   body[data-role='driver'] .actions.wide > .button { min-height: 48px; }
   .delivery-map .route-map { height: 260px; }
-  .maintenance-inboxes { grid-template-columns: minmax(0, 1fr); }
   .maintenance-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .maintenance-search { grid-column: 2; }
   .settings-form-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }

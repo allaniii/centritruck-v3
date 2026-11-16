@@ -1,7 +1,8 @@
-import { el, badge, button, details, confirmAction, showDialog } from './ui.js';
+import { el, badge, button, details, confirmAction, showDialog, icon } from './ui.js';
 import { command, exportRows } from '../services/api.js';
 import { requireClient } from '../lib/supabase-client.js';
 import { dateTime, date, money } from '../utils/format.js';
+import { fleetAttentionTrucks } from '../utils/maintenance-filters.js';
 const historyRequests = new WeakMap();
 
 export function reportPriority(row) {
@@ -24,33 +25,89 @@ export async function viewMaintenancePhoto(row) {
   showDialog(dialog);
 }
 
-export function renderFleetAttention(target, trucks, reports, dispatches, refresh) {
-  const candidates = trucks.filter(truck => truck.base_status === 'Out of Service' || truck.status === 'Under Maintenance' || reports.some(report => report.truck_id === truck.id));
+export function renderFleetAttention(target, trucks, reports, dispatches, refresh, { services = [], onSchedule, reportActions, serviceActions } = {}) {
+  const candidates = fleetAttentionTrucks(trucks, reports, services);
   const items = candidates.map(truck => {
     const panel = el('details', 'fleet-attention-item');
+    panel.dataset.recordId = truck.id;
     const issues = reports.filter(report => report.truck_id === truck.id);
+    const work = services.filter(service => service.truck_id === truck.id);
     const affected = dispatches.filter(row => row.truck_id === truck.id);
     const summary = el('summary');
-    summary.append(el('strong', '', `${truck.code} · ${truck.plate}`), badge(truck.status), el('small', '', `${issues.length} open reports · ${affected.length} open trips`));
+    const identity = el('div', 'fleet-attention-identity');
+    const statuses = el('div', 'fleet-attention-status');
+    statuses.append(badge(truck.status));
+    if (['Due Soon', 'Overdue'].includes(truck.maintenance_status)) statuses.append(badge(truck.maintenance_status));
+    identity.append(el('strong', '', `${truck.code} · ${truck.plate}`), statuses);
+    const maintenance = el('div', 'fleet-attention-work');
+    maintenance.append(el('span', '', `${issues.length} unresolved ${issues.length === 1 ? 'report' : 'reports'}`), el('span', '', `${work.length} active ${work.length === 1 ? 'service' : 'services'}`));
+    const trips = el('span', 'fleet-attention-trips', `${affected.length} open ${affected.length === 1 ? 'trip' : 'trips'}`);
+    const toggle = el('span', 'fleet-attention-toggle');
+    toggle.append(el('span', '', 'Details'), icon('chevron'));
+    summary.append(identity, maintenance, trips, toggle);
     panel.append(summary);
+    const body = el('div', 'fleet-attention-body');
+    const serviceDate = el('div', 'fleet-attention-meta');
+    serviceDate.append(icon('clock'), el('span', 'muted', 'Next service:'), el('strong', '', truck.next_maintenance ? date(truck.next_maintenance) : 'Not configured'));
+    body.append(serviceDate);
+    const reportSection = el('section', 'fleet-attention-section');
+    reportSection.setAttribute('aria-label', 'Driver reports');
+    reportSection.append(el('h3', 'fleet-section-heading', `Driver reports (${issues.length})`));
     issues.forEach(issue => {
-      const row = el('div', 'attention-issue');
-      row.append(el('strong', '', `${issue.code} · ${issue.category}`), reportPriority(issue), el('p', 'muted', issue.description));
-      panel.append(row);
+      const row = el('div', 'attention-issue fleet-detail-row');
+      const copy = el('div', 'fleet-detail-copy');
+      copy.append(el('strong', '', `${issue.code} · ${issue.category}`), el('p', 'muted', issue.description));
+      const priority = el('div', 'fleet-detail-status');
+      priority.append(reportPriority(issue));
+      row.append(copy, priority);
+      if (reportActions) {
+        const controls = reportActions(issue);
+        controls.classList.add('fleet-detail-actions');
+        row.append(controls);
+      }
+      reportSection.append(row);
     });
+    if (issues.length) body.append(reportSection);
+    const serviceSection = el('section', 'fleet-attention-section');
+    serviceSection.setAttribute('aria-label', 'Active maintenance');
+    serviceSection.append(el('h3', 'fleet-section-heading', `Active maintenance (${work.length})`));
+    work.forEach(service => {
+      const row = el('div', 'attention-issue fleet-detail-row');
+      const copy = el('div', 'fleet-detail-copy');
+      copy.append(el('strong', '', `${service.code} · ${service.service_type}`), el('p', 'muted', `Scheduled: ${date(service.starts_at)}`));
+      const status = el('div', 'fleet-detail-status');
+      status.append(badge(service.status), badge(service.priority));
+      row.append(copy, status);
+      if (serviceActions) {
+        const controls = el('div', 'actions fleet-detail-actions');
+        controls.append(serviceActions(service));
+        row.append(controls);
+      }
+      serviceSection.append(row);
+    });
+    if (work.length) body.append(serviceSection);
+    const footer = el('div', 'fleet-attention-footer');
+    footer.append(el('h3', '', 'Truck actions'));
+    const actions = el('div', 'actions fleet-attention-actions');
+    if (onSchedule) actions.append(button('Schedule Maintenance', () => onSchedule(truck)));
     if (affected.length) {
       const link = el('a', 'button', `Review ${affected.length} affected ${affected.length === 1 ? 'trip' : 'trips'}`);
       link.href = `dispatch.html?truck=${encodeURIComponent(truck.id)}`;
-      panel.append(link);
+      actions.append(link);
     }
-    panel.append(button(truck.base_status === 'Out of Service' ? 'Return to service' : 'Mark unavailable', async () => {
+    const availability = button(truck.base_status === 'Out of Service' ? 'Return to service' : 'Mark unavailable', async () => {
       const available = truck.base_status === 'Out of Service';
       if (!await confirmAction(available ? 'Return truck to service?' : 'Mark truck unavailable?', available
         ? 'Confirm this truck has been assessed and can return to service. Open reports remain in the queue.'
         : 'New departures will be blocked. Existing trips stay open; review and reschedule or cancel them explicitly.')) return;
       await command('truck_availability', { id: truck.id, base_status: available ? 'Available' : 'Out of Service' });
       await refresh();
-    }, truck.base_status === 'Out of Service' ? '' : 'danger'));
+    }, truck.base_status === 'Out of Service' ? '' : 'danger');
+    availability.classList.add('fleet-availability-action');
+    actions.append(availability);
+    footer.append(actions);
+    body.append(footer);
+    panel.append(body);
     return panel;
   });
   target.replaceChildren(...(items.length ? items : [el('p', 'muted', 'No trucks currently need fleet attention.')]));

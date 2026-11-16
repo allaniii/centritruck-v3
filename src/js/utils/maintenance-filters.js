@@ -42,3 +42,27 @@ export function matchingMaintenanceTrucks(values, trucks, reports, services) {
   ]);
   return trucks.filter(row => ids.has(row.id));
 }
+
+export function fleetAttentionTrucks(trucks, reports, services = []) {
+  return trucks.filter(truck => truck.base_status === 'Out of Service'
+    || truck.status === 'Under Maintenance'
+    || ['Due Soon', 'Overdue'].includes(truck.maintenance_status)
+    || reports.some(report => report.truck_id === truck.id)
+    || services.some(service => service.truck_id === truck.id));
+}
+
+export function filterFleetAttention(values, trucks, reports, services) {
+  maintenanceQuery(values, 'alerts'); // Validate the date range before filtering cached fleet context.
+  const candidates = fleetAttentionTrucks(trucks, reports, services);
+  const matching = matchingMaintenanceTrucks({ ...values, from: '', to: '' }, candidates, reports, services);
+  return matching.filter(truck => {
+    const nextService = truck.next_maintenance?.slice(0, 10);
+    if ((values.from || values.to) && !nextService) return false;
+    if (values.from && nextService < values.from || values.to && nextService > values.to) return false;
+    const pending = reports.filter(row => row.truck_id === truck.id && ['Open', 'Reviewed'].includes(row.status));
+    const active = services.filter(row => row.truck_id === truck.id);
+    if (values.scope === 'repairs') return pending.length > 0 || active.length > 0;
+    if (values.scope === 'urgent') return [...pending, ...active].some(row => row.priority === 'Urgent');
+    return true;
+  });
+}

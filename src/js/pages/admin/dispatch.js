@@ -313,6 +313,7 @@ if (context) {
     options(filters.elements.truck_id, fleet.rows, row => `${row.code} · ${row.plate}`, 'All trucks');
     if (!filters.dataset.scopeLoaded) {
       filters.elements.truck_id.value = new URLSearchParams(location.search).get('truck') || '';
+      if (new URLSearchParams(location.search).get('status') === 'on-route') filters.elements.status.value = 'on-route';
       filters.dataset.scopeLoaded = 'true';
     }
     renderFleet('scheduled', scheduled.rows, scheduled.count, 'scheduled trips', 'No trips are scheduled.', row => `${dateTime(row.starts_at)} · ${row.destination}`);

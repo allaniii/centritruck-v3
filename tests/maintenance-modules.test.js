@@ -4,33 +4,72 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 import * as ui from '../src/js/components/ui.js';
-const tick = () => new Promise(resolve => setImmediate(resolve));
+import { reportPriority, renderFleetAttention } from '../src/js/components/maintenance-workflow.js';
+const tick = () => new Promise(resolve => setTimeout(resolve, 5));
+let instance = 0;
 
-test('one maintenance filter strip updates alerts, reports, services and fleet context together', async () => {
+async function setup({ hash = '', search = '' } = {}) {
   const { document, window } = parseHTML(readFileSync('admin/maintenance.html', 'utf8'));
-  Object.assign(globalThis, { document, window, Node: window.Node, location: { search: '' } });
+  const location = { hash, search };
+  Object.assign(globalThis, { document, window, Node: window.Node, location });
+  window.scrollY = 0;
+  window.scrollTo = ({ top }) => { window.scrollY = top; };
+  window.history = { replaceState: (_state, _title, url) => { location.hash = url; } };
+  window.HTMLElement.prototype.scrollIntoView = () => {};
   for (const form of document.querySelectorAll('form')) {
     const fields = [...form.querySelectorAll('input,select,textarea,button')];
     for (const field of fields) {
       if (field.name) fields[field.name] = field;
       if (field.tagName === 'SELECT') {
-        let value = field.querySelector('option')?.getAttribute('value') ?? field.querySelector('option')?.textContent ?? '';
+        let value = '';
         Object.defineProperty(field, 'value', { get: () => value, set: next => { value = next; }, configurable: true });
       }
     }
     form.elements = fields;
+    form.reset = () => {
+      if (!form.dispatchEvent(new window.Event('reset', { cancelable: true }))) return;
+      fields.forEach(field => { if (field.name) field.value = ''; });
+    };
   }
+  const trucks = [
+    { id: 'due', code: 'TRK-DUE', plate: 'DUE', maintenance_status: 'Overdue', next_maintenance: '2026-11-12', status: 'Available' },
+    { id: 'reports', code: 'TRK-REPORTS', plate: 'RPT', status: 'Available' },
+    { id: 'service', code: 'TRK-SERVICE', plate: 'SVC', status: 'Under Maintenance', next_maintenance: '2026-11-20' },
+    { id: 'unavailable', code: 'TRK-OUT', plate: 'OUT', status: 'Out of Service', base_status: 'Out of Service' },
+  ];
+  const reports = Array.from({ length: 12 }, (_, i) => ({ id: `report-${i}`, code: `MR-${i}`, truck_id: 'reports', truck_code: 'TRK-REPORTS', plate: 'RPT', category: 'Engine', description: `Engine problem ${i}`, driver_name: 'Driver', status: 'Open', priority: i ? 'High' : 'Urgent', created_at: '2026-11-12T00:00:00Z' }));
+  reports.push({ ...reports[0], id: 'reviewed', status: 'Reviewed', priority: 'High', truck_id: 'service' });
+  const services = Array.from({ length: 22 }, (_, i) => ({ id: `service-${i}`, code: `MS-${i}`, truck_id: 'service', truck_code: 'TRK-SERVICE', service_type: 'Engine service', starts_at: '2026-11-12T00:00:00Z', ends_at: '2026-11-13T00:00:00Z', priority: i ? 'Medium' : 'Urgent', status: 'Scheduled' }));
+  services.push({ ...services[0], id: 'running', status: 'In Progress', priority: 'Low' }, { ...services[0], id: 'done', status: 'Completed' }, { ...services[0], id: 'cancelled', status: 'Cancelled' });
+  const data = { truck_overview: trucks, report_overview: reports, service_overview: services, dispatch_overview: [{ id: 'trip', truck_id: 'reports', status: 'Scheduled' }] };
   const reads = [];
-  const pendingStatuses = ['Open', 'Reviewed'];
-  const load = async (table, options) => { reads.push({ table, options }); return []; };
-  globalThis.__maintenanceModules = {
+  let refresh, failReports = false;
+  const load = (table, options = {}) => {
+    reads.push({ table, options });
+    if (failReports && table === 'report_overview' && options.filters?.some(([method]) => method === 'eq')) throw new Error('Reports offline');
+    return (data[table] || []).filter(row => (options.filters || []).every(([method, key, value]) => {
+      if (method === 'eq') return row[key] === value;
+      if (method === 'neq') return row[key] !== value;
+      if (method === 'in') return value.includes(row[key]);
+      if (method === 'is') return row[key] == null;
+      if (method === 'gte') return Date.parse(row[key]) >= Date.parse(value);
+      if (method === 'lt') return Date.parse(row[key]) < Date.parse(value);
+      return true;
+    }) && (!options.search || options.searchColumns.some(key => String(row[key] || '').toLowerCase().includes(options.search.toLowerCase()))));
+  };
+  const id = ++instance, key = `__maintenanceTabs${id}`;
+  globalThis[key] = {
     app: { startPage: async () => ({}) },
-    ui: { ...ui, handleForm: () => {}, options: () => {} },
-    api: { exportRows: load, list: async (table, options) => ({ rows: await load(table, options), count: 0 }), command: async () => {} },
-    maintenance: { maintenanceSummary: async () => ({ scheduled_services: 0, open_repairs: 0, urgent_maintenance: 0 }), pendingReportStatuses: pendingStatuses },
+    ui: { ...ui, handleForm: () => {}, options: () => {}, showDialog: dialog => { dialog.open = true; } },
+    api: {
+      exportRows: async (table, options) => load(table, options),
+      list: async (table, options) => { const rows = load(table, options); const start = (options.page || 0) * options.pageSize; return { rows: rows.slice(start, start + options.pageSize), count: rows.length }; },
+      command: async () => {}, one: async (table, _key, value) => data[table].find(row => row.id === value),
+    },
+    maintenance: { maintenanceSummary: async () => ({ scheduled_services: 22, open_repairs: 36, urgent_maintenance: 2 }), pendingReportStatuses: ['Open', 'Reviewed'] },
     client: { requireClient: () => ({}) },
-    workflow: { reportPriority: () => document.createElement('span'), renderFleetAttention: () => {}, viewMaintenancePhoto: () => {} },
-    realtime: { liveUpdates: async (_tables, refresh) => refresh() },
+    workflow: { reportPriority, renderFleetAttention, viewMaintenancePhoto: () => {} },
+    realtime: { liveUpdates: async (_tables, fn) => { refresh = fn; await fn(); } },
   };
   const replacements = {
     '/app.js': ['app', 'startPage'],
@@ -44,60 +83,114 @@ test('one maintenance filter strip updates alerts, reports, services and fleet c
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
       const result = nextResolve(specifier, context);
-      if (Object.keys(replacements).some(suffix => result.url.endsWith(suffix))) return { ...result, url: result.url + '?maintenance-modules' };
+      if ([...Object.keys(replacements), '/components/table.js', '/components/maintenance-inbox.js'].some(suffix => result.url.endsWith(suffix))) return { ...result, url: result.url + `?maintenance-tabs-${id}` };
       return result;
     },
     load(url, context, nextLoad) {
       const match = Object.entries(replacements).find(([suffix]) => url.split('?')[0].endsWith(suffix));
       if (!match) return nextLoad(url, context);
-      const [, [key, names]] = match;
-      return { format: 'module', shortCircuit: true, source: `export const {${names}} = globalThis.__maintenanceModules.${key};` };
+      const [, [part, names]] = match;
+      return { format: 'module', shortCircuit: true, source: `export const {${names}} = globalThis.${key}.${part};` };
     },
   });
-  try { await import('../src/js/pages/admin/maintenance.js'); }
+  try { await import(`../src/js/pages/admin/maintenance.js?tabs-${id}`); }
   finally { hooks.deregister(); }
-  assert.deepEqual([...document.querySelectorAll('.maintenance-records [data-tab]')].map(node => node.dataset.tab), ['schedule', 'history']);
-  assert.equal(document.querySelector('#report-status-tabs'), null);
-  assert.ok(reads.some(read => read.table === 'report_overview' && read.options.filters.some(filter => filter[0] === 'eq' && filter[1] === 'status' && filter[2] === 'Open')));
-  assert.ok(reads.some(read => read.table === 'truck_overview' && read.options.order === 'next_maintenance'));
-  assert.equal(document.querySelectorAll('main form').length, 1);
   const filters = document.querySelector('#filters');
-  assert.equal(filters.closest('.maintenance-inbox'), null);
+  return {
+    document, window, reads, filters, refresh: () => refresh(), failReports: value => { failReports = value; },
+    select: value => document.querySelector(`[data-tab="${value}"]`).click(),
+    filter: async values => { for (const [name, value] of Object.entries(values)) filters.elements[name].value = value; filters.dispatchEvent(new window.Event('change')); await tick(); },
+  };
+}
+
+test('Maintenance has four exclusive views, global counts and consolidated truck entries', async () => {
+  const { document, select, filters, window } = await setup();
+  assert.deepEqual([...document.querySelectorAll('[data-tab]')].map(node => node.dataset.tab), ['alerts', 'reports', 'schedule', 'history']);
+  assert.deepEqual([...document.querySelectorAll('[data-panel]')].filter(node => !node.hidden).map(node => node.id), ['alerts']);
+  assert.equal(document.querySelector('#fleet-attention'), null);
+  assert.equal(document.querySelector('#alerts-count').textContent, '4');
+  assert.equal(document.querySelector('#reports-count').textContent, '12');
+  assert.equal(document.querySelectorAll('#maintenance-alerts .fleet-attention-item').length, 4);
+  const due = document.querySelector('[data-record-id="due"]');
+  assert.match(due.textContent, /Overdue.*Next service:/);
+  assert.ok([...due.querySelectorAll('button')].some(node => node.textContent.includes('Schedule Maintenance')));
+  const truck = document.querySelector('[data-record-id="reports"]');
+  assert.equal(truck.querySelector('a').getAttribute('href'), 'dispatch.html?truck=reports');
+  assert.equal(truck.querySelectorAll('.attention-issue').length, 12);
+  select('reports');
+  assert.equal(document.querySelector('#driver-reports').hidden, false);
+  assert.equal(document.querySelector('#alerts').hidden, true);
+  assert.equal(document.querySelector('#maintenance-from-label').textContent, 'Reported from');
+  assert.equal(filters.getAttribute('aria-label'), 'Filter Driver Reports');
+  const event = new window.Event('keydown'); event.key = 'ArrowRight';
+  document.querySelector('#reports-tab').dispatchEvent(event);
+  assert.equal(document.querySelector('#schedule-tab').getAttribute('aria-selected'), 'true');
+  assert.equal(document.querySelector('#schedule').hidden, false);
+});
+
+test('Tab filters, pagination and scroll survive switching and realtime refresh', async () => {
+  const { document, select, filter, filters, window, reads, refresh } = await setup();
+  select('reports');
+  await filter({ search: 'Engine', from: '2026-11-12', to: '2026-11-12' });
+  document.querySelector('#maintenance-reports .pager button:last-child').click(); await tick();
+  const page = document.querySelector('#maintenance-reports .pager span').textContent;
+  assert.match(page, /^6–10/);
+  window.scrollY = 420;
+  select('schedule');
+  assert.equal(filters.elements.search.value, '');
+  document.querySelector('#maintenance-table .pager button:last-child').click(); await tick();
+  assert.match(document.querySelector('#maintenance-table .pager span').textContent, /^21–23/);
+  select('history'); await filter({ scope: 'Completed' });
+  assert.equal(document.querySelectorAll('#maintenance-history-table tbody tr').length, 1);
+  select('reports');
+  assert.equal(window.scrollY, 420);
+  assert.equal(filters.elements.search.value, 'Engine');
+  assert.equal(filters.elements.from.value, '2026-11-12');
+  assert.equal(document.querySelector('#maintenance-reports .pager span').textContent, page);
+  await refresh();
+  assert.equal(document.querySelector('#maintenance-reports .pager span').textContent, page);
+  select('schedule');
+  assert.match(document.querySelector('#maintenance-table .pager span').textContent, /^21–23/);
+  select('history'); assert.equal(filters.elements.scope.value, 'Completed');
   reads.length = 0;
-  filters.elements.truck_id.value = 'truck-2';
-  filters.elements.search.value = 'Engine';
-  filters.elements.from.value = '2026-11-12';
-  filters.elements.to.value = '2026-11-13';
-  filters.dispatchEvent(new window.Event('change')); await tick();
-  for (const table of ['truck_overview', 'report_overview', 'service_overview']) {
-    const query = reads.find(read => read.table === table).options;
-    assert.equal(query.search, 'Engine');
-    assert.ok(query.searchColumns.length > 1);
-    assert.ok(query.filters.some(filter => filter[0] === 'eq' && filter[1] === (table === 'truck_overview' ? 'id' : 'truck_id') && filter[2] === 'truck-2'));
-    assert.ok(query.filters.some(filter => filter[0] === 'gte' && filter[1] === (table === 'truck_overview' ? 'next_maintenance' : table === 'report_overview' ? 'created_at' : 'starts_at')));
-  }
-  reads.length = 0;
-  document.querySelector('[data-tab="history"]').click(); await tick();
-  assert.equal(reads.length, 1);
-  assert.equal(reads[0].table, 'service_overview');
-  assert.equal(reads[0].options.search, 'Engine');
-  assert.deepEqual(reads[0].options.filters.find(filter => filter[1] === 'status')[2], ['Completed', 'Cancelled']);
-  reads.length = 0;
-  filters.elements.from.value = '2026-11-14';
-  filters.dispatchEvent(new window.Event('change')); await tick();
+  await filter({ from: '2026-11-14', to: '2026-11-12' });
   assert.equal(reads.length, 0);
-  assert.equal(document.querySelector('#maintenance-filter-error').hidden, false);
   assert.match(document.querySelector('#maintenance-filter-error').textContent, /From date/);
-  filters.elements.from.value = '';
-  filters.elements.to.value = '';
-  filters.elements.search.value = '';
-  filters.elements.truck_id.value = '';
-  filters.dispatchEvent(new window.Event('change')); await tick();
+  select('reports'); assert.equal(document.querySelector('#maintenance-filter-error').hidden, true);
+  select('history'); assert.equal(document.querySelector('#maintenance-filter-error').hidden, false);
+  filters.dispatchEvent(new window.Event('reset', { cancelable: true })); await tick();
   assert.equal(document.querySelector('#maintenance-filter-error').hidden, true);
-  assert.ok(reads.every(read => !read.options.filters.some(filter => ['gte','lt'].includes(filter[0]) || (filter[0] === 'eq' && filter[1] !== 'status'))));
-  assert.ok(reads.some(read => read.table === 'report_overview' && read.options.filters.some(filter => filter[0] === 'eq' && filter[1] === 'status' && filter[2] === 'Open')));
-  reads.length = 0;
-  filters.elements.search.value = 'Tires';
-  filters.dispatchEvent(new window.Event('change')); await tick();
-  assert.ok(reads.some(read => read.table === 'report_overview' && read.options.filters.some(filter => filter[1] === 'status' && filter[2] === 'Open')));
+  assert.equal(document.querySelectorAll('#maintenance-history-table tbody tr').length, 2);
+});
+
+test('Summary metrics open matching scopes and report errors can be retried', async () => {
+  const { document, filter, filters, failReports } = await setup();
+  document.querySelector('[data-maintenance-view="schedule"]').click(); await tick();
+  assert.equal(document.querySelector('#schedule').hidden, false);
+  assert.equal(filters.elements.scope.value, 'Scheduled');
+  assert.match(document.querySelector('#maintenance-table .pager span').textContent, /of 22$/);
+  document.querySelector('[data-scope="urgent"]').click(); await tick();
+  assert.equal(document.querySelector('#alerts').hidden, false);
+  assert.equal(document.querySelector('#alerts-match-count').textContent, '2');
+  assert.equal(document.querySelector('#alerts-count').textContent, '4');
+  document.querySelector('[data-scope="repairs"]').click(); await tick();
+  assert.equal(filters.elements.scope.value, 'repairs');
+  assert.equal(document.querySelector('#alerts-match-count').textContent, '2');
+  document.querySelector('#reports-tab').click();
+  failReports(true); await filter({ search: 'Engine' });
+  assert.match(document.querySelector('#maintenance-reports').textContent, /Reports offline/);
+  failReports(false); document.querySelector('#maintenance-reports button').click(); await tick();
+  assert.equal(document.querySelectorAll('.maintenance-report-row').length, 5);
+});
+
+test('Report anchors and record links select the right view before opening dialogs', async () => {
+  let context = await setup({ hash: '#driver-reports' });
+  assert.equal(context.document.querySelector('#driver-reports').hidden, false);
+  context = await setup({ search: '?review=report-0' }); await tick();
+  assert.equal(context.document.querySelector('#driver-reports').hidden, false);
+  assert.equal(context.document.querySelector('#review-dialog').open, true, context.document.querySelector('#toasts')?.textContent);
+  context = await setup({ search: '?service=done' });
+  assert.equal(context.document.querySelector('#history').hidden, false);
+  assert.equal(context.document.querySelector('#service-dialog').open, true);
+  assert.equal(context.document.querySelector('#save-service').disabled, true);
 });

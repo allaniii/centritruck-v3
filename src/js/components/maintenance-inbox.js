@@ -10,11 +10,14 @@ export function prioritizeReports(rows) {
 export function maintenanceInbox(target, { loadRows, renderRow, countTarget, emptyTitle }) {
   let rows = [], page = 0, sequence = 0;
   const content = el('div', 'maintenance-inbox-rows');
+  content.append(el('p', 'muted', 'Loading records…'));
   const pager = el('div', 'pager');
   target.replaceChildren(content, pager);
   function render() {
     page = Math.min(page, Math.max(0, Math.ceil(rows.length / 5) - 1));
+    const expanded = new Set([...content.querySelectorAll('details[data-record-id][open]')].map(node => node.dataset.recordId));
     content.replaceChildren(...rows.slice(page * 5, page * 5 + 5).map(renderRow));
+    content.querySelectorAll('details[data-record-id]').forEach(node => { node.open = expanded.has(node.dataset.recordId); });
     if (!rows.length) empty(content, emptyTitle, 'Try adjusting the filters to see other records.');
     countTarget.textContent = String(rows.length);
     const back = button('Previous', () => { page--; render(); });
