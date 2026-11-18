@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
     <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <link rel="stylesheet" href="/src/styles/touch.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       body[data-loading] { overflow: hidden; }
@@ -46,11 +47,11 @@
               <small>Scheduled Maintenance</small>
             </div>
           </button>
-          <button type="button" class="card stat maintenance-metric" data-maintenance-view="alerts" data-scope="repairs" aria-label="Repairs: view trucks with pending reports or active services">
+          <button type="button" class="card stat maintenance-metric" data-maintenance-view="schedule" data-scope="In Progress" aria-label="In Progress: view services underway">
             <div class="stat-icon" data-icon="maintenance"></div>
             <div>
-              <div class="stat-value" id="open-repairs">—</div>
-              <small title="Pending driver reports plus scheduled and in-progress services">Repairs</small>
+              <div class="stat-value" id="services-in-progress">—</div>
+              <small>In Progress</small>
             </div>
           </button>
           <button type="button" class="card stat maintenance-metric" data-maintenance-view="alerts" data-scope="urgent" aria-label="Urgent Maintenance: view trucks with urgent work">
@@ -65,7 +66,7 @@
           <div class="tabs maintenance-tabs" role="tablist" aria-label="Maintenance views">
             <button type="button" id="alerts-tab" role="tab" data-tab="alerts" aria-controls="alerts" aria-selected="true">Alerts <span class="badge amber" title="Total trucks needing attention, before filters"><span id="alerts-count">—</span> <span id="alerts-count-unit">trucks</span></span></button>
             <button type="button" id="reports-tab" role="tab" data-tab="reports" aria-controls="driver-reports" aria-selected="false">Driver Reports <span class="badge amber" title="Total open driver reports, before filters"><span id="reports-count">—</span> <span id="reports-count-unit">reports</span></span></button>
-            <button type="button" id="schedule-tab" role="tab" data-tab="schedule" aria-controls="schedule" aria-selected="false">Schedule</button>
+            <button type="button" id="schedule-tab" role="tab" data-tab="schedule" aria-controls="schedule" aria-selected="false">Active Services</button>
             <button type="button" id="history-tab" role="tab" data-tab="history" aria-controls="history" aria-selected="false">History</button>
           </div>
         <form id="filters" class="maintenance-filters" aria-label="Filter Alerts" aria-describedby="maintenance-filter-help">
@@ -73,14 +74,14 @@
           <label class="maintenance-search">Search<input type="search" name="search" id="search" placeholder="Truck, plate, issue or service" /></label>
           <label><span id="maintenance-from-label">Next service from</span><input type="date" name="from" /></label>
           <label><span id="maintenance-to-label">Next service to</span><input type="date" name="to" /></label>
-          <label>Show<select name="scope" id="maintenance-scope"><option value="">All attention</option><option value="repairs">Active repairs</option><option value="urgent">Urgent work</option></select></label>
+          <label>Show<select name="scope" id="maintenance-scope"><option value="">All alerts</option><option value="urgent">Urgent work</option></select></label>
           <button type="reset" class="button">Reset</button>
-          <p id="maintenance-filter-help" class="muted">Dates filter the truck’s next service date. Tab counts show all pending work. Manila time.</p>
+          <p id="maintenance-filter-help" class="muted">Dates filter the truck’s next service date in Manila time. The tab count shows all trucks with alerts.</p>
           <p id="maintenance-filter-error" class="form-message" role="alert" hidden></p>
         </form>
           <section class="maintenance-inbox maintenance-panel" id="alerts" data-panel="alerts" role="tabpanel" aria-labelledby="alerts-tab" tabindex="0">
             <div class="card-head"><h2>Trucks needing attention</h2><span class="muted"><span id="alerts-match-count">—</span> matching trucks</span></div>
-            <p class="muted maintenance-panel-description">Expand a truck for due service, unresolved reports, active maintenance, and affected trips.</p>
+            <p class="muted maintenance-panel-description">Unscheduled reports, due maintenance, urgent or missed services, and trucks marked out of service.</p>
             <div id="maintenance-alerts"></div>
           </section>
           <section class="maintenance-inbox maintenance-panel" id="driver-reports" data-panel="reports" role="tabpanel" aria-labelledby="reports-tab" tabindex="0" hidden>
@@ -89,7 +90,7 @@
             <div id="maintenance-reports"></div>
           </section>
           <section class="maintenance-records maintenance-panel" id="schedule" data-panel="schedule" role="tabpanel" aria-labelledby="schedule-tab" tabindex="0" hidden>
-            <div class="card-head"><h2>Maintenance Schedule</h2></div>
+            <div class="card-head"><h2>Scheduled and in-progress services</h2></div>
             <div id="maintenance-table"></div>
           </section>
           <section class="maintenance-records maintenance-panel" id="history" data-panel="history" role="tabpanel" aria-labelledby="history-tab" tabindex="0" hidden>
@@ -140,12 +141,18 @@
                 min="0"
                 step="0.01"
                 value="0" /></label
-            ><label class=""
-              >Next Maintenance (when completing)<input
+            >
+            <div id="next-maintenance-field" hidden>
+              <label>Next Maintenance (optional)<input
                 type="date"
                 name="next_maintenance"
-                id="next_maintenance" /></label
-            ><label class="full"
+                id="next_maintenance"
+                data-touch-date="maintenance"
+                aria-describedby="next-maintenance-help"
+                disabled /></label>
+              <small id="next-maintenance-help" class="muted">Shortcuts count from today in Manila. The date is saved when you complete the service.</small>
+            </div>
+            <label class="full"
               >Service Notes / Action Taken<textarea
                 name="notes"
                 id="notes"
@@ -157,15 +164,15 @@
         </form>
       </div>
       <div class="dialog-footer service-footer">
-        <div class="service-save-actions">
-          <span id="service-current-status" role="status"></span>
+        <div role="status">
+          <strong id="service-current-status"></strong>
+          <div id="service-action-help" class="muted" hidden></div>
         </div>
         <div class="service-status-actions" role="group" aria-label="Maintenance status actions">
-          <button class="button" type="submit" form="service-dialog-form" data-service-status="Scheduled">Scheduled</button>
-          <button class="button" type="submit" form="service-dialog-form" data-service-status="In Progress">In Progress</button>
-          <button class="button" type="submit" form="service-dialog-form" data-service-status="Completed">Complete</button>
-          <button class="button danger" type="submit" form="service-dialog-form" data-service-status="Cancelled">Cancelled</button>
           <button class="button primary" type="submit" form="service-dialog-form" id="save-service">Save Changes</button>
+          <button class="button" type="submit" form="service-dialog-form" data-service-status="In Progress" aria-describedby="service-action-help">Start service</button>
+          <button class="button" type="submit" form="service-dialog-form" data-service-status="Completed">Complete service</button>
+          <button class="button danger" type="submit" form="service-dialog-form" data-service-status="Cancelled">Cancel service</button>
         </div>
       </div>
     </dialog>
@@ -181,7 +188,7 @@
             <label>Confirmed Priority *<select name="priority" required><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Urgent">Urgent</option></select></label>
             <input type="hidden" name="id" /><label class=""
               >Status *<select name="status" required>
-                <option value="Reviewed">Assessment recorded · keep Open</option>
+                <option value="Reviewed">Record assessment for scheduling</option>
                 <option value="Resolved">Resolved</option>
               </select></label
             ><label class="full"

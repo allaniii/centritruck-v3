@@ -1,4 +1,5 @@
 import { startPage } from '../../app.js';
+import { setTouchSuggestions, validMileage } from '../../components/touch-controls.js';
 import {
   $,
   el,
@@ -24,6 +25,21 @@ if (context) {
   const filters = $('#filters');
   const form = $('#truck-dialog-form');
   const assignment = $('#assign-dialog-form');
+  function openTruckEditor(row = {}) {
+    for (const name of ['type', 'condition']) {
+      const select = form.elements[name];
+      select.querySelector('[data-saved-value]')?.remove();
+      const savedValue = row[name];
+      if (savedValue && !Array.from(select.options).some(option => option.value === savedValue)) {
+        const option = el('option', '', savedValue);
+        option.value = savedValue;
+        option.dataset.savedValue = '';
+        select.append(option);
+      }
+    }
+    fillForm(form, row);
+    showDialog($('#truck-dialog'));
+  }
   function selectTruckSection(section) {
     document.querySelectorAll('[data-truck-content]').forEach(node => { node.hidden = node.dataset.truckContent !== section; });
     document.querySelectorAll('[data-truck-section]').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.truckSection === section)));
@@ -31,6 +47,10 @@ if (context) {
   document.querySelectorAll('[data-truck-section]').forEach(control => control.addEventListener('click', () => selectTruckSection(control.dataset.truckSection)));
   const table = dataTable($('#trucks-table'), {
     table: 'truck_overview',
+    onRows: rows => {
+      setTouchSuggestions(form.elements.make, rows.map(row => row.make));
+      setTouchSuggestions(form.elements.model, rows.map(row => row.model));
+    },
     options: () => ({
       search: filters.elements.search.value,
       searchColumns: ['code', 'plate', 'type', 'make', 'model', 'driver_name', 'condition', 'engine_number', 'notes', 'status', 'maintenance_status', 'coding_today'],
@@ -126,10 +146,7 @@ if (context) {
       );
     else
       node.append(
-        action('Edit', () => {
-          fillForm(form, row);
-          showDialog($('#truck-dialog'));
-        }),
+        action('Edit', () => openTruckEditor(row)),
         action('Assign', async () => {
           const drivers = await exportRows('driver_overview', {
             filters: [['eq', 'active', true]],
@@ -160,18 +177,13 @@ if (context) {
       );
     return node;
   }
-  $('#new-truck').onclick = () => {
-    fillForm(form, {
-      base_status: 'Available',
-      condition: 'Good',
-      type: 'Cargo Truck',
-      mileage: 0,
-    });
-    showDialog($('#truck-dialog'));
-  };
+  $('#new-truck').onclick = () => openTruckEditor();
   handleForm(
     form,
-    (data, id) => command('truck_save', data, id),
+    (data, id) => {
+      if (data.mileage !== '' && !validMileage(data.mileage)) throw new Error('Enter mileage from 0 to 10,000,000 km without scientific notation.');
+      return command('truck_save', data, id);
+    },
     async () => {
       closeDialog($('#truck-dialog'));
       await refresh();
@@ -201,5 +213,8 @@ if (context) {
   );
   if (new URLSearchParams(location.search).get('action') === 'new') $('#new-truck').click();
   const editId = new URLSearchParams(location.search).get('edit');
-  if (editId) { const row = await one('truck_overview', 'id', editId); if (row && !row.archived_at) { fillForm(form, row); showDialog($('#truck-dialog')); } }
+  if (editId) {
+    const row = await one('truck_overview', 'id', editId);
+    if (row && !row.archived_at) openTruckEditor(row);
+  }
 }

@@ -14,8 +14,7 @@ import {
   errorMessage,
 } from '../../utils/format.js';
 if (await startPage()) {
-  $('.page-header').after(el('p', 'muted', 'Trip outcomes and the monthly chart use scheduled departure dates. “Completed in period” uses actual completion time. Attendance counts completed-session hours within the selected Manila dates; open sessions are excluded. Fleet availability is a current snapshot.'));
-  const appliedRange = el('p', 'callout', 'No report has loaded yet.'); appliedRange.setAttribute('role', 'status');
+  const appliedRange = el('p', 'muted report-range', ''); appliedRange.setAttribute('role', 'status');
   $('.page-header').after(appliedRange);
   const recordsRange = el('p', 'muted'); $('#report-records').before(recordsRange);
   const filters = $('#filters');
@@ -27,7 +26,7 @@ if (await startPage()) {
   const range = () => ({ p_from: filters.elements.from.value, p_to: filters.elements.to.value });
   async function refresh() {
     summary = await rpc('report_summary', range());
-    appliedRange.textContent = `Loaded summaries: ${summary.period_from} through ${summary.period_to} (Manila). Fleet snapshot: ${dateTime(summary.fleet_snapshot_at)}. These dates remain in force if a later refresh fails.`;
+    appliedRange.textContent = `Report period: ${summary.period_from} through ${summary.period_to} (Manila)`;
     setText('#utilization', percent(summary.fleet - summary.available, summary.fleet));
     setText('#on-time', percent(summary.on_time, summary.delivered));
     setText('#attendance-hours', hours(summary.attendance_hours));
@@ -150,13 +149,16 @@ if (await startPage()) {
     };
   }
   async function loadRecords() {
-    recordConfig = selectedConfig();
+    const config = selectedConfig();
+    recordConfig = config;
     const table = dataTable($('#report-records'), {
-      table: recordConfig.table,
-      columns: recordConfig.columns,
-      options: () => recordConfig.options,
+      table: config.table,
+      columns: config.columns,
+      options: () => config.options,
+      pageSize: 10,
     });
     await table.load();
+    if (recordConfig !== config) return;
     recordsRange.textContent = $('#report-type').value === 'Truck availability' ? 'Records: current fleet snapshot.' : `Records: ${$('#report-type').value} · ${filters.elements.from.value} through ${filters.elements.to.value} (Manila).`;
   }
   async function run(button, work) {
@@ -164,7 +166,7 @@ if (await startPage()) {
     try {
       await work();
     } catch (error) {
-      toast(errorMessage(error), true);
+      toast(summary ? `Refresh failed. Showing ${summary.period_from} through ${summary.period_to}. ${errorMessage(error)}` : errorMessage(error), true);
     } finally {
       button.disabled = false;
     }

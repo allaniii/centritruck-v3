@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/src/styles/pages/dispatch.css" />
     <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
     <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <link rel="stylesheet" href="/src/styles/touch.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       body[data-loading] { overflow: hidden; }
@@ -104,7 +105,7 @@
             <label>Date<input type="date" id="dispatch-date" required /></label>
             <label class="full">Coding Area<select name="area" id="area" required><option value="">Select area...</option></select><small>Coding rules are checked against this area.</small></label>
             <label>Schedule <span class="required">*</span><input type="datetime-local" name="starts_at" id="starts_at" required /></label>
-            <label>Planned End (Manila) <span class="required">*</span><input type="datetime-local" name="ends_at" id="ends_at" required /><small>Coding checks the full trip, including any morning or evening window it overlaps.</small></label>
+            <label>Planned End (Manila) <span class="required">*</span><input type="datetime-local" name="ends_at" id="ends_at" required /></label>
             <div class="full dispatch-trucks">
               <div class="dispatch-trucks-heading"><span id="truck-choice-label">Truck <span class="required">*</span></span><small id="truck-availability"></small></div>
               <select name="truck_id" id="truck_id" hidden aria-label="Selected truck"><option value="">Select a truck...</option></select>
@@ -114,16 +115,19 @@
             </div>
             <label class="full">Plate Number<input type="text" id="dispatch-plate" placeholder="ABC 1234" readonly /></label>
             <label class="full">Client / Delivery<input type="text" name="client" id="client" placeholder="Metro Manila Distributors Inc." /></label>
-            <label>Pickup Location <span class="required">*</span><input type="text" name="pickup" id="pickup" placeholder="General Trias, Cavite" required /></label>
-            <label>Delivery Location <span class="required">*</span><input type="text" name="destination" id="destination" placeholder="Manila" required /></label>
+            <div class="dispatch-place">
+              <label for="pickup">Pickup Location <span class="required">*</span></label>
+              <input type="text" name="pickup" id="pickup" placeholder="General Trias, Cavite" autocomplete="off" maxlength="250" required />
+            </div>
+            <div class="dispatch-place">
+              <label for="destination">Delivery Location <span class="required">*</span></label>
+              <input type="text" name="destination" id="destination" placeholder="Manila" autocomplete="off" maxlength="250" required />
+            </div>
             <label>Delivery Status<input type="text" id="dispatch-initial-status" value="Scheduled" readonly /></label>
             <label>Notes<input type="text" name="notes" id="notes" maxlength="4000" placeholder="Optional delivery notes" /></label>
             <details class="full dispatch-route-options">
               <summary>Route coordinates</summary>
               <div class="form-grid">
-                <div class="full actions"><button type="button" id="lookup-locations" class="button">Find route locations</button></div>
-                <label>Pickup match<select id="pickup-match"><option value="">Search locations first</option></select></label>
-                <label>Destination match<select id="destination-match"><option value="">Search locations first</option></select></label>
                 <label>Pickup latitude<input type="number" name="pickup_lat" id="pickup_lat" step="any" min="4" max="22" /></label>
                 <label>Pickup longitude<input type="number" name="pickup_lng" id="pickup_lng" step="any" min="116" max="127" /></label>
                 <label>Destination latitude<input type="number" name="destination_lat" id="destination_lat" step="any" min="4" max="22" /></label>

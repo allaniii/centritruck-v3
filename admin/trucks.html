@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
     <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <link rel="stylesheet" href="/src/styles/touch.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       body[data-loading] { overflow: hidden; }
@@ -112,8 +113,8 @@
                 required
                 maxlength="20" /></label
             ><label class=""
-              >Truck Type<select name="type" id="type">
-                <option value="">Select a type</option>
+              >Truck Type *<select name="type" id="type" required>
+                <option value="" selected disabled>Select truck type</option>
                 <option value="Cargo Truck">Cargo Truck</option>
                 <option value="Closed Van">Closed Van</option>
                 <option value="Refrigerated Van">Refrigerated Van</option>
@@ -126,29 +127,28 @@
               >Year<input type="number" name="year" id="year" min="1900" max="2200" /></label
             ><label class=""
               >Mileage (km)<input
-                type="number"
+                type="text"
+                inputmode="decimal"
+                pattern="[0-9]+([.][0-9]+)?"
                 name="mileage"
                 id="mileage"
-                min="0"
-                value="0"
-                step="0.1" /></label
+                maxlength="12"
+                value="0" /></label
             ><label class=""
-              >Condition<select name="condition" id="condition">
-                <option value="">Select condition</option>
+              >Condition (optional)<select name="condition" id="condition">
+                <option value="" selected>Select condition</option>
                 <option value="Good">Good</option>
                 <option value="Fair">Fair</option>
                 <option value="Needs inspection">Needs inspection</option>
               </select></label
-            ><label class=""
-              >Engine Number<input type="text" name="engine_number" id="engine_number" /></label
             ><label class=""
               >Registration Expiry (LTO)<input
                 type="date"
                 name="registration_expiry"
                 id="registration_expiry" /></label
             ><label class=""
-              >Availability<select name="base_status" id="base_status">
-                <option value="">Select availability</option>
+              >Availability *<select name="base_status" id="base_status" required>
+                <option value="" selected disabled>Select availability</option>
                 <option value="Available">Available</option>
                 <option value="Out of Service">Out of Service</option>
               </select></label

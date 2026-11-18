@@ -11,11 +11,13 @@ Deno.serve(
     if (!apiKey) throw new HttpError(503, 'Routing is not configured. Add the ORS_API_KEY secret.');
     let url: URL;
     let options: RequestInit;
-    if (data.operation === 'geocode') {
+    if (data.operation === 'geocode' || data.operation === 'autocomplete') {
       const text = String(data.text || '').trim();
       if (text.length < 3 || text.length > 160)
         throw new HttpError(400, 'Search text must be 3–160 characters');
-      url = new URL('https://api.openrouteservice.org/geocode/search');
+      url = new URL(data.operation === 'autocomplete'
+        ? 'https://api.openrouteservice.org/geocode/autocomplete'
+        : 'https://api.openrouteservice.org/geocode/search');
       url.searchParams.set('api_key', apiKey);
       url.searchParams.set('text', text);
       url.searchParams.set('boundary.country', 'PH');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { maintenanceQuery, matchingMaintenanceTrucks, fleetAttentionTrucks, filterFleetAttention } from '../src/js/utils/maintenance-filters.js';
+import { maintenanceQuery, matchingMaintenanceTrucks, maintenanceAlertRecords, fleetAttentionTrucks, filterFleetAttention } from '../src/js/utils/maintenance-filters.js';
 
 test('shared maintenance range includes the full end day in Manila and maps each date correctly', () => {
   const values = { truck_id: 'truck', search: 'Engine', from: '2026-11-30', to: '2026-11-30' };
@@ -27,21 +27,34 @@ test('fleet context follows matching maintenance records without filtering out a
   assert.equal(matchingMaintenanceTrucks({}, trucks, reports, services).length, 3);
 });
 
-test('consolidated Alerts includes due service and scopes repairs without duplicate trucks', () => {
+test('Alerts include exceptions and exclude routine bookings and their linked reports', () => {
   const trucks = [
     { id: 'due', maintenance_status: 'Due Soon', next_maintenance: '2026-11-20' },
     { id: 'report', next_maintenance: '2026-11-25' },
     { id: 'service' },
+    { id: 'booked' },
+    { id: 'working', status: 'Under Maintenance' },
+    { id: 'missed', status: 'Under Maintenance' },
     { id: 'blocked', base_status: 'Out of Service' },
     { id: 'ready' },
   ];
-  const reports = [{ truck_id: 'report', category: 'Engine', status: 'Reviewed', priority: 'Urgent' }];
-  const services = [{ truck_id: 'report', service_type: 'Engine repair', priority: 'High' }, { truck_id: 'service', priority: 'Urgent' }];
-  assert.deepEqual(fleetAttentionTrucks(trucks, reports, services).map(row => row.id), ['due', 'report', 'service', 'blocked']);
-  assert.deepEqual(filterFleetAttention({ scope: 'repairs' }, trucks, reports, services).map(row => row.id), ['report', 'service']);
-  assert.deepEqual(filterFleetAttention({ scope: 'urgent' }, trucks, reports, services).map(row => row.id), ['report', 'service']);
-  assert.deepEqual(filterFleetAttention({ search: 'Engine' }, trucks, reports, services).map(row => row.id), ['report']);
-  assert.deepEqual(filterFleetAttention({ from: '2026-11-20', to: '2026-11-20' }, trucks, reports, services).map(row => row.id), ['due']);
-  assert.deepEqual(filterFleetAttention({ truck_id: 'blocked' }, trucks, reports, services).map(row => row.id), ['blocked']);
-  assert.throws(() => filterFleetAttention({ from: '2026-11-21', to: '2026-11-20' }, trucks, reports, services), /From date/);
+  const reports = [
+    { id: 'open', truck_id: 'report', category: 'Engine', status: 'Reviewed', priority: 'Urgent' },
+    { id: 'linked', truck_id: 'booked', category: 'Brakes', status: 'Scheduled', priority: 'High' },
+    { id: 'stale', truck_id: 'working', status: 'Open' },
+  ];
+  const services = [
+    { truck_id: 'service', priority: 'Urgent', status: 'Scheduled', ends_at: '2026-11-19T16:00:00Z' },
+    { truck_id: 'booked', report_id: 'linked', priority: 'High', status: 'Scheduled', ends_at: '2026-11-19T16:00:00Z' },
+    { truck_id: 'working', report_id: 'stale', priority: 'High', status: 'In Progress' },
+    { truck_id: 'missed', priority: 'High', status: 'Scheduled', ends_at: '2026-11-17T16:00:00Z' },
+  ];
+  const alertRecords = maintenanceAlertRecords(reports, services, Date.parse('2026-11-18T03:00:00Z'));
+  const inputs = [trucks, alertRecords.reports, alertRecords.services];
+  assert.deepEqual(fleetAttentionTrucks(...inputs).map(row => row.id), ['due', 'report', 'service', 'missed', 'blocked']);
+  assert.deepEqual(filterFleetAttention({ scope: 'urgent' }, ...inputs).map(row => row.id), ['report', 'service']);
+  assert.deepEqual(filterFleetAttention({ search: 'Engine' }, ...inputs).map(row => row.id), ['report']);
+  assert.deepEqual(filterFleetAttention({ from: '2026-11-20', to: '2026-11-20' }, ...inputs).map(row => row.id), ['due']);
+  assert.deepEqual(filterFleetAttention({ truck_id: 'blocked' }, ...inputs).map(row => row.id), ['blocked']);
+  assert.throws(() => filterFleetAttention({ from: '2026-11-21', to: '2026-11-20' }, ...inputs), /From date/);
 });

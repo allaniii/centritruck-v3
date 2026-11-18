@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
     <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <link rel="stylesheet" href="/src/styles/touch.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       body[data-loading] { overflow: hidden; }
@@ -63,11 +64,20 @@
           <form id="password-form">
             <div class="account-password-fields">
               <label for="current-password">Current password</label>
-              <div class="account-password"><input id="current-password" name="current_password" type="password" required autocomplete="current-password" data-password-input data-password-label="current password" /><button type="button" class="button" data-password-toggle="current-password" aria-label="Show current password" aria-pressed="false">Show</button></div>
+              <div class="account-password">
+                <input id="current-password" name="current_password" type="password" required autocomplete="current-password" data-password-label="current password" />
+                <button type="button" class="icon-button" data-password-toggle="current-password" aria-controls="current-password" aria-label="Show current password" aria-pressed="false"></button>
+              </div>
               <label for="new-password">New password</label>
-              <div class="account-password"><input id="new-password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" data-password-input data-password-label="new password" /><button type="button" class="button" data-password-toggle="new-password" aria-label="Show new password" aria-pressed="false">Show</button></div>
+              <div class="account-password">
+                <input id="new-password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" data-password-label="new password" />
+                <button type="button" class="icon-button" data-password-toggle="new-password" aria-controls="new-password" aria-label="Show new password" aria-pressed="false"></button>
+              </div>
               <label for="confirm-password">Confirm new password</label>
-              <div class="account-password"><input id="confirm-password" name="confirm_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" data-password-input data-password-label="password confirmation" /><button type="button" class="button" data-password-toggle="confirm-password" aria-label="Show password confirmation" aria-pressed="false">Show</button></div>
+              <div class="account-password">
+                <input id="confirm-password" name="confirm_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" data-password-label="password confirmation" />
+                <button type="button" class="icon-button" data-password-toggle="confirm-password" aria-controls="confirm-password" aria-label="Show password confirmation" aria-pressed="false"></button>
+              </div>
             </div>
             <p class="form-message" role="alert"></p>
             <div class="dialog-footer"><button type="submit" class="button primary">Change Password</button></div>

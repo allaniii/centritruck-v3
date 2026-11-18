@@ -1,4 +1,4 @@
-import { $, el, button, fillForm, handleForm, tabs, toast, details } from './ui.js';
+import { $, el, button, fillForm, handleForm, tabs, toast, details, icon } from './ui.js';
 import { one, command } from '../services/api.js';
 import { changePassword } from '../services/account.js';
 import { date, dateTime, errorMessage } from '../utils/format.js';
@@ -38,25 +38,23 @@ export async function setupAccount(context) {
   handleForm(preferences, (data, key) => command('profile', { maintenance: data.maintenance, dispatch: data.dispatch, reports: data.reports }, key), () => {
     toast('Notification preferences updated.', false, 'success');
   }, { notifySuccess: false });
+  const toggles = Array.from(password.querySelectorAll('[data-password-toggle]'), toggle => {
+    const input = document.getElementById(toggle.dataset.passwordToggle);
+    function setVisible(visible) {
+      input.type = visible ? 'text' : 'password';
+      toggle.replaceChildren(icon(visible ? 'eye-off' : 'eye'));
+      toggle.setAttribute('aria-pressed', String(visible));
+      toggle.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} ${input.dataset.passwordLabel}`);
+    }
+    toggle.addEventListener('click', () => setVisible(input.type === 'password'));
+    setVisible(false);
+    return setVisible;
+  });
   handleForm(password, data => changePassword(profile, data), () => {
     password.reset();
-    for (const input of password.querySelectorAll('[data-password-input]')) input.type = 'password';
-    for (const toggle of password.querySelectorAll('[data-password-toggle]')) {
-      toggle.textContent = 'Show'; toggle.setAttribute('aria-pressed', 'false');
-      toggle.setAttribute('aria-label', `Show ${document.getElementById(toggle.dataset.passwordToggle).dataset.passwordLabel}`);
-    }
+    toggles.forEach(setVisible => setVisible(false));
     toast('Password changed successfully.', false, 'success');
   }, { notifySuccess: false });
-  password.querySelectorAll('[data-password-toggle]').forEach(toggle => {
-    toggle.onclick = () => {
-      const input = document.getElementById(toggle.dataset.passwordToggle);
-      const show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      toggle.textContent = show ? 'Hide' : 'Show';
-      toggle.setAttribute('aria-pressed', String(show));
-      toggle.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} ${input.dataset.passwordLabel}`);
-    };
-  });
   const loadPreferences = async () => {
     $('#preference-fields').disabled = true;
     const status = $('#preferences-status');

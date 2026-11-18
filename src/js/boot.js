@@ -1,6 +1,7 @@
 import { el } from './components/ui.js';
 import { errorMessage } from './utils/format.js';
 import { enter } from './components/motion.js';
+import { enhanceTouchControls } from './components/touch-controls.js';
 
 const pages = import.meta.glob('./pages/**/*.js');
 try {
@@ -8,6 +9,7 @@ try {
   const entry = document.body.dataset.entry;
   if (!pages[entry]) throw new Error('Page could not be loaded. Please reload.');
   await pages[entry]();
+  enhanceTouchControls();
 } catch (error) {
   const notice = el('div', 'callout error-box', errorMessage(error));
   notice.setAttribute('role', 'alert');

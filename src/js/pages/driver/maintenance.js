@@ -1,4 +1,5 @@
 import { startPage } from '../../app.js';
+import { setTouchSuggestions } from '../../components/touch-controls.js';
 import {
   $,
   el,
@@ -13,6 +14,7 @@ import {
 import { dataTable } from '../../components/table.js';
 import { driverState } from '../../services/driver.js';
 import { command, list } from '../../services/api.js';
+import { loadMaintenanceReportPage, reportProgress } from '../../services/maintenance.js';
 import { cancellationDraftKey } from '../../components/cancellation-request.js';
 import { requireClient } from '../../lib/supabase-client.js';
 import { uploadImage, uploadPath, validateImage } from '../../services/uploads.js';
@@ -76,25 +78,28 @@ if (context) {
       form.elements.image.value = '';
     }
   });
+  const progressNotice = $('#report-progress-notice');
   const table = dataTable($('#report-history'), {
     table: 'report_overview',
+    loadRows: loadMaintenanceReportPage,
+    onRows: rows => { progressNotice.hidden = !rows.some(row => row.serviceLookupFailed); },
     columns: [
       {
-        label: 'Issue',
-        render: (r) => {
-          const n = el('div');
-          n.append(
-            el('strong', '', r.category),
-            el('p', 'muted', r.description),
-            el('small', '', r.action_taken),
-          );
-          return n;
+        label: 'Issue and progress',
+        render: row => {
+          const [stage, update] = reportProgress(row);
+          const issue = el('div', 'submitted-report-issue');
+          const progress = el('div', 'submitted-report-progress');
+          progress.append(badge(stage));
+          if (update) progress.append(el('small', 'muted', update));
+          issue.append(el('strong', '', row.category), progress, el('p', 'muted', row.description));
+          if (row.action_taken) issue.append(el('small', '', row.action_taken));
+          return issue;
         },
       },
       { label: 'Truck', key: 'truck_code' },
       { label: 'Priority', render: reportPriority },
       { label: 'Submitted', sortKey: 'created_at', render: (r) => dateTime(r.created_at) },
-      { label: 'Status', sortKey: 'status', render: (r) => badge(r.status) },
       {
         label: 'Photo',
         render: (r) =>
@@ -125,6 +130,11 @@ if (context) {
       },
     ],
   });
+  progressNotice.append(button('Retry service updates', async () => {
+    progressNotice.hidden = true;
+    await table.load();
+    (progressNotice.hidden ? $('#report-history .table-wrap') : progressNotice.querySelector('button'))?.focus();
+  }));
   handleForm(
     form,
     async (data, id) => {
@@ -180,6 +190,8 @@ if (context) {
     },
   );
   let initialState = await driverState();
+  const suggestedTrip = initialState.activeDelivery || initialState.delivery;
+  if (suggestedTrip) setTouchSuggestions(form.elements.location, [suggestedTrip.pickup, suggestedTrip.destination, `${suggestedTrip.pickup} → ${suggestedTrip.destination}`]);
   const reportTruck = initialState.truck;
   const draft = formDraft(form, {
     owner: context.profile.id, scope: cancellationId ? `cancellation-report:${cancellationId}` : `maintenance-report:${reportTruck?.id || 'unassigned'}`,
@@ -210,5 +222,5 @@ if (context) {
     form.querySelector('[type=submit]').disabled = Boolean(form.dataset.blockedReason);
     await table.load();
   }
-  await liveUpdates(['maintenance_reports', 'driver_truck_assignments'], refresh);
+  await liveUpdates(['maintenance_reports', 'maintenance_schedules', 'driver_truck_assignments'], refresh);
 }

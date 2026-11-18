@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { el, badge, details, tabs, fillForm, handleForm } from '../src/js/components/ui.js';
 import { renderTable } from '../src/js/components/table.js';
 import { renderTruckChoices, truckTone, truckStatus, updateTruckChoices, assignedDriverId } from '../src/js/components/truck-choices.js';
@@ -12,6 +13,75 @@ function dom(html = '<html><body><main id="test"></main></body></html>') {
   globalThis.Node = window.Node;
   return window.document;
 }
+
+test('Truck editor preserves saved choices on edit and prompts for choices on the next add', async t => {
+  const document = dom(readFileSync('admin/trucks.html', 'utf8'));
+  const dialog = document.querySelector('#truck-dialog');
+  const form = dialog.querySelector('form');
+  assert.equal(form.querySelector('[name="engine_number"]'), null);
+  const fields = [...form.querySelectorAll('input, select, textarea')];
+  for (const field of fields) {
+    fields[field.name] = field;
+    if (field.tagName !== 'SELECT') continue;
+    Object.defineProperty(field, 'value', {
+      get() { return [...this.options].find(option => option.selected)?.value ?? ''; },
+      set(value) {
+        const option = [...this.options].find(option => option.value === value);
+        if (option) option.selected = true;
+      },
+    });
+  }
+  form.elements = fields;
+  form.reset = () => {
+    for (const field of fields) field.value = field.getAttribute('value') ?? '';
+  };
+  dialog.showModal = () => { dialog.open = true; };
+  const originalCustomEvent = globalThis.CustomEvent;
+  globalThis.CustomEvent = document.defaultView.CustomEvent;
+  t.after(() => { globalThis.CustomEvent = originalCustomEvent; });
+  globalThis.location = { search: '?edit=truck' };
+  const mocks = {
+    '/app.js': 'export const startPage = async () => ({});',
+    '/api.js': `export const one = async () => ({
+      id: 'truck', type: 'Legacy flatbed', condition: 'Needs inspection', base_status: 'Out of Service',
+    }); export const list = null, rpc = null, command = null, exportRows = null;`,
+    '/realtime.js': 'export const liveUpdates = async () => {};',
+  };
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      const result = nextResolve(specifier, context);
+      const match = Object.keys(mocks).find(suffix => result.url.endsWith(suffix));
+      return match && context.parentURL?.endsWith('/trucks.js?truck-editor-test')
+        ? { ...result, url: result.url + '?truck-editor-mock' }
+        : result;
+    },
+    load(url, context, nextLoad) {
+      if (!url.endsWith('?truck-editor-mock')) return nextLoad(url, context);
+      const match = Object.keys(mocks).find(suffix => url.endsWith(suffix + '?truck-editor-mock'));
+      return { format: 'module', shortCircuit: true, source: mocks[match] };
+    },
+  });
+  try {
+    await import('../src/js/pages/admin/trucks.js?truck-editor-test');
+  } finally {
+    hooks.deregister();
+    delete globalThis.location;
+  }
+
+  assert.equal(dialog.open, true);
+  assert.equal(fields.type.value, 'Legacy flatbed');
+  assert.equal(fields.condition.value, 'Needs inspection');
+  assert.equal(fields.base_status.value, 'Out of Service');
+
+  document.querySelector('#new-truck').onclick();
+  for (const name of ['type', 'condition', 'base_status']) assert.equal(fields[name].value, '');
+  assert.equal(fields.type.hasAttribute('required'), true);
+  assert.equal(fields.base_status.hasAttribute('required'), true);
+  assert.equal(fields.condition.hasAttribute('required'), false);
+  assert.equal(fields.type.querySelector('[data-saved-value]'), null);
+  assert.equal(fields.mileage.value, '0');
+});
+
 test('Table records and detail fields render untrusted values as text', () => {
   const document = dom();
   const target = document.querySelector('#test');
@@ -144,6 +214,76 @@ test('Dispatch modal keeps the checked travel interval visible and route tools i
   for (const name of ['area', 'starts_at', 'pickup', 'destination'])
     assert.ok(dialog.querySelector('[name="' + name + '"][required]'), name);
   assert.equal(dialog.querySelector('#dispatch-initial-status').value, 'Scheduled');
+});
+
+test('New dispatches start without a planned end and existing dispatches keep their saved end', async () => {
+  const document = dom(readFileSync('admin/dispatch.html', 'utf8'));
+  const form = document.querySelector('#dispatch-dialog-form');
+  const fields = [...form.querySelectorAll('input, select, textarea')];
+  for (const field of fields) {
+    if (field.name) fields[field.name] = field;
+    if (field.tagName === 'SELECT') Object.defineProperty(field, 'value', { value: '', writable: true });
+  }
+  form.elements = fields;
+  form.reset = () => { for (const field of fields) field.value = ''; };
+  globalThis.location = { search: '?edit=existing' };
+  const mocks = {
+    '/app.js': 'export const startPage = async () => ({ company: { default_area: "Manila" } });',
+    '/services/api.js': `
+      export const one = async () => ({
+        id: 'existing', status: 'Scheduled', starts_at: '2026-11-18T04:00:00Z', ends_at: '2026-11-18T09:30:00Z',
+      });
+      export const exportRows = async () => [], rpc = async () => [], list = null, command = null;
+    `,
+    '/components/route-map.js': 'export const routeMap = () => {}, suggestPlaces = () => [];',
+    '/components/cancellation-review.js': 'export const cancellationReview = () => ({});',
+    '/services/realtime.js': 'export const liveUpdates = async () => {};',
+  };
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      const result = nextResolve(specifier, context);
+      return context.parentURL?.endsWith('/dispatch.js?planned-end-test') &&
+        (result.url.endsWith('/components/ui.js') || Object.keys(mocks).some(suffix => result.url.endsWith(suffix)))
+        ? { ...result, url: result.url + '?planned-end-mock' } : result;
+    },
+    load(url, context, nextLoad) {
+      if (url.endsWith('/components/ui.js?planned-end-mock')) {
+        return { format: 'module', shortCircuit: true, source: `
+          export * from "${url.split('?')[0]}";
+          export const options = () => {}, showDialog = () => {};
+        ` };
+      }
+      const match = Object.keys(mocks).find(suffix => url.endsWith(suffix + '?planned-end-mock'));
+      return match ? { format: 'module', shortCircuit: true, source: mocks[match] } : nextLoad(url, context);
+    },
+  });
+  try {
+    await import('../src/js/pages/admin/dispatch.js?planned-end-test');
+  } finally {
+    hooks.deregister();
+    delete globalThis.location;
+  }
+  const start = fields.starts_at;
+  const end = fields.ends_at;
+  const date = document.querySelector('#dispatch-date');
+  function update(field, value) {
+    field.value = value;
+    field.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
+    field.dispatchEvent(new document.defaultView.Event('change', { bubbles: true }));
+  }
+  assert.equal(end.value, '2026-11-18T17:30');
+  update(start, '2026-11-18T13:00');
+  assert.equal(end.value, '2026-11-18T17:30');
+
+  await document.querySelector('#new-dispatch').onclick();
+  assert.equal(end.value, '');
+  update(start, '2026-11-18T22:00');
+  assert.equal(end.value, '');
+  update(date, '2026-11-19');
+  assert.equal(end.value, '');
+  update(end, '2026-11-20T02:00');
+  update(start, '2026-11-19T23:00');
+  assert.equal(end.value, '2026-11-20T02:00');
 });
 
 test('Dispatch distinguishes an unknown policy from restrictions and follows selected-trip results', () => {

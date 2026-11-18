@@ -39,7 +39,7 @@ async function setup({ hash = '', search = '' } = {}) {
   ];
   const reports = Array.from({ length: 12 }, (_, i) => ({ id: `report-${i}`, code: `MR-${i}`, truck_id: 'reports', truck_code: 'TRK-REPORTS', plate: 'RPT', category: 'Engine', description: `Engine problem ${i}`, driver_name: 'Driver', status: 'Open', priority: i ? 'High' : 'Urgent', created_at: '2026-11-12T00:00:00Z' }));
   reports.push({ ...reports[0], id: 'reviewed', status: 'Reviewed', priority: 'High', truck_id: 'service' });
-  const services = Array.from({ length: 22 }, (_, i) => ({ id: `service-${i}`, code: `MS-${i}`, truck_id: 'service', truck_code: 'TRK-SERVICE', service_type: 'Engine service', starts_at: '2026-11-12T00:00:00Z', ends_at: '2026-11-13T00:00:00Z', priority: i ? 'Medium' : 'Urgent', status: 'Scheduled' }));
+  const services = Array.from({ length: 22 }, (_, i) => ({ id: `service-${i}`, code: `MS-${i}`, truck_id: 'service', truck_code: 'TRK-SERVICE', service_type: 'Engine service', starts_at: '2099-11-12T00:00:00Z', ends_at: '2099-11-13T00:00:00Z', priority: i ? 'Medium' : 'Urgent', status: 'Scheduled' }));
   services.push({ ...services[0], id: 'running', status: 'In Progress', priority: 'Low' }, { ...services[0], id: 'done', status: 'Completed' }, { ...services[0], id: 'cancelled', status: 'Cancelled' });
   const data = { truck_overview: trucks, report_overview: reports, service_overview: services, dispatch_overview: [{ id: 'trip', truck_id: 'reports', status: 'Scheduled' }] };
   const reads = [];
@@ -66,14 +66,14 @@ async function setup({ hash = '', search = '' } = {}) {
       list: async (table, options) => { const rows = load(table, options); const start = (options.page || 0) * options.pageSize; return { rows: rows.slice(start, start + options.pageSize), count: rows.length }; },
       command: async () => {}, one: async (table, _key, value) => data[table].find(row => row.id === value),
     },
-    maintenance: { maintenanceSummary: async () => ({ scheduled_services: 22, open_repairs: 36, urgent_maintenance: 2 }), pendingReportStatuses: ['Open', 'Reviewed'] },
+    maintenance: { maintenanceSummary: async () => ({ scheduled_services: 22, in_progress_services: 1, urgent_maintenance: 2 }), pendingReportStatuses: ['Open', 'Reviewed'] },
     client: { requireClient: () => ({}) },
     workflow: { reportPriority, renderFleetAttention, viewMaintenancePhoto: () => {} },
     realtime: { liveUpdates: async (_tables, fn) => { refresh = fn; await fn(); } },
   };
   const replacements = {
     '/app.js': ['app', 'startPage'],
-    '/components/ui.js': ['ui', '$,el,button,badge,fillForm,showDialog,closeDialog,handleForm,options,tabs,setText,toast,empty'],
+    '/components/ui.js': ['ui', '$,el,button,badge,fillForm,showDialog,closeDialog,handleForm,options,tabs,setText,toast,empty,icon'],
     '/services/api.js': ['api', 'list,command,exportRows,one'],
     '/services/maintenance.js': ['maintenance', 'maintenanceSummary,pendingReportStatuses'],
     '/lib/supabase-client.js': ['client', 'requireClient'],
@@ -97,7 +97,7 @@ async function setup({ hash = '', search = '' } = {}) {
   finally { hooks.deregister(); }
   const filters = document.querySelector('#filters');
   return {
-    document, window, reads, filters, refresh: () => refresh(), failReports: value => { failReports = value; },
+    document, window, reads, filters, data, refresh: () => refresh(), failReports: value => { failReports = value; },
     select: value => document.querySelector(`[data-tab="${value}"]`).click(),
     filter: async values => { for (const [name, value] of Object.entries(values)) filters.elements[name].value = value; filters.dispatchEvent(new window.Event('change')); await tick(); },
   };
@@ -173,14 +173,38 @@ test('Summary metrics open matching scopes and report errors can be retried', as
   assert.equal(document.querySelector('#alerts').hidden, false);
   assert.equal(document.querySelector('#alerts-match-count').textContent, '2');
   assert.equal(document.querySelector('#alerts-count').textContent, '4');
-  document.querySelector('[data-scope="repairs"]').click(); await tick();
-  assert.equal(filters.elements.scope.value, 'repairs');
-  assert.equal(document.querySelector('#alerts-match-count').textContent, '2');
+  document.querySelector('[data-scope="In Progress"]').click(); await tick();
+  assert.equal(document.querySelector('#schedule').hidden, false);
+  assert.equal(filters.elements.scope.value, 'In Progress');
+  assert.equal(document.querySelectorAll('#maintenance-table tbody tr').length, 1);
   document.querySelector('#reports-tab').click();
   failReports(true); await filter({ search: 'Engine' });
   assert.match(document.querySelector('#maintenance-reports').textContent, /Reports offline/);
   failReports(false); document.querySelector('#maintenance-reports button').click(); await tick();
   assert.equal(document.querySelectorAll('.maintenance-report-row').length, 5);
+});
+
+test('Booking a routine repair clears its report and truck from Alerts until the booking is cancelled', async () => {
+  const { document, data, refresh } = await setup();
+  const report = { ...data.report_overview[0], id: 'new-report', code: 'MR-BOOKING', truck_id: 'booked', priority: 'High' };
+  data.truck_overview.push({ id: 'booked', code: 'TRK-BOOKED', plate: 'BKD', status: 'Available' });
+  data.report_overview.push(report);
+  const alert = () => document.querySelector('#maintenance-alerts [data-record-id="booked"]');
+  await refresh();
+  assert.match(alert().textContent, /1 unscheduled report/);
+
+  const service = { ...data.service_overview[0], id: 'new-service', code: 'MS-BOOKING', truck_id: 'booked', report_id: report.id, priority: 'High' };
+  report.status = 'Scheduled';
+  data.service_overview.push(service);
+  await refresh();
+  assert.equal(alert(), null);
+  assert.equal(document.querySelector('#reports-count').textContent, '12');
+  assert.match(document.querySelector('#maintenance-table .pager').textContent, /of 24/);
+
+  service.status = 'Cancelled';
+  report.status = 'Open';
+  await refresh();
+  assert.match(alert().textContent, /MR-BOOKING/);
 });
 
 test('Report anchors and record links select the right view before opening dialogs', async () => {
@@ -193,4 +217,35 @@ test('Report anchors and record links select the right view before opening dialo
   assert.equal(context.document.querySelector('#history').hidden, false);
   assert.equal(context.document.querySelector('#service-dialog').open, true);
   assert.equal(context.document.querySelector('#save-service').disabled, true);
+});
+
+test('Active services surface the next action and saving details keeps the stored status', async () => {
+  const { document, window, select, filter } = await setup();
+  select('schedule');
+  assert.equal(document.querySelector('#schedule-tab').textContent, 'Active Services');
+  await filter({ scope: 'In Progress' });
+  const action = document.querySelector('#maintenance-table tbody button');
+  assert.equal(action.textContent, 'Complete service');
+  action.click();
+  await tick();
+
+  const dialog = document.querySelector('#service-dialog');
+  const form = dialog.querySelector('form');
+  const complete = dialog.querySelector('[data-service-status="Completed"]');
+  const save = dialog.querySelector('#save-service');
+  assert.equal(dialog.open, true);
+  assert.equal(form.elements.status.value, 'In Progress');
+  function submitWith(button) {
+    const event = new window.Event('submit', { cancelable: true });
+    Object.defineProperty(event, 'submitter', { value: button });
+    form.dispatchEvent(event);
+  }
+  submitWith(complete);
+  assert.equal(form.elements.status.value, 'Completed');
+  const attemptedKey = form.dataset.requestId;
+  submitWith(complete);
+  assert.equal(form.dataset.requestId, attemptedKey);
+  submitWith(save);
+  assert.equal(form.elements.status.value, 'In Progress');
+  assert.notEqual(form.dataset.requestId, attemptedKey);
 });

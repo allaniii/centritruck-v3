@@ -1,4 +1,5 @@
 import { startPage } from '../../app.js';
+import { setTouchSuggestions } from '../../components/touch-controls.js';
 import {
   $,
   el,
@@ -20,9 +21,9 @@ import { maintenanceSummary, pendingReportStatuses } from '../../services/mainte
 import { requireClient } from '../../lib/supabase-client.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { date, localDay, errorMessage } from '../../utils/format.js';
-import { maintenanceInterval, configureServiceActions } from '../../components/maintenance-service.js';
+import { maintenanceInterval, configureServiceActions, serviceOpensLater } from '../../components/maintenance-service.js';
 import { reportPriority, renderFleetAttention, viewMaintenancePhoto } from '../../components/maintenance-workflow.js';
-import { maintenanceQuery, fleetAttentionTrucks, filterFleetAttention } from '../../utils/maintenance-filters.js';
+import { maintenanceQuery, maintenanceAlertRecords, fleetAttentionTrucks, filterFleetAttention } from '../../utils/maintenance-filters.js';
 if (await startPage()) {
   const form = $('#service-dialog-form');
   const review = $('#review-dialog-form');
@@ -32,9 +33,9 @@ if (await startPage()) {
   const views = Object.fromEntries(['alerts', 'reports', 'schedule', 'history'].map(key => [key, { values: emptyFilters(), scroll: 0, error: '', timer: null }]));
   const hashes = { alerts: 'alerts', reports: 'driver-reports', schedule: 'schedule', history: 'history' };
   const filterConfig = {
-    alerts: { title: 'Alerts', date: 'Next service', help: 'Dates filter the truck’s next service date. Tab counts show all pending work. Manila time.', scopes: [['', 'All attention'], ['repairs', 'Active repairs'], ['urgent', 'Urgent work']] },
+    alerts: { title: 'Alerts', date: 'Next service', help: 'Dates filter the truck’s next service date in Manila time. The tab count shows all trucks with alerts.', scopes: [['', 'All alerts'], ['urgent', 'Urgent work']] },
     reports: { title: 'Driver Reports', date: 'Reported', help: 'Dates filter when a report was submitted, in Manila time.', scopes: [['', 'All open reports'], ['Urgent', 'Urgent priority']] },
-    schedule: { title: 'Schedule', date: 'Scheduled', help: 'Dates filter the service’s scheduled start, in Manila time.', scopes: [['', 'Scheduled and in progress'], ['Scheduled', 'Scheduled only'], ['In Progress', 'In progress only']] },
+    schedule: { title: 'Active Services', date: 'Scheduled', help: 'Dates filter the service’s scheduled start, in Manila time.', scopes: [['', 'Scheduled and in progress'], ['Scheduled', 'Scheduled only'], ['In Progress', 'In progress only']] },
     history: { title: 'History', date: 'Scheduled', help: 'Dates filter the service’s scheduled start, in Manila time.', scopes: [['', 'Completed and cancelled'], ['Completed', 'Completed only'], ['Cancelled', 'Cancelled only']] },
   };
   let originalService = {};
@@ -80,23 +81,28 @@ if (await startPage()) {
       form.elements.notes.value = report.description;
     }
     originalService = row;
+    setText('#service-dialog-title', row.id ? `${row.code} · ${row.service_type}` : 'Schedule Maintenance');
     configureServiceActions($('#service-dialog'), row);
     showDialog($('#service-dialog'));
   }
   function serviceActions(row) {
-    return button('View / Update', () => openService(row));
+    let label = 'View service';
+    if (row.status === 'Scheduled') label = serviceOpensLater(row) ? 'Edit schedule' : 'Start service';
+    if (row.status === 'In Progress') label = 'Complete service';
+    return button(label, () => openService(row));
   }
   function reportActions(row) {
     const node = el('div', 'actions');
+    const assessed = Boolean(row.priority_reviewed_at || row.status === 'Reviewed');
     if (pendingReportStatuses.includes(row.status)) node.append(
-      button('Review', () => {
+      button(assessed ? 'Edit assessment' : 'Review report', () => {
         fillForm(review, { id: row.id, status: 'Reviewed', action_taken: row.action_taken, priority: row.priority });
         const context = $('#review-report-context');
         context.replaceChildren(el('strong', '', `${row.code} · ${row.truck_code} · ${row.category}`), el('p', '', row.description), el('p', 'muted', `Suggested priority: ${row.suggested_priority || row.priority}. Confirm or change it after assessment.`));
         if (row.image_path) context.append(button('View photo', () => viewMaintenancePhoto(row)));
         showDialog($('#review-dialog'));
-      }, row.priority_reviewed_at ? '' : 'primary'),
-      button('Schedule', () => openService({}, row)),
+      }, assessed ? '' : 'primary'),
+      button('Schedule service', () => openService({}, row), assessed ? 'primary' : ''),
     );
     if (row.image_path)
       node.append(
@@ -151,12 +157,12 @@ if (await startPage()) {
     countTarget: $('#alerts-match-count'), emptyTitle: 'No trucks need attention for these filters',
     loadRows: async () => {
       if (!fleetState) throw new Error('Fleet information is unavailable. Use Retry to reconnect.');
-      return filterFleetAttention(views.alerts.values, fleetState.trucks, fleetState.fleetReports, fleetState.services);
+      return filterFleetAttention(views.alerts.values, fleetState.trucks, fleetState.alerts.reports, fleetState.alerts.services);
     },
     renderRow: row => {
       const target = el('div');
-      renderFleetAttention(target, [row], fleetState.fleetReports, fleetState.trips, refresh, {
-        services: fleetState.services, onSchedule: truck => openService({ truck_id: truck.id }), reportActions, serviceActions,
+      renderFleetAttention(target, [row], fleetState.alerts.reports, fleetState.trips, refresh, {
+        services: fleetState.alerts.services, onSchedule: truck => openService({ truck_id: truck.id }), reportActions, serviceActions,
       });
       return target.firstElementChild;
     },
@@ -174,7 +180,8 @@ if (await startPage()) {
       const information = el('div', 'maintenance-report-info');
       information.append(el('strong', '', row.code + ' · ' + row.category), el('p', 'muted', row.driver_name + ' · ' + row.truck_code + ' · ' + row.plate));
       const status = el('div', 'maintenance-report-status');
-      status.append(reportPriority(row), badge(row.status));
+      status.append(reportPriority(row));
+      if (row.priority_reviewed_at) status.append(badge('Awaiting scheduling'));
       const actions = reportActions(row);
       actions.classList.add('maintenance-report-actions');
       const description = el('details', 'maintenance-report-description');
@@ -201,9 +208,12 @@ if (await startPage()) {
     }
   }
   $('#new-service').onclick = () => openService().catch((e) => toast(errorMessage(e), true));
+  form.elements.scheduled_date.addEventListener('input', event => {
+    configureServiceActions($('#service-dialog'), originalService, event.target.value);
+  });
   form.addEventListener('submit', (event) => {
-    const status = event.submitter?.dataset.serviceStatus;
-    if (status && status !== form.elements.status.value && form.dataset.pending !== 'true') {
+    const status = event.submitter?.dataset.serviceStatus || originalService.status || 'Scheduled';
+    if (status !== form.elements.status.value && form.dataset.pending !== 'true') {
       form.elements.status.value = status;
       form.dataset.requestId = crypto.randomUUID();
     }
@@ -273,20 +283,22 @@ if (await startPage()) {
     $('.maintenance-tabs').scrollIntoView({ block: 'start' });
   }));
   async function refresh() {
-    const [summary, trucks, fleetReports, trips, services] = await Promise.all([
+    const [summary, trucks, pendingReports, trips, services] = await Promise.all([
       maintenanceSummary(requireClient()),
       exportRows('truck_overview', { filters: [['is', 'archived_at', null]], order: 'code', ascending: true }),
-      exportRows('report_overview', { filters: [['neq', 'status', 'Resolved']], order: 'created_at', ascending: true }),
+      exportRows('report_overview', { filters: [['in', 'status', pendingReportStatuses]], order: 'created_at', ascending: true }),
       exportRows('dispatch_overview', { filters: [['in', 'status', ['Scheduled', 'On the Way', 'Not Yet Delivered']]], order: 'starts_at', ascending: true }),
       exportRows('service_overview', { filters: [['in', 'status', ['Scheduled', 'In Progress']]], order: 'starts_at', ascending: true }),
     ]);
     document.querySelectorAll('[data-maintenance-trucks]').forEach(select => options(select, trucks, row => `${row.code} · ${row.plate}`, 'All trucks'));
-    fleetState = { trucks, fleetReports, trips, services };
+    const alertRecords = maintenanceAlertRecords(pendingReports, services);
+    fleetState = { trucks, trips, alerts: alertRecords };
+    setTouchSuggestions(form.elements.mechanic, services.map(row => row.mechanic));
     setText('#scheduled', summary.scheduled_services);
-    setText('#open-repairs', summary.open_repairs);
+    setText('#services-in-progress', summary.in_progress_services);
     setText('#urgent', summary.urgent_maintenance);
-    const alertCount = fleetAttentionTrucks(trucks, fleetReports, services).length;
-    const reportCount = fleetReports.filter(row => row.status === 'Open').length;
+    const alertCount = fleetAttentionTrucks(trucks, alertRecords.reports, alertRecords.services).length;
+    const reportCount = pendingReports.filter(row => row.status === 'Open').length;
     setText('#alerts-count', alertCount);
     setText('#alerts-count-unit', alertCount === 1 ? 'truck' : 'trucks');
     setText('#reports-count', reportCount);

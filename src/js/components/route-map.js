@@ -76,3 +76,17 @@ export async function geocode(text) {
   const result = await invoke('route-proxy', { operation: 'geocode', text });
   return result.features || [];
 }
+
+let autocompleteSupported = true;
+export async function suggestPlaces(text) {
+  if (!autocompleteSupported) return geocode(text);
+  try {
+    const result = await invoke('route-proxy', { operation: 'autocomplete', text });
+    return result.features || [];
+  } catch (error) {
+    // A frontend preview can still use the search endpoint with an older deployed proxy.
+    if (!/^Unknown route operation\b/.test(error.message)) throw error;
+    autocompleteSupported = false;
+    return geocode(text);
+  }
+}

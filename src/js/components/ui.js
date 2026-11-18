@@ -22,6 +22,8 @@ const paths = {
     '<path d="m14 6 4 4M4 20l9-9M16 3a6 6 0 0 0-5 8L3 19l2 2 8-8a6 6 0 0 0 8-5l-4 2-3-3z"/>',
   attendance:
     '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4"/>',
+  'calendar-today': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/>',
+  'calendar-tomorrow': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-12 5.5h6m-2.5-2.5 2.5 2.5-2.5 2.5"/>',
   reports: '<path d="M4 3v18h17M8 17v-6m5 6V7m5 10V4"/>',
   settings:
     '<circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z"/>',
@@ -218,6 +220,7 @@ export function fillForm(form, record = {}) {
   form.dataset.requestId = crypto.randomUUID();
   const message = $('.form-message', form);
   if (message) message.textContent = '';
+  if (form.ownerDocument?.defaultView) form.dispatchEvent(new form.ownerDocument.defaultView.Event('touch-sync', { bubbles: true }));
 }
 export function formData(form) {
   const data = Object.fromEntries(new FormData(form));
@@ -228,6 +231,8 @@ const changedForms = new Set();
 let changesGuardInstalled = false;
 export function handleForm(form, submit, after = () => {}, { notifySuccess = true } = {}) {
   form.dataset.requestId ||= crypto.randomUUID();
+  const dialog = form.closest('dialog');
+  dialog?.addEventListener('close', () => changedForms.delete(form));
   let committedKey;
   let resetWhilePending = false;
   let afterRunning = false;
@@ -257,8 +262,8 @@ export function handleForm(form, submit, after = () => {}, { notifySuccess = tru
     } finally { controls.forEach((field, index) => { field.disabled = states[index]; }); afterRunning = false; }
   }
   // A retry of unchanged input reuses its ID. An edited submission is a new operation.
-  form.addEventListener('input', () => {
-    if (form.dataset.pending === 'true') return;
+  form.addEventListener('input', event => {
+    if (!event.target.name || form.dataset.pending === 'true') return;
     form.dataset.requestId = crypto.randomUUID();
     committedKey = null;
     changedForms.add(form);
@@ -266,7 +271,11 @@ export function handleForm(form, submit, after = () => {}, { notifySuccess = tru
   if (!changesGuardInstalled && typeof window !== 'undefined') {
     changesGuardInstalled = true;
     window.addEventListener('beforeunload', event => {
-      if ([...changedForms].some(form => form.isConnected)) { event.preventDefault(); event.returnValue = ''; }
+      const pendingEdits = [...changedForms].some(form => {
+        const dialog = form.closest('dialog');
+        return form.isConnected && (!dialog || dialog.open);
+      });
+      if (pendingEdits) { event.preventDefault(); event.returnValue = ''; }
     });
   }
   form.addEventListener('submit', async (event) => {

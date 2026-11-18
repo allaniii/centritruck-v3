@@ -2,7 +2,7 @@ import { el, badge, button, details, confirmAction, showDialog, icon } from './u
 import { command, exportRows } from '../services/api.js';
 import { requireClient } from '../lib/supabase-client.js';
 import { dateTime, date, money } from '../utils/format.js';
-import { fleetAttentionTrucks } from '../utils/maintenance-filters.js';
+import { fleetAttentionTrucks, missedMaintenance } from '../utils/maintenance-filters.js';
 const historyRequests = new WeakMap();
 
 export function reportPriority(row) {
@@ -40,7 +40,8 @@ export function renderFleetAttention(target, trucks, reports, dispatches, refres
     if (['Due Soon', 'Overdue'].includes(truck.maintenance_status)) statuses.append(badge(truck.maintenance_status));
     identity.append(el('strong', '', `${truck.code} · ${truck.plate}`), statuses);
     const maintenance = el('div', 'fleet-attention-work');
-    maintenance.append(el('span', '', `${issues.length} unresolved ${issues.length === 1 ? 'report' : 'reports'}`), el('span', '', `${work.length} active ${work.length === 1 ? 'service' : 'services'}`));
+    if (issues.length) maintenance.append(el('span', '', `${issues.length} unscheduled ${issues.length === 1 ? 'report' : 'reports'}`));
+    if (work.length) maintenance.append(el('span', '', `${work.length} ${work.length === 1 ? 'service alert' : 'service alerts'}`));
     const trips = el('span', 'fleet-attention-trips', `${affected.length} open ${affected.length === 1 ? 'trip' : 'trips'}`);
     const toggle = el('span', 'fleet-attention-toggle');
     toggle.append(el('span', '', 'Details'), icon('chevron'));
@@ -51,8 +52,8 @@ export function renderFleetAttention(target, trucks, reports, dispatches, refres
     serviceDate.append(icon('clock'), el('span', 'muted', 'Next service:'), el('strong', '', truck.next_maintenance ? date(truck.next_maintenance) : 'Not configured'));
     body.append(serviceDate);
     const reportSection = el('section', 'fleet-attention-section');
-    reportSection.setAttribute('aria-label', 'Driver reports');
-    reportSection.append(el('h3', 'fleet-section-heading', `Driver reports (${issues.length})`));
+    reportSection.setAttribute('aria-label', 'Unscheduled driver reports');
+    reportSection.append(el('h3', 'fleet-section-heading', `Unscheduled driver reports (${issues.length})`));
     issues.forEach(issue => {
       const row = el('div', 'attention-issue fleet-detail-row');
       const copy = el('div', 'fleet-detail-copy');
@@ -69,14 +70,14 @@ export function renderFleetAttention(target, trucks, reports, dispatches, refres
     });
     if (issues.length) body.append(reportSection);
     const serviceSection = el('section', 'fleet-attention-section');
-    serviceSection.setAttribute('aria-label', 'Active maintenance');
-    serviceSection.append(el('h3', 'fleet-section-heading', `Active maintenance (${work.length})`));
+    serviceSection.setAttribute('aria-label', 'Service alerts');
+    serviceSection.append(el('h3', 'fleet-section-heading', `Service alerts (${work.length})`));
     work.forEach(service => {
       const row = el('div', 'attention-issue fleet-detail-row');
       const copy = el('div', 'fleet-detail-copy');
       copy.append(el('strong', '', `${service.code} · ${service.service_type}`), el('p', 'muted', `Scheduled: ${date(service.starts_at)}`));
       const status = el('div', 'fleet-detail-status');
-      status.append(badge(service.status), badge(service.priority));
+      status.append(badge(missedMaintenance(service, Date.now()) ? 'Missed service' : service.status), badge(service.priority));
       row.append(copy, status);
       if (serviceActions) {
         const controls = el('div', 'actions fleet-detail-actions');

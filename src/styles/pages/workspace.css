@@ -10,8 +10,16 @@
 .account-workspace .dialog-footer { justify-content: flex-start; }
 .account-password-fields { display: grid; gap: 8px; max-width: 560px; }
 .account-password-fields > label:not(:first-child) { margin-top: 10px; }
-.account-password { display: flex; align-items: stretch; gap: 8px; }
-.account-password input { min-width: 0; flex: 1; }
+.account-password { position: relative; }
+.account-password input { width: 100%; padding-inline-end: 52px; }
+.account-password .icon-button {
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  border-radius: 6px;
+  color: var(--muted);
+}
 .account-password .button, .account-workspace .dialog-footer .button { min-height: 44px; }
 .account-access summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
 .main > .page-header { margin-bottom: 16px; }
@@ -81,8 +89,8 @@ html .maintenance-tabs [aria-selected='true'] .badge { color: inherit; backgroun
 .maintenance-inbox .pager { flex-wrap: wrap; gap: 8px; }
 .maintenance-inbox .pager > span { margin-right: auto; }
 .maintenance-inbox .pager { justify-content: flex-end; }
-.fleet-attention-actions { margin-top: 14px; }
-.maintenance-panel .fleet-attention-item { padding: 0; }
+.fleet-attention-actions { margin-top: 10px; }
+.maintenance-panel .fleet-attention-item { padding: 0; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
 .maintenance-panel .fleet-attention-item > summary { display: grid; grid-template-columns: minmax(200px, 1.1fr) minmax(170px, 1fr) minmax(110px, .6fr) auto; gap: 16px; padding: 14px 12px; color: var(--ink); border-radius: 10px; list-style: none; }
 .fleet-attention-item > summary::-webkit-details-marker { display: none; }
 .maintenance-panel .fleet-attention-item > summary:hover { background: var(--surface-raised); }
@@ -94,9 +102,37 @@ html .maintenance-tabs [aria-selected='true'] .badge { color: inherit; backgroun
 .fleet-attention-work, .fleet-attention-trips { color: var(--muted); font-size: 12px; }
 .fleet-attention-toggle { display: flex; align-items: center; justify-self: end; gap: 6px; color: var(--accent-text); font-size: 12px; }
 .fleet-attention-item[open] > summary .fleet-attention-toggle .icon { transform: rotate(90deg); }
-.maintenance-panel .fleet-attention-item[open] { padding-bottom: 16px; }
-.maintenance-panel .fleet-attention-item > :not(summary) { margin-left: 12px; margin-right: 12px; }
-.maintenance-panel .attention-issue > .badge { justify-self: start; }
+.maintenance-panel .fleet-attention-item[open] > summary { background: var(--surface-raised); border-radius: 13px 13px 0 0; border-bottom: 1px solid var(--line); }
+.fleet-attention-body { container: fleet-details / inline-size; padding: 16px; }
+.fleet-attention-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; margin-bottom: 16px; }
+.fleet-attention-meta > .icon { color: var(--muted); }
+.fleet-attention-meta strong { font-weight: 500; }
+.fleet-attention-section { border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 30%, var(--surface)); overflow: hidden; }
+.fleet-attention-section + .fleet-attention-section { margin-top: 16px; }
+.fleet-section-heading { padding: 12px 16px; font-size: 12px; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--surface-raised) 50%, var(--surface)); }
+.fleet-attention-section .fleet-detail-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px minmax(290px, auto); align-items: center; gap: 16px; padding: 16px; border-top: 1px solid var(--line); }
+.fleet-detail-copy { min-width: 0; }
+.fleet-detail-copy strong { font-size: 13px; }
+.fleet-detail-copy p { margin: 6px 0 0; font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fleet-detail-status { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; }
+.fleet-detail-status .badge { white-space: normal; }
+.fleet-detail-status .priority-review small { font-size: 12px; color: var(--muted); }
+.fleet-detail-actions { justify-content: flex-end; gap: 8px; }
+.fleet-detail-actions .button { min-height: 44px; padding: 10px 12px; }
+.fleet-attention-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fleet-attention-footer h3 { font-size: 12px; font-weight: 500; color: var(--muted); }
+.fleet-availability-action { margin-left: auto; }
+@container fleet-details (max-width: 800px) {
+  .fleet-attention-section .fleet-detail-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .fleet-detail-actions { grid-column: 1 / -1; }
+}
+@container fleet-details (max-width: 520px) {
+  .fleet-attention-section .fleet-detail-row { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .fleet-detail-actions { justify-content: flex-start; }
+  .fleet-availability-action { margin-left: 0; }
+  .fleet-attention-actions { align-items: stretch; }
+  .fleet-attention-actions > .button { flex: 1 1 100%; }
+}
 .delivery-queue-count { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .delivery-stack-stage { --card-peek: clamp(34px, 12%, 110px); --queue-depth: 0; position: relative; padding: calc(var(--queue-depth) * 12px) calc(var(--queue-depth) * var(--card-peek)) 8px 0; isolation: isolate; touch-action: pan-y; overflow-x: clip; }
 .delivery-stack-front { position: relative; z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-wrap: anywhere; box-shadow: 0 8px 20px #00000014; }
@@ -116,6 +152,9 @@ html .maintenance-tabs [aria-selected='true'] .badge { color: inherit; backgroun
 .maintenance-report-status { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
 .maintenance-report-status .badge { white-space: normal; }
 .maintenance-report-status .priority-review small { color: var(--muted); font-size: 12px; }
+.submitted-report-issue { max-width: min(40ch, 65vw); overflow-wrap: anywhere; }
+.submitted-report-issue p { margin: 8px 0 0; }
+.submitted-report-progress { display: grid; justify-items: start; gap: 4px; margin-top: 4px; }
 .maintenance-report-actions { justify-content: flex-start; gap: 8px; }
 .maintenance-report-actions .button { min-height: 44px; padding: 10px 12px; }
 .maintenance-report-row .maintenance-report-description { grid-column: 1 / -1; min-width: 0; margin: 0; }

@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <link rel="stylesheet" href="/src/styles/pages/workspace.css" />
     <link rel="stylesheet" href="/src/styles/dark-theme.css" />
+    <link rel="stylesheet" href="/src/styles/touch.css" />
     <style>
       body[data-loading] > :not(#page-loading):not(noscript) { visibility: hidden; }
       body[data-loading] { overflow: hidden; }
@@ -33,7 +34,7 @@
         <div>
           <h1>Report Maintenance</h1>
         </div>
-        <div class="page-actions"></div>
+        <div class="page-actions"><a class="button" href="#submitted-reports">View submitted reports</a></div>
       </div>
       <div class="page-split page-split-wide">
 <aside class="page-secondary" aria-label="Report maintenance">
@@ -65,6 +66,7 @@
                 >Problem Description *<textarea
                   name="description"
                   id="description"
+                  placeholder="Tap a symptom below, then add any specific details."
                   required
                   minlength="5"
                   maxlength="4000"
@@ -93,8 +95,11 @@
         </section>
 </aside>
 <div class="page-primary">
-<section class="card">
-          <div class="card-head"><h2>Submitted Reports History</h2></div>
+<section class="card" id="submitted-reports" aria-labelledby="submitted-reports-heading" tabindex="-1">
+          <div class="card-head"><h2 id="submitted-reports-heading">Submitted Reports</h2></div>
+          <div id="report-progress-notice" class="callout" hidden>
+            <p role="status">Linked service updates are unavailable. Your submitted reports are still visible.</p>
+          </div>
           <div id="report-history"></div>
         </section>
 </div>

@@ -4,6 +4,7 @@ import { requireClient } from '../lib/supabase-client.js';
 import { getProfile } from './session.js';
 const form = $('#auth-form');
 const reset = document.body.dataset.auth === 'reset';
+let destination;
 const passwordToggle = $('#password-toggle');
 if (passwordToggle) {
   passwordToggle.append(icon('eye'));
@@ -34,7 +35,7 @@ handleForm(form, async (data) => {
     const { error } = await client.auth.updateUser({ password: data.password });
     if (error) throw error;
     await client.auth.signOut();
-    location.assign(appUrl('login.html'));
+    destination = 'login.html';
   } else {
     const { error } = await client.auth.signInWithPassword({
       email: data.email.trim(),
@@ -46,8 +47,10 @@ handleForm(form, async (data) => {
       await client.auth.signOut();
       throw new Error('Unable to sign in. Contact your administrator.');
     }
-    location.assign(appUrl(`${profile.role === 'admin' ? 'admin' : 'driver'}/dashboard.html`));
+    destination = `${profile.role === 'admin' ? 'admin' : 'driver'}/dashboard.html`;
   }
+}, () => {
+  location.assign(appUrl(destination));
 });
 $('#forgot-password').addEventListener('click', async (event) => {
   if (reset) return location.assign(appUrl('login.html'));

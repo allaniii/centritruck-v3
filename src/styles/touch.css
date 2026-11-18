@@ -1,0 +1,82 @@
+/* Shared touch controls preserve each page's layout and native form contracts. */
+html body .button, html body .icon-button, html body .tabs button,
+html body .period-button, html body .table-sort { min-height: 44px; }
+html body .icon-button, html body td .truck-action { min-width: 44px; min-height: 44px; }
+html body input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+html body select { min-height: 48px; }
+html body textarea { min-height: 104px; line-height: 1.6; }
+html body summary { min-height: 44px; }
+.touch-field { min-width: 0; display: grid; align-content: start; gap: 8px; }
+.touch-field > label { display: grid; gap: 6px; }
+.touch-field.full { grid-column: 1 / -1; }
+.touch-date-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.touch-date-inline:focus-within { border-color: var(--accent-text); }
+html body .touch-date-inline > input,
+html body #dispatch-dialog .touch-date-inline > input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding-inline: 8px 4px;
+}
+.touch-date-icons { display: flex; }
+.touch-date-shortcut {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+.touch-date-shortcut:not(:disabled):hover,
+.touch-date-shortcut[aria-pressed='true'] { color: var(--accent-text); background: var(--accent-soft); }
+.touch-date-shortcut:disabled { opacity: .55; }
+.touch-choices { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+html body .touch-chip { min-height: 44px; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.4; text-align: center; }
+html body .touch-chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); }
+html body .touch-chip[aria-pressed='true']::before { content: '✓'; font-weight: 700; }
+html body .touch-chip:disabled { cursor: not-allowed; opacity: .55; }
+html body .touch-native { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden !important; clip-path: inset(50%); }
+.touch-error { color: var(--red); font-size: 12px; margin: 0; }
+.touch-stepper { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: stretch; gap: 6px; }
+.touch-stepper input { text-align: center; width: 100%; min-width: 0; }
+.touch-stepper input::-webkit-inner-spin-button { appearance: none; }
+.touch-stepper input { -moz-appearance: textfield; }
+html body .touch-stepper .touch-chip { min-width: 48px; padding: 8px; }
+.touch-digits { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); }
+html body .touch-digits .touch-chip { padding: 10px 6px; }
+html body .touch-digits .touch-chip[aria-pressed='true']::before { content: none; }
+.touch-range { grid-column: 1 / -1; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
+.touch-range legend { color: var(--muted); font-size: 12px; padding: 0 0 8px; }
+.touch-more { max-width: 100%; min-width: 140px; flex: 1 1 160px; }
+.toolbar > .touch-field, .dispatch-filters > .touch-field { flex: 1 1 180px; }
+.weekly-preset .weekday-fields:has(.touch-field) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 800px) {
+  html body input:not([type='checkbox']):not([type='radio']), html body select, html body textarea { font-size: 16px; }
+  .touch-choices > .touch-chip { flex: 1 1 auto; }
+  .touch-range > .touch-chip { flex: 1 1 120px; }
+  .weekly-preset .weekday-fields:has(.touch-field) { grid-template-columns: minmax(0, 1fr); }
+  html body .check-row { min-height: 48px; }
+}
+@media print {
+  .touch-range, .touch-choices, .touch-stepper > button { display: none !important; }
+  html body .touch-native { position: static !important; width: auto !important; height: auto !important; clip-path: none; }
+}
+.touch-autocomplete { position: relative; }
+.touch-autocomplete-list { position: absolute; inset: 100% 0 auto; margin-top: 4px; z-index: 30; max-height: 288px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); box-shadow: var(--shadow); padding: 4px; }
+.touch-autocomplete-list[hidden] { display: none; }
+html body .touch-autocomplete-list button { display: block; width: 100%; min-height: 44px; text-align: start; border: 0; background: transparent; white-space: normal; overflow-wrap: anywhere; }
+html body .touch-autocomplete-list button:hover, html body .touch-autocomplete-list [aria-selected='true'] { background: var(--accent-soft); color: var(--accent-text); }
+.touch-choices > select { width: 100%; }
+.touch-chip:focus-visible, .touch-autocomplete-list button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.report-range { font-size: 12px; margin-block: 0 16px; }

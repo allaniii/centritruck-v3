@@ -190,10 +190,10 @@ Dispatch Schedule contains open trips. Trip History contains delivered/cancelled
 ### Creating a dispatch
 
 1. Select New Dispatch.
-2. Choose the coding area and scheduled start/planned end in Manila time.
+2. Choose the coding area and departure in Manila time. Choose a duration or enter Planned End directly.
 3. Select an eligible truck. The driver follows its current assignment.
 4. Enter the pickup, destination, client/delivery information, and optional notes.
-5. Resolve or enter route coordinates if needed.
+5. Type in Pickup Location and Delivery Location, then choose a suggestion to fill the address and route coordinates. You can also type an address manually and enter its coordinates under **Route coordinates**.
 6. Save the dispatch. Its initial stage is Scheduled.
 
 Coding checks cover the complete planned interval. The server also checks truck/driver availability, maintenance, licenses, assignments, and interval conflicts. You may schedule more than one trip for a truck when intervals do not overlap. Touching endpoints are allowed: an 8–10 AM reservation and a 10 AM–12 PM reservation can coexist. Include any turnaround time needed when planning the intervals.

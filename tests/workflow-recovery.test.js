@@ -20,6 +20,48 @@ function dom() {
   return { document, window, form };
 }
 
+test('Leave warning tracks unsaved record fields in open dialogs and clears on dismissal', async () => {
+  const { handleForm } = await import('../src/js/components/ui.js?leave-warning-test');
+  const { form, window, document } = dom();
+  const dialog = document.createElement('dialog');
+  document.querySelector('#main').append(dialog);
+  dialog.append(form);
+  dialog.open = true;
+  handleForm(form, async () => {}, undefined, { notifySuccess: false });
+
+  const search = document.createElement('input');
+  search.type = 'search';
+  form.append(search);
+  const edit = (field, value) => {
+    field.value = value;
+    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  const warnsOnLeave = () => {
+    const event = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  const requestId = form.dataset.requestId;
+  edit(search, 'truck');
+  assert.equal(warnsOnLeave(), false);
+  assert.equal(form.dataset.requestId, requestId);
+  edit(form.elements.description, 'New maintenance note');
+  assert.equal(warnsOnLeave(), true);
+
+  dialog.open = false;
+  assert.equal(warnsOnLeave(), false);
+  dialog.dispatchEvent(new window.Event('close'));
+  dialog.open = true;
+  assert.equal(warnsOnLeave(), false);
+
+  edit(form.elements.description, 'Another maintenance note');
+  assert.equal(warnsOnLeave(), true);
+  form.dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(warnsOnLeave(), false);
+});
+
 test('a committed save retries only refresh; a lost save response reuses the operation key', async () => {
   const { form, window, document } = dom();
   const keys = [];

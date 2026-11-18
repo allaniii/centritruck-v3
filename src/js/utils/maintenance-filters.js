@@ -1,4 +1,5 @@
 import { localDay } from './format.js';
+import { pendingReportStatuses } from '../services/maintenance.js';
 
 const resources = {
   alerts: { truck: 'id', date: 'next_maintenance', columns: ['code', 'plate', 'make', 'model'] },
@@ -43,9 +44,21 @@ export function matchingMaintenanceTrucks(values, trucks, reports, services) {
   return trucks.filter(row => ids.has(row.id));
 }
 
+export function missedMaintenance(service, now) {
+  return service.status === 'Scheduled' && Date.parse(service.ends_at) <= now;
+}
+
+export function maintenanceAlertRecords(reports, services, now = Date.now()) {
+  const active = services.filter(service => ['Scheduled', 'In Progress'].includes(service.status));
+  const bookedReports = new Set(active.map(service => service.report_id).filter(Boolean));
+  return {
+    reports: reports.filter(report => pendingReportStatuses.includes(report.status) && !bookedReports.has(report.id)),
+    services: active.filter(service => service.priority === 'Urgent' || missedMaintenance(service, now)),
+  };
+}
+
 export function fleetAttentionTrucks(trucks, reports, services = []) {
   return trucks.filter(truck => truck.base_status === 'Out of Service'
-    || truck.status === 'Under Maintenance'
     || ['Due Soon', 'Overdue'].includes(truck.maintenance_status)
     || reports.some(report => report.truck_id === truck.id)
     || services.some(service => service.truck_id === truck.id));
@@ -59,10 +72,10 @@ export function filterFleetAttention(values, trucks, reports, services) {
     const nextService = truck.next_maintenance?.slice(0, 10);
     if ((values.from || values.to) && !nextService) return false;
     if (values.from && nextService < values.from || values.to && nextService > values.to) return false;
-    const pending = reports.filter(row => row.truck_id === truck.id && ['Open', 'Reviewed'].includes(row.status));
-    const active = services.filter(row => row.truck_id === truck.id);
-    if (values.scope === 'repairs') return pending.length > 0 || active.length > 0;
-    if (values.scope === 'urgent') return [...pending, ...active].some(row => row.priority === 'Urgent');
+    if (values.scope === 'urgent') {
+      return reports.some(row => row.truck_id === truck.id && row.priority === 'Urgent')
+        || services.some(row => row.truck_id === truck.id && row.priority === 'Urgent');
+    }
     return true;
   });
 }

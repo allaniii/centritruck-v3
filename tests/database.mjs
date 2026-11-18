@@ -103,13 +103,16 @@ await cmd('settings', {
   due_soon_days: 14,
   default_area: 'Test unrestricted',
 });
-const truck = await cmd('truck_save', {
+const truckDetails = {
   plate: 'TEST 1234',
   type: 'Cargo Truck',
   make: 'Test',
   model: 'One',
   base_status: 'Available',
-});
+};
+const truck = await cmd('truck_save', { ...truckDetails, engine_number: 'TEST-ENGINE-1' });
+await cmd('truck_save', { ...truckDetails, id: truck.id });
+assert.equal((await db.query('select engine_number from public.trucks where id=$1', [truck.id])).rows[0].engine_number, 'TEST-ENGINE-1');
 await cmd('assign', { truck_id: truck.id, driver_id: driver });
 await as(driver);
 assert.equal((await db.query('select role from public.profiles')).rows[0].role, 'driver');
@@ -400,21 +403,22 @@ const scheduledRepair = {
 const scheduledService = await cmd('service_save', scheduledRepair);
 assert.equal((await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0].status, 'Scheduled');
 assert.equal((await db.query("select count(*)::int n from public.report_overview where id=$1 and status in ('Open','Reviewed')", [report.id])).rows[0].n, 0);
+await db.exec('savepoint completion_before_start');
+await fails(() => cmd('service_save', {
+  ...scheduledRepair, id: scheduledService.id, status: 'Completed',
+}), /Start the service before marking it complete/);
+await db.exec('rollback to savepoint completion_before_start');
+assert.equal((await db.query('select status from public.maintenance_schedules where id=$1', [scheduledService.id])).rows[0].status, 'Scheduled');
+assert.equal((await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0].status, 'Scheduled');
 await cmd('service_save', { ...scheduledRepair, id: scheduledService.id, status: 'Cancelled' });
 assert.equal((await db.query("select count(*)::int n from public.report_overview where id=$1 and status in ('Open','Reviewed')", [report.id])).rows[0].n, 1);
 await db.exec('rollback');
 console.log('PASS scheduling removes reports from the pending queue; cancellation restores them');
 
-const service = await cmd('service_save', {
-  truck_id: truck.id,
-  report_id: report.id,
-  service_type: 'Brakes',
-  starts_at: start,
-  ends_at: end,
-  status: 'In Progress',
-  priority: 'Urgent',
-});
+const service = await cmd('service_save', scheduledRepair);
+await cmd('service_save', { ...scheduledRepair, id: service.id, status: 'In Progress' });
 await fails(() => cmd('dispatch_save', payload), /maintenance/);
+const nextMaintenanceDate = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
 await cmd('service_save', {
   id: service.id,
   truck_id: truck.id,
@@ -426,6 +430,7 @@ await cmd('service_save', {
   priority: 'Urgent',
   cost: 1200,
   notes: 'Repaired',
+  next_maintenance: nextMaintenanceDate,
 });
 await as(driver);
 const serviceNotices = (await db.query('select * from public.notifications where record_id=$1', [service.id])).rows;
@@ -433,6 +438,7 @@ assert.equal(serviceNotices.find(n => n.body === 'Brakes · In Progress').type, 
 assert.equal(serviceNotices.find(n => n.body === 'Brakes · Completed').type, 'success');
 assert.match(serviceNotices[0].background_context, /Linked to report MR-/);
 await as(admin);
+assert.equal((await db.query('select next_maintenance::text from public.trucks where id=$1', [truck.id])).rows[0].next_maintenance, nextMaintenanceDate);
 assert.equal(
   (await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0]
     .status,
@@ -446,7 +452,7 @@ await as(driver);
 assert.equal((await db.query('select count(*)::int n from public.profiles')).rows[0].n, 0);
 await fails(() => cmd('attendance', { mode: 'in' }), /active account/);
 console.log(
-  'PASS maintenance completion, preserved history, archive/restore and immediate deactivation',
+  'PASS maintenance must start before completion, preserved history, archive/restore and immediate deactivation',
 );
 await as(admin);
 const summary = (await db.query('select public.dashboard_summary() s')).rows[0].s;

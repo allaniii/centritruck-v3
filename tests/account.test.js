@@ -62,7 +62,7 @@ test('My Account loads the correct role, retries failed preferences, saves separ
       return result;
     },
     load(url, context, next) {
-      if (url.endsWith('/components/ui.js?account-test')) return { format: 'module', shortCircuit: true, source: 'export const {$,el,button,fillForm,handleForm,tabs,toast,details}=globalThis.__accountTest.ui;' };
+      if (url.endsWith('/components/ui.js?account-test')) return { format: 'module', shortCircuit: true, source: 'export const {$,el,button,fillForm,handleForm,tabs,toast,details,icon}=globalThis.__accountTest.ui;' };
       if (url.endsWith('/services/api.js?account-test')) return { format: 'module', shortCircuit: true, source: 'export const {one,command}=globalThis.__accountTest.api;' };
       return next(url, context);
     },
@@ -81,12 +81,22 @@ test('My Account loads the correct role, retries failed preferences, saves separ
   await new Promise(setImmediate);
   assert.equal(document.querySelector('#preference-fields').disabled, false);
   assert.equal(document.querySelector('#preferences-form').elements.maintenance.checked, false);
-  const toggle = document.querySelector('[data-password-toggle="current-password"]');
-  toggle.click();
-  assert.equal(document.querySelector('#current-password').type, 'text');
-  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
-  toggle.click();
-  assert.equal(document.querySelector('#current-password').type, 'password');
+  const toggles = [...document.querySelectorAll('[data-password-toggle]')];
+  assert.equal(toggles.length, 3);
+  for (const toggle of toggles) {
+    const input = document.getElementById(toggle.getAttribute('aria-controls'));
+    assert.equal(toggle.parentElement, input.parentElement);
+    assert.equal(toggle.getAttribute('type'), 'button');
+    assert.equal(toggle.getAttribute('aria-label'), `Show ${input.dataset.passwordLabel}`);
+    assert.ok(toggle.querySelector('svg circle'));
+    toggle.click();
+    assert.equal(input.type, 'text');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+    assert.equal(toggle.getAttribute('aria-label'), `Hide ${input.dataset.passwordLabel}`);
+    assert.equal(toggle.querySelector('svg circle'), null);
+    toggle.click();
+    assert.equal(input.type, 'password');
+  }
   await handlers.get('preferences-form').save({ dispatch: false, maintenance: true, reports: false, full_name: 'stale name' }, 'prefs-key');
   assert.deepEqual(writes.at(-1), ['profile', { dispatch: false, maintenance: true, reports: false }, 'prefs-key']);
   await handlers.get('profile-form').save({ full_name: '  New Name  ', role: 'admin', dispatch: true }, 'profile-key');
@@ -95,10 +105,15 @@ test('My Account loads the correct role, retries failed preferences, saves separ
   handlers.get('profile-form').after();
   assert.equal(profile.full_name, 'New Name');
   assert.match(notices.at(-1)[0], /Profile updated/);
+  toggles.forEach(toggle => toggle.click());
   document.querySelector('#new-password').value = 'sensitive-password';
   handlers.get('password-form').after();
   assert.equal(document.querySelector('#new-password').value, '');
-  assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+  for (const toggle of toggles) {
+    assert.equal(document.getElementById(toggle.getAttribute('aria-controls')).type, 'password');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.ok(toggle.querySelector('svg circle'));
+  }
   location.hash = '#preferences'; window.dispatchEvent(new window.Event('hashchange'));
   assert.equal(document.querySelector('#panel-preferences').hidden, false);
 });

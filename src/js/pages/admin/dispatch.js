@@ -1,4 +1,5 @@
 import { startPage } from '../../app.js';
+import { setTouchSuggestions } from '../../components/touch-controls.js';
 import {
   $,
   el,
@@ -21,7 +22,8 @@ import { renderTruckBookings } from '../../components/dispatch-bookings.js';
 import { cancellationReview } from '../../components/cancellation-review.js';
 import { reasonAction } from '../../components/reason-action.js';
 import { liveUpdates } from '../../services/realtime.js';
-import { routeMap, geocode } from '../../components/route-map.js';
+import { routeMap, suggestPlaces } from '../../components/route-map.js';
+import { dispatchLocation } from '../../components/dispatch-location.js';
 import { dateTime, localInput, toInstant, localDay, errorMessage } from '../../utils/format.js';
 const context = await startPage();
 if (context) {
@@ -32,7 +34,6 @@ if (context) {
   let trucks = [];
   let reservations = [];
   let routeRows = [];
-  let locations = {};
   let eligibilityRequest = 0;
   const showRoute = routeMap($('#route-map'), $('#route-message'));
   const table = dataTable($('#dispatch-table'), {
@@ -125,13 +126,12 @@ if (context) {
     trucks = t.map((truck) => ({ ...truck, eligibility_status: 'Checking...' }));
     options(form.elements.truck_id, trucks, (r) => `${r.code} · ${r.plate} · ${r.status}`);
     options(form.elements.area, a, 'name', 'Select area', 'name');
-    const departure = row.starts_at || new Date().toISOString();
-    const plannedEnd = row.ends_at || new Date(new Date(departure).getTime() + 8 * 3600000).toISOString();
+    const departure = localInput(row.starts_at || new Date().toISOString());
     fillForm(form, {
       ...row,
       area: row.area || context.company?.default_area || a[0]?.name || '',
-      starts_at: localInput(departure),
-      ends_at: localInput(plannedEnd),
+      starts_at: departure,
+      ends_at: localInput(row.ends_at),
     });
     $('#dispatch-date').value = form.elements.starts_at.value.slice(0, 10);
     $('#dispatch-dialog-title').textContent = row.id ? 'Edit Dispatch' : 'Add New Dispatch';
@@ -146,9 +146,6 @@ if (context) {
     });
     $('#dispatch-plate').value = trucks.find((truck) => truck.id === row.truck_id)?.plate || '';
     $('#truck-availability').textContent = 'Checking selected trip...';
-    locations = {};
-    $('#pickup-match').replaceChildren(new Option('Search locations first', ''));
-    $('#destination-match').replaceChildren(new Option('Search locations first', ''));
     showDialog($('#dispatch-dialog'));
     await eligibility();
   }
@@ -201,58 +198,29 @@ if (context) {
   $('#dispatch-date').addEventListener('change', () => {
     const day = $('#dispatch-date').value;
     if (!day) return;
-    form.elements.starts_at.value = day + 'T' + (form.elements.starts_at.value.split('T')[1] || '08:00');
-    updateTravelWindow();
-  });
-  function updateTravelWindow() {
-    const start = form.elements.starts_at.value;
-    if (!start) return;
-    $('#dispatch-date').value = start.slice(0, 10);
-    if (!form.elements.id.value || !form.elements.ends_at.value || form.elements.ends_at.value <= start) {
-      form.elements.ends_at.value = localInput(new Date(new Date(toInstant(start)).getTime() + 8 * 3600000).toISOString());
+    const start = form.elements.starts_at;
+    const value = day + 'T' + (start.value.split('T')[1] || '08:00');
+    if (start.value !== value) {
+      start.value = value;
+      start.dispatchEvent(new form.ownerDocument.defaultView.Event('input', { bubbles: true }));
     }
-  }
-  form.elements.starts_at.addEventListener('change', updateTravelWindow);
-  form.elements.ends_at.addEventListener('invalid', () => {
-    $('.dispatch-route-options', form).open = true;
+  });
+  form.elements.starts_at.addEventListener('change', () => {
+    const start = form.elements.starts_at.value;
+    if (start) $('#dispatch-date').value = start.slice(0, 10);
   });
   form.addEventListener('change', (event) => {
     if (['area', 'dispatch-date', 'starts_at', 'ends_at'].includes(event.target.id)) void eligibility();
   });
   $('#new-dispatch').onclick = () => open().catch((e) => toast(errorMessage(e), true));
-  $('#lookup-locations').onclick = async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    try {
-      for (const key of ['pickup', 'destination']) {
-        locations[key] = await geocode(form.elements[key].value);
-        const select = $(`#${key}-match`);
-        select.replaceChildren(new Option('Choose a location', ''));
-        locations[key].forEach((item, index) =>
-          select.add(new Option(item.properties.label, String(index))),
-        );
-      }
-    } catch (error) {
-      $('.form-message', form).textContent = errorMessage(error);
-    } finally {
-      btn.disabled = false;
-    }
-  };
   for (const key of ['pickup', 'destination']) {
-    form.elements[key].addEventListener('input', () => {
-      form.elements[`${key}_lng`].value = '';
-      form.elements[`${key}_lat`].value = '';
-      locations[key] = [];
-      $(`#${key}-match`).replaceChildren(new Option('Address changed — look up a new match', ''));
+    dispatchLocation(form, key, {
+      lookup: suggestPlaces,
+      recent: () => routeRows.filter(row => row[key]).map(row => ({
+        label: row[key],
+        coordinates: [row[`${key}_lng`], row[`${key}_lat`]],
+      })),
     });
-    $(`#${key}-match`).onchange = (e) => {
-      if (e.target.value === '') return;
-      const point = locations[key]?.[Number(e.target.value)];
-      if (!point) return;
-      form.elements[`${key}_lng`].value = point.geometry.coordinates[0];
-      form.elements[`${key}_lat`].value = point.geometry.coordinates[1];
-      form.dataset.requestId = crypto.randomUUID();
-    };
   }
   handleForm(
     form,
@@ -322,6 +290,7 @@ if (context) {
     renderFleet('available', available.rows, available.count, 'ready to dispatch', 'No trucks are available to dispatch.', (r) => r.code);
     renderFleet('restricted', restricted.rows, restricted.count, 'barred by coding schedule', 'No trucks are under coding right now.', (r) => r.code);
     routeRows = routes.rows;
+    setTouchSuggestions(form.elements.client, routes.rows.map(row => row.client));
     options(
       $('#route-select'),
       routeRows,

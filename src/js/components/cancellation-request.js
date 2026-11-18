@@ -49,20 +49,22 @@ export function cancellationRequest({ target, decisionTarget, trigger, getDelive
     } catch (error) { toast(errorMessage(error), true); }
     finally { trigger.disabled = false; }
   };
-  let redirected = false;
+  let handoff;
   handleForm(form, async (data, key) => {
-    redirected = false;
+    handoff = null;
     if (data.reason === 'Maintenance / vehicle problem' && !data.report_id) {
       sessionStorage.setItem(cancellationDraftKey(trip.id, trip.driver_id), JSON.stringify({ explanation: data.explanation, owner: trip.driver_id, savedAt: Date.now() }));
-      location.assign(`maintenance.html?cancel_dispatch=${encodeURIComponent(trip.id)}`);
-      redirected = true;
+      handoff = `maintenance.html?cancel_dispatch=${encodeURIComponent(trip.id)}`;
       return;
     }
     await command('cancellation_request', { dispatch_id: trip.id, expected_truck_id: trip.truck_id, reason: data.reason, explanation: data.explanation,
       ...(data.reason === 'Maintenance / vehicle problem' ? { report_id: data.report_id } : {}) }, key);
     dialog.close();
     toast('Cancellation requested. Awaiting administrator review.', false, 'success');
-  }, async () => { if (!redirected) await refresh(); }, { notifySuccess: false });
+  }, async () => {
+    if (handoff) location.assign(handoff);
+    else await refresh();
+  }, { notifySuccess: false });
 
   async function updateDecision(delivery, request) {
     if (!decisionTarget) return;

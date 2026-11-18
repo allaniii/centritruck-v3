@@ -1,5 +1,5 @@
 /* Dispatch editor based on the supplied reference, sized for comfortable use. */
-#dispatch-dialog { width: min(640px, calc(100vw - 24px)); color: #141823; }
+#dispatch-dialog { --dispatch-field-height: 42px; width: min(640px, calc(100vw - 24px)); color: #141823; }
 #dispatch-dialog .dialog-head { padding: 18px 24px; }
 .dispatch-heading { display: flex; align-items: center; gap: 12px; }
 .dispatch-heading-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; background: #101010; color: #d4b23d; flex-shrink: 0; }
@@ -9,9 +9,39 @@
 #dispatch-dialog .dialog-head > .icon-button { min-width: 36px; min-height: 36px; color: #a6a9b2; font-size: 18px; }
 #dispatch-dialog .dialog-body { padding: 22px 24px; }
 #dispatch-dialog .dispatch-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 17px 18px; }
+.dispatch-filters > .touch-field.touch-date-filter { flex: 1 1 244px; gap: 7px; }
+.dispatch-filters .touch-date-inline { height: 48px; grid-template-rows: minmax(0, 1fr); }
+.dispatch-filters .touch-date-inline > input { min-height: 0; height: 100%; }
+.dispatch-filters .touch-date-filter-actions { display: flex; gap: 2px; padding-inline-end: 1px; }
+.dispatch-filters .touch-date-filter-actions .touch-chip {
+  min-width: 44px;
+  padding-inline: 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dispatch-filters .touch-date-filter-actions .touch-chip:hover,
+.dispatch-filters .touch-date-filter-actions .touch-chip[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.dispatch-filters .touch-date-filter-actions .touch-chip::before { content: none; }
 #dispatch-dialog label { display: block; font-size: 13px; font-weight: 400; }
 #dispatch-dialog label > input, #dispatch-dialog label > select { margin-top: 5px; }
-#dispatch-dialog input:not([type=radio]), #dispatch-dialog select { width: 100%; min-height: 42px; height: 42px; padding: 9px 12px; background: #f9f9fa; border: 1px solid #e9e9ed; border-radius: 6px; font-size: 13px; color: #252936; }
+#dispatch-dialog input:not([type=radio]), #dispatch-dialog select { width: 100%; min-height: 42px; height: var(--dispatch-field-height); padding: 9px 12px; background: #f9f9fa; border: 1px solid #e9e9ed; border-radius: 6px; font-size: 13px; color: #252936; }
+#dispatch-dialog .touch-field:has(> .touch-date-inline) { row-gap: 5px; }
+#dispatch-dialog .touch-date-inline {
+  height: var(--dispatch-field-height);
+  grid-template-rows: minmax(0, 1fr);
+}
+#dispatch-dialog .touch-date-inline > input { min-height: 0; height: 100%; }
+#dispatch-dialog .touch-date-inline .touch-date-shortcut {
+  border-block: 2px solid transparent;
+  background-clip: padding-box;
+}
 #dispatch-dialog input::placeholder { color: #a0a5b1; }
 #dispatch-dialog input[readonly] { color: #9399a5; }
 #dispatch-dialog .field-hint, #dispatch-dialog label small { color: #aaafbc; font-size: 11px; }
@@ -44,6 +74,25 @@
 .dispatch-route-options { font-size: 13px; color: #8a7847; }
 .dispatch-route-options summary { cursor: pointer; }
 .dispatch-route-options .form-grid { margin-top: 10px; gap: 10px; }
+.dispatch-place { position: relative; display: grid; align-content: start; gap: 6px; min-width: 0; }
+.dispatch-place label { display: block; }
+.dispatch-place-popup {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 1;
+  margin-top: 4px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.dispatch-place-list { list-style: none; padding: 4px; margin: 0; max-height: 240px; overflow-y: auto; }
+.dispatch-place-option { display: grid; align-content: center; gap: 2px; min-height: 44px; padding: 8px 10px; border-radius: 6px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.dispatch-place-option:hover, .dispatch-place-option[aria-selected='true'] { background: var(--accent-soft); }
+.dispatch-place-option strong { font-size: 13px; }
+.dispatch-place-option small, .dispatch-place-status { color: var(--muted); font-size: 12px; }
+.dispatch-place-status { margin: 0; padding: 8px 12px; }
+.dispatch-place-status:empty { display: none; }
 #dispatch-dialog .dispatch-eligibility { font-size: 11px; line-height: 1.5; color: #8c919e; }
 #dispatch-dialog .dialog-footer { padding-top: 20px; gap: 10px; }
 #dispatch-dialog .dialog-footer .button { min-height: 42px; padding: 10px 18px; font-size: 13px; font-weight: 500; }
@@ -52,8 +101,9 @@
 #dispatch-dialog .button .icon { width: 16px; height: 16px; }
 #dispatch-dialog form > .form-message { margin: 10px 0 0; }
 @media (max-width: 540px) {
+  #dispatch-dialog { --dispatch-field-height: 44px; }
   #dispatch-dialog .dispatch-fields { grid-template-columns: minmax(0, 1fr); }
-  #dispatch-dialog input:not([type=radio]), #dispatch-dialog select { font-size: 16px; height: 44px; }
+  #dispatch-dialog input:not([type=radio]), #dispatch-dialog select { font-size: 16px; }
   .truck-status { white-space: normal; max-width: 100px; }
 }
 
