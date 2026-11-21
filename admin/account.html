@@ -30,21 +30,23 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header id="app-header"></header>
     <main id="main" class="main account-workspace">
-      <div class="page-header"><div><h1>My Account</h1><p class="muted">Manage your profile, password and personal notifications.</p></div></div>
+      <div class="page-header"><h1>My Account</h1></div>
       <div class="tabs" role="tablist" aria-label="Account sections">
         <button id="tab-profile" type="button" role="tab" data-tab="profile" aria-controls="panel-profile" aria-selected="true">Profile</button>
         <button id="tab-security" type="button" role="tab" data-tab="security" aria-controls="panel-security" aria-selected="false">Password &amp; Security</button>
         <button id="tab-preferences" type="button" role="tab" data-tab="preferences" aria-controls="panel-preferences" aria-selected="false">Notifications</button>
       </div>
       <section id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" data-panel="profile" class="stack">
-        <section class="card">
+        <section class="card account-profile-card">
           <div class="card-head"><h2>Profile Information</h2></div>
           <form id="profile-form">
             <div class="form-grid">
               <label>Full name<input name="full_name" required maxlength="120" autocomplete="name" /></label>
-              <label>Sign-in email<input name="email" type="email" readonly autocomplete="email" /></label>
+              <div class="account-email-field">
+                <label>Sign-in email<input name="email" type="email" readonly autocomplete="email" aria-describedby="account-email-hint" /></label>
+                <p id="account-email-hint" class="muted">Contact your administrator to change your sign-in email.</p>
+              </div>
             </div>
-            <p class="muted">Contact your administrator if your sign-in email needs to change.</p>
             <div id="account-identity" class="details"></div>
             <p class="form-message" role="alert"></p>
             <div class="dialog-footer"><button type="submit" class="button primary">Save Profile</button></div>
@@ -55,12 +57,10 @@
           <div class="details" id="driver-account-details"><p class="muted">Loading driver details…</p></div>
           <p class="muted">Contact your administrator to update contact details, license information or truck assignments.</p>
         </section>
-        <details class="card account-access"><summary>How your access works</summary><p id="access-description"></p><a id="administration-link" class="button" href="../admin/settings.html" hidden>Company &amp; Administration Settings</a></details>
       </section>
-      <section id="panel-security" role="tabpanel" aria-labelledby="tab-security" data-panel="security" hidden>
+      <section id="panel-security" role="tabpanel" aria-labelledby="tab-security" data-panel="security" class="account-security-panel" hidden>
         <section class="card">
           <div class="card-head"><h2>Change Password</h2></div>
-          <p class="muted">Confirm your current password, then choose a new password with 12 to 128 characters.</p>
           <form id="password-form">
             <div class="account-password-fields">
               <label for="current-password">Current password</label>
@@ -82,13 +82,15 @@
             <p class="form-message" role="alert"></p>
             <div class="dialog-footer"><button type="submit" class="button primary">Change Password</button></div>
           </form>
-          <p class="muted">If you have forgotten your current password, use Forgot password on the sign-in page.</p>
+        </section>
+        <section class="card" id="admin-authenticators" aria-labelledby="admin-mfa-title">
+          <div class="card-head"><h2 id="admin-mfa-title">Authenticator App</h2></div>
+          <div id="mfa-enrollment"></div>
         </section>
       </section>
       <section id="panel-preferences" role="tabpanel" aria-labelledby="tab-preferences" data-panel="preferences" hidden>
         <section class="card">
           <div class="card-head"><h2>Notification Preferences</h2></div>
-          <p class="muted">Choose which in-app notifications you receive. Delivery and maintenance records remain available in their modules.</p>
           <div id="preferences-status" role="status"></div>
           <form id="preferences-form">
             <fieldset id="preference-fields" disabled><legend class="sr-only">Personal notification categories</legend>

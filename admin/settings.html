@@ -39,6 +39,7 @@
       </div>
       <div class="tabs" role="tablist" aria-label="Page sections">
         <button
+          id="tab-account"
           type="button"
           role="tab"
           data-tab="account"
@@ -73,15 +74,17 @@
         </button>
         <button type="button" role="tab" data-tab="audit" aria-controls="panel-audit" aria-selected="false">Audit Log</button>
       </div>
-      <section id="panel-account" role="tabpanel" data-panel="account">
-        <section class="card narrow">
-          <div class="card-head"><h2>My Account</h2></div>
-          <p class="muted">Manage your profile, password and personal notifications.</p>
-          <div class="actions">
-            <a class="button" href="account.html#profile">Profile Information</a>
-            <a class="button" href="account.html#security">Password &amp; Security</a>
-            <a class="button" href="account.html#preferences">Notification Preferences</a>
+      <section id="panel-account" role="tabpanel" data-panel="account" aria-labelledby="tab-account">
+        <section class="card narrow settings-account-card" aria-labelledby="settings-account-title">
+          <div class="settings-account-copy">
+            <h2 id="settings-account-title">My Account</h2>
+            <p class="muted">Manage your profile, password and personal notifications.</p>
           </div>
+          <nav class="settings-account-links" aria-label="Account options">
+            <a class="button" href="account.html#profile">Profile Information<span data-icon="chevron" aria-hidden="true"></span></a>
+            <a class="button" href="account.html#security">Password &amp; Security<span data-icon="chevron" aria-hidden="true"></span></a>
+            <a class="button" href="account.html#preferences">Notification Preferences<span data-icon="chevron" aria-hidden="true"></span></a>
+          </nav>
         </section>
       </section>
       <section id="panel-company" role="tabpanel" data-panel="company" hidden>

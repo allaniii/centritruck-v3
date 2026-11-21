@@ -8,7 +8,7 @@ const admin = crypto.randomUUID();
 await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'profile@example.test','{\"full_name\":\"Profile fixture\"}')", [admin]);
 await db.query("update public.profiles set role='admin' where id=$1", [admin]);
 await db.exec("insert into public.trucks(plate,type) select 'PROFILE '||n,'Truck' from generate_series(1,2000)n");
-await db.query("select set_config('request.jwt.claim.sub',$1,false)", [admin]); await db.exec('set role authenticated');
+await db.query("select set_config('request.jwt.claim.sub',$1,false), set_config('request.jwt.claims',$2,false)", [admin, JSON.stringify({ aal: 'aal2' })]); await db.exec('set role authenticated');
 const samples = {};
 for (const [name, sql] of [
   ['fleet_first_page', "select id,code,plate,status from public.truck_overview order by code,id limit 20"],

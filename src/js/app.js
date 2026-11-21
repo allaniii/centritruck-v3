@@ -12,11 +12,9 @@ export async function startPage() {
   let company = null;
   try {
     if (configured) {
-      [profile, company] = await Promise.all([
-        guard(document.body.dataset.role),
-        one('company_settings', 'id', true),
-      ]);
+      profile = await guard(document.body.dataset.role);
       if (!profile) return null;
+      company = await one('company_settings', 'id', true);
     }
     mountLayout(profile, company);
     initDialogs();

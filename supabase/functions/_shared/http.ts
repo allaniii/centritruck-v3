@@ -53,6 +53,11 @@ export async function authenticate(req: Request, adminOnly = false) {
     .single();
   if (!profile?.active || (adminOnly && profile.role !== 'admin'))
     throw new HttpError(403, 'Access denied');
+  if (profile.role === 'admin') {
+    const { data: state, error: stateError } = await client.rpc('admin_mfa_state');
+    if (stateError || (state !== 'off' && state !== 'on'))
+      throw new HttpError(403, 'Verify your authenticator before using administrator tools');
+  }
   return {
     user,
     client,

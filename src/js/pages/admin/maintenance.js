@@ -33,10 +33,10 @@ if (await startPage()) {
   const views = Object.fromEntries(['alerts', 'reports', 'schedule', 'history'].map(key => [key, { values: emptyFilters(), scroll: 0, error: '', timer: null }]));
   const hashes = { alerts: 'alerts', reports: 'driver-reports', schedule: 'schedule', history: 'history' };
   const filterConfig = {
-    alerts: { title: 'Alerts', date: 'Next service', help: 'Dates filter the truck’s next service date in Manila time. The tab count shows all trucks with alerts.', scopes: [['', 'All alerts'], ['urgent', 'Urgent work']] },
-    reports: { title: 'Driver Reports', date: 'Reported', help: 'Dates filter when a report was submitted, in Manila time.', scopes: [['', 'All open reports'], ['Urgent', 'Urgent priority']] },
-    schedule: { title: 'Active Services', date: 'Scheduled', help: 'Dates filter the service’s scheduled start, in Manila time.', scopes: [['', 'Scheduled and in progress'], ['Scheduled', 'Scheduled only'], ['In Progress', 'In progress only']] },
-    history: { title: 'History', date: 'Scheduled', help: 'Dates filter the service’s scheduled start, in Manila time.', scopes: [['', 'Completed and cancelled'], ['Completed', 'Completed only'], ['Cancelled', 'Cancelled only']] },
+    alerts: { title: 'Alerts', date: 'Next service', scopes: [['', 'All alerts'], ['urgent', 'Urgent work']] },
+    reports: { title: 'Driver Reports', date: 'Reported', scopes: [['', 'All open reports'], ['Urgent', 'Urgent priority']] },
+    schedule: { title: 'Active Services', date: 'Scheduled', scopes: [['', 'Scheduled and in progress'], ['Scheduled', 'Scheduled only'], ['In Progress', 'In progress only']] },
+    history: { title: 'History', date: 'Scheduled', scopes: [['', 'Completed and cancelled'], ['Completed', 'Completed only'], ['Cancelled', 'Cancelled only']] },
   };
   let originalService = {};
   let fleetState;
@@ -46,7 +46,6 @@ if (await startPage()) {
     filters.setAttribute('aria-label', `Filter ${config.title}`);
     setText('#maintenance-from-label', `${config.date} from`);
     setText('#maintenance-to-label', `${config.date} to`);
-    setText('#maintenance-filter-help', config.help);
     filters.elements.scope.replaceChildren(...config.scopes.map(([value, text]) => {
       const option = el('option', '', text); option.value = value; return option;
     }));

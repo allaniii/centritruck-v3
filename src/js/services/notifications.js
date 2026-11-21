@@ -2,6 +2,8 @@
 import { list } from './api.js';
 import { parseNotification } from '../utils/notifications.js';
 
+export const NOTIFICATION_PAGE_SIZE = 10;
+
 /**
  * @typedef {import('../utils/notifications.js').Notification} Notification
  * @typedef {{id: string, role: 'admin' | 'driver'}} NotificationProfile
@@ -20,7 +22,7 @@ export async function fetchNotifications(profile, loadRows = list, { page = 0, u
   const pageFilters = filters.slice();
   if (unreadOnly) pageFilters.push(['is', 'read_at', null]);
   const [latest, unread] = await Promise.all([
-    loadRows('notifications', { pageSize: 30, page, filters: pageFilters }),
+    loadRows('notifications', { pageSize: NOTIFICATION_PAGE_SIZE, page, filters: pageFilters }),
     loadRows('notifications', { pageSize: 1, select: 'id', filters: [...filters, ['is', 'read_at', null]] }),
   ]);
   if (!Array.isArray(latest.rows) || typeof latest.count !== 'number' || !Number.isSafeInteger(latest.count) || latest.count < 0 || typeof unread.count !== 'number' || !Number.isSafeInteger(unread.count) || unread.count < 0)

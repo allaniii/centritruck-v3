@@ -2,6 +2,8 @@
  * still blocks deletion of linked objects, including a report linked during the scan.
  * Dry-run unless --delete is supplied. No secret/service-role key is accepted. */
 import { createClient } from '@supabase/supabase-js';
+import { createInterface } from 'node:readline/promises';
+import { adminMfaState, authenticatorFactors, verifyAuthenticator } from '../src/js/auth/mfa.js';
 if (process.argv.includes('--delete') && process.env.CT_STORAGE_MAINTENANCE_WINDOW !== 'yes')
   throw new Error('Pause report submissions and review the dry run first. Set CT_STORAGE_MAINTENANCE_WINDOW=yes only for that controlled cleanup window.');
 const { CT_ADMIN_EMAIL, CT_ADMIN_PASSWORD, VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY } =
@@ -26,6 +28,25 @@ try {
     .single();
   if (profile.error || profile.data?.role !== 'admin' || !profile.data.active)
     throw new Error('Active administrator required.');
+  const state = await adminMfaState(client);
+  if (state === 'recovery') throw new Error('Contact the CentriTruck account owner to recover your MFA access.');
+  if (state === 'verify') {
+    const { totp } = await authenticatorFactors(client);
+    if (!totp.length) throw new Error('No authenticator code is available. Contact your CentriTruck account owner.');
+    if (!process.stdin.isTTY) throw new Error('Run this utility in a terminal to enter your authenticator code.');
+    const prompt = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      let factor = totp[0];
+      if (totp.length > 1) {
+        totp.forEach((item, index) => console.log(`${index + 1}. ${item.friendly_name || `Authenticator ${index + 1}`}`));
+        factor = totp[Number(await prompt.question('Choose an authenticator number. ')) - 1];
+        if (!factor) throw new Error('Choose a valid authenticator number.');
+      }
+      await verifyAuthenticator(factor.id, await prompt.question('Enter your six-digit authenticator code. '), client);
+    } finally {
+      prompt.close();
+    }
+  }
   const linked = new Set();
   for (let offset = 0; ; offset += 1000) {
     const result = await client

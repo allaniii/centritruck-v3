@@ -279,7 +279,8 @@ export function enhanceTouchControls(doc = document, { now = () => new Date() } 
   function rangeShortcuts(form) {
     const from = form.querySelector('[name="from"]');
     const to = form.querySelector('[name="to"], [name="through"]');
-    const group = node('fieldset', 'touch-range'); group.append(node('legend', '', 'Quick date range · Manila'));
+    const group = node('fieldset', 'touch-range');
+    group.append(node('legend', form.hasAttribute('data-hide-range-legend') ? 'sr-only' : '', 'Quick date range · Manila'));
     const options = [['Today', 'today'], ['Last 7 days', 'week'], ['This month', 'month']];
     if (!from.required && !to.required) options.push(['All dates', 'all']);
     options.forEach(([label, preset]) => {

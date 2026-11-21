@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { parseHTML } from 'linkedom';
 import { parseNotification } from '../src/js/utils/notifications.js';
 import { renderNotification, renderNotificationList } from '../src/js/components/notification.js';
@@ -140,12 +141,76 @@ test('inbox fetch counts all unread items with two bounded, recipient-scoped req
   });
   assert.equal(feed.unreadCount, 87);
   assert.equal(feed.items.length, 1);
-  assert.deepEqual(calls.map(call => call.pageSize), [30, 1]);
+  assert.deepEqual(calls.map(call => call.pageSize), [10, 1]);
   assert.ok(calls.every(call => call.filters.some(filter => filter[1] === 'recipient_id' && filter[2] === profile.id)));
   assert.deepEqual(calls[1].filters.at(-1), ['is', 'read_at', null]);
   await assert.rejects(fetchNotifications(null), /Sign in/);
   await assert.rejects(fetchNotifications(profile, async () => { throw new Error('Offline'); }), /Offline/);
   await assert.rejects(fetchNotifications(profile, async () => ({ rows: [], count: null })), /Could not load/);
+});
+
+test('the inbox displays the current range and filtered total while retaining the full unread badge', async () => {
+  const { document, window } = parseHTML('<html><body data-role="admin"><header id="app-header"></header><main></main></body></html>');
+  Object.assign(globalThis, { document, window, Node: window.Node, location: new URL('https://example.test/admin/dashboard.html') });
+  const rows = Array.from({ length: 59 }, (_, index) => ({ ...row,
+    id: crypto.randomUUID(), read_at: index < 2 ? null : row.created_at,
+  }));
+  globalThis.notificationPageTestList = async (_table, options) => {
+    const matching = options.filters.some(filter => filter[1] === 'read_at') ? rows.filter(item => !item.read_at) : rows;
+    const start = (options.page || 0) * options.pageSize;
+    return { rows: matching.slice(start, start + options.pageSize), count: matching.length };
+  };
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      const result = next(specifier, context);
+      if (context.parentURL?.endsWith('/components/layout.js?inbox-pages-test') && result.url.endsWith('/services/api.js')) {
+        return {
+          url: 'data:text/javascript,' + encodeURIComponent('export const list = globalThis.notificationPageTestList; export const command = async () => {};'),
+          shortCircuit: true,
+        };
+      }
+      return result;
+    },
+  });
+  try {
+    const { mountLayout, notifications } = await import('../src/js/components/layout.js?inbox-pages-test');
+    mountLayout(profile, { name: 'CentriTruck' });
+    await notifications(profile);
+    const page = document.querySelector('#notification-page');
+    const previous = document.querySelector('#notification-previous');
+    const next = document.querySelector('#notification-next');
+    assert.equal(page.textContent, '1–10 of 59');
+    assert.equal(previous.disabled, true);
+    assert.equal(next.disabled, false);
+    assert.equal(document.querySelector('#notification-count').textContent, '2');
+
+    next.click();
+    await tick();
+    assert.equal(page.textContent, '11–20 of 59');
+    for (let index = 0; index < 4; index++) {
+      next.click();
+      await tick();
+    }
+    assert.equal(page.textContent, '51–59 of 59');
+    assert.equal(next.disabled, true);
+    previous.click();
+    await tick();
+    assert.equal(page.textContent, '41–50 of 59');
+    assert.equal(next.disabled, false);
+
+    const unread = document.querySelector('.notification-tools input');
+    unread.checked = true;
+    await unread.onchange();
+    assert.equal(page.textContent, '1–2 of 2');
+    assert.equal(previous.disabled, true);
+    assert.equal(next.disabled, true);
+    rows.forEach(item => { item.read_at = item.created_at; });
+    await notifications(profile);
+    assert.equal(page.textContent, '0 notifications');
+  } finally {
+    hooks.deregister();
+    delete globalThis.notificationPageTestList;
+  }
 });
 
 test('newer inbox responses win and failed refreshes preserve the last working feed', async () => {

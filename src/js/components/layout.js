@@ -2,7 +2,7 @@ import { $, el, icon, button, showDialog, setText, toast, enhanceTaskControls } 
 import { appUrl } from '../config.js';
 import { signOut } from '../auth/session.js';
 import { command, list } from '../services/api.js';
-import { fetchNotifications, createNotificationLoader } from '../services/notifications.js';
+import { fetchNotifications, createNotificationLoader, NOTIFICATION_PAGE_SIZE } from '../services/notifications.js';
 import { renderNotificationList } from './notification.js';
 import { disclosure } from './disclosure.js';
 import { enter } from './motion.js';
@@ -180,22 +180,42 @@ export function mountLayout(profile, company) {
   const body = el('div', 'dialog-body notice-list');
   body.id = 'notifications-list';
   body.append(el('p', 'muted', 'Loading notifications…'));
-  const tools = el('div', 'toolbar notification-tools');
-  const unreadLabel = el('label', '', 'Unread only ');
+  const tools = el('div', 'notification-tools');
+  const unreadLabel = el('label', '', 'Unread only');
   const unread = el('input'); unread.type = 'checkbox';
   async function changeFeed(page, onlyUnread) {
+    if (tools.getAttribute('aria-busy') === 'true') return;
+    tools.setAttribute('aria-busy', 'true');
+    unread.disabled = true;
     notificationPage = page; unreadOnly = onlyUnread;
-    try { await notifications(profile); }
+    try {
+      await notifications(profile);
+      body.scrollTop = 0;
+    }
     catch (error) { notificationPage = committedNotificationPage; unreadOnly = committedUnreadOnly; unread.checked = unreadOnly; throw error; }
+    finally {
+      tools.removeAttribute('aria-busy');
+      unread.disabled = false;
+    }
   }
   unread.onchange = async () => { try { await changeFeed(0, unread.checked); } catch { toast('Could not filter notifications. Previous results retained; retry.', true); } };
   unreadLabel.prepend(unread);
-  const previous = button('Previous', () => changeFeed(Math.max(0, notificationPage - 1), unreadOnly));
-  previous.id = 'notification-previous'; previous.disabled = true;
-  const next = button('Next', () => changeFeed(notificationPage + 1, unreadOnly));
-  next.id = 'notification-next'; next.disabled = true;
-  const page = el('span', '', ''); page.id = 'notification-page'; page.setAttribute('aria-live', 'polite');
-  tools.append(unreadLabel, previous, next, page);
+  function pageButton(id, label, step) {
+    const control = el('button', 'button', label);
+    control.id = id;
+    control.type = 'button';
+    control.disabled = true;
+    control.addEventListener('click', async () => {
+      if (control.disabled) return;
+      try { await changeFeed(notificationPage + step, unreadOnly); }
+      catch { toast('Could not change notification pages. Please try again.', true); }
+    });
+    return control;
+  }
+  const page = el('span', 'notification-page'); page.id = 'notification-page'; page.setAttribute('aria-live', 'polite');
+  const paging = el('div', 'notification-paging');
+  paging.append(pageButton('notification-previous', 'Previous', -1), pageButton('notification-next', 'Next', 1));
+  tools.append(unreadLabel, page, paging);
   nd.append(head, tools, body);
   document.body.append(nd);
   nd.addEventListener('close', () => {
@@ -231,8 +251,14 @@ export const notifications = createNotificationLoader(profile => fetchNotificati
     }
   });
   updateNotificationCount(feed.unreadCount);
-  if ($('#notification-previous')) $('#notification-previous').disabled = notificationPage === 0;
-  if ($('#notification-next')) $('#notification-next').disabled = (notificationPage + 1) * 30 >= (feed.total || 0);
-  setText('#notification-page', feed.total ? `Page ${notificationPage + 1} · ${feed.total} notifications` : 'No matching notifications');
-  if (!feed.items.length && notificationPage > 0) { notificationPage--; void notifications(profile).catch(() => {}); }
+  const total = feed.total ?? 0;
+  const count = feed.items.length;
+  const offset = committedNotificationPage * NOTIFICATION_PAGE_SIZE;
+  if ($('#notification-previous')) $('#notification-previous').disabled = offset === 0;
+  if ($('#notification-next')) $('#notification-next').disabled = offset + NOTIFICATION_PAGE_SIZE >= total;
+  setText('#notification-page', count ? `${offset + 1}–${offset + count} of ${total}` : '0 notifications');
+  if (!count && notificationPage > 0) {
+    notificationPage = Math.min(notificationPage - 1, Math.max(0, Math.ceil(total / NOTIFICATION_PAGE_SIZE) - 1));
+    void notifications(profile).catch(() => {});
+  }
 });

@@ -134,7 +134,6 @@ html[data-theme='light'] #delivery-selection-notice.delivery-completed,
 html[data-theme='light'] .toast.success { background: #ecfdf3; border-color: #15803d; color: #166534; }
 html .login-panel { background: var(--bg); }
 html .login-card .foot { color: var(--accent-text); }
-html .login-scene .brand { color: white; }
 html .recovery { border-color: var(--line); }
 html .skip-link { background: var(--accent); color: white; }
 html ::selection { background: var(--accent); color: white; }

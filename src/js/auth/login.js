@@ -1,7 +1,9 @@
-import { $, handleForm, icon, toast } from '../components/ui.js';
+import { $, el, button, handleForm, icon, toast } from '../components/ui.js';
 import { configured, appUrl } from '../config.js';
 import { requireClient } from '../lib/supabase-client.js';
-import { getProfile } from './session.js';
+import { getProfile, signOut } from './session.js';
+import { adminMfaState, portalUrl } from './mfa.js';
+import { mountMfaChallenge } from '../components/admin-mfa.js';
 const form = $('#auth-form');
 const reset = document.body.dataset.auth === 'reset';
 let destination;
@@ -32,10 +34,18 @@ handleForm(form, async (data) => {
       throw new Error(
         'The recovery link has expired or opened in a different browser. Request a new link from the sign-in page.',
       );
+    const profile = await getProfile();
+    if (profile?.active && profile.role === 'admin') {
+      const state = await adminMfaState(client);
+      if (state === 'verify' || state === 'recovery') {
+        destination = appUrl('reset-password.html?mfa=verify');
+        return;
+      }
+    }
     const { error } = await client.auth.updateUser({ password: data.password });
     if (error) throw error;
     await client.auth.signOut();
-    destination = 'login.html';
+    destination = appUrl('login.html');
   } else {
     const { error } = await client.auth.signInWithPassword({
       email: data.email.trim(),
@@ -47,11 +57,54 @@ handleForm(form, async (data) => {
       await client.auth.signOut();
       throw new Error('Unable to sign in. Contact your administrator.');
     }
-    destination = `${profile.role === 'admin' ? 'admin' : 'driver'}/dashboard.html`;
+    destination = await portalUrl(profile, client);
   }
 }, () => {
-  location.assign(appUrl(destination));
-});
+  location.assign(destination);
+}, { notifySuccess: false });
+
+if (configured && new URLSearchParams(location.search).get('mfa') === 'verify') {
+  const card = form.closest('.login-card');
+  card.dataset.authStep = 'mfa';
+  $('h1', card).textContent = reset ? 'Verify your identity' : 'Verify your sign-in';
+  form.hidden = true;
+  card.querySelectorAll(':scope > p, :scope > .callout, :scope > .recovery').forEach(element => {
+    element.hidden = true;
+  });
+  const panel = el('div', 'mfa-sign-in');
+  const challenge = el('div', 'mfa-sign-in-content');
+  const status = el('p', 'form-message');
+  status.setAttribute('role', 'alert');
+  panel.append(
+    status,
+    challenge,
+    button('Use another account', signOut, 'link'),
+    el('p', 'muted mfa-sign-in-help', 'Lost access? Contact your CentriTruck account owner.'),
+  );
+  form.after(panel);
+  async function showChallenge() {
+    status.textContent = '';
+    challenge.replaceChildren(el('p', 'muted', 'Checking your sign-in…'));
+    try {
+      const client = requireClient();
+      const profile = await getProfile();
+      if (!profile?.active) return location.replace(appUrl(reset ? 'reset-password.html' : 'login.html'));
+      if (profile.role !== 'admin') return location.replace(appUrl(reset ? 'reset-password.html' : 'driver/dashboard.html'));
+      const state = await adminMfaState(client);
+      const next = appUrl(reset ? 'reset-password.html' : 'admin/dashboard.html');
+      if (state === 'on' || state === 'off') return location.replace(next);
+      if (state === 'recovery') {
+        challenge.replaceChildren(el('p', '', 'Your account requires MFA and has no enrolled authenticator.'));
+        return;
+      }
+      await mountMfaChallenge(challenge, () => location.replace(next), client);
+    } catch {
+      status.textContent = 'Could not load the authenticator prompt. Try again or sign in again.';
+      challenge.replaceChildren(button('Retry', showChallenge));
+    }
+  }
+  void showChallenge();
+}
 $('#forgot-password').addEventListener('click', async (event) => {
   if (reset) return location.assign(appUrl('login.html'));
   if (!form.elements.email.reportValidity()) return;

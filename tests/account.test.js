@@ -32,6 +32,24 @@ test('Password changes verify current credentials before updating and reject mis
   assert.deepEqual(calls.at(-1), ['update', { password: values.password, current_password: values.current_password }]);
 });
 
+test('An administrator password change keeps the verified application session', async () => {
+  const calls = [];
+  const profile = { id: 'admin', role: 'admin', email: 'admin@example.test' };
+  const client = { auth: { updateUser: async values => { calls.push(['update', values]); return {}; } } };
+  const createVerifier = () => ({ auth: {
+    signInWithPassword: async values => { calls.push(['check', values]); return { data: { user: { id: profile.id } } }; },
+    signOut: async values => { calls.push(['revoke verifier', values]); return {}; },
+  } });
+  await changePassword(profile, {
+    current_password: 'current-password', password: 'new-password-123', confirm_password: 'new-password-123',
+  }, client, createVerifier);
+  assert.deepEqual(calls, [
+    ['check', { email: profile.email, password: 'current-password' }],
+    ['revoke verifier', { scope: 'local' }],
+    ['update', { password: 'new-password-123', current_password: 'current-password' }],
+  ]);
+});
+
 test('My Account loads the correct role, retries failed preferences, saves separate forms and supports security deep links', async () => {
   const { document, window } = parseHTML(readFileSync('driver/account.html', 'utf8'));
   Object.assign(globalThis, { document, window, Node: window.Node, location: { hash: '#security' }, history: { replaceState: (_state, _unused, hash) => { location.hash = hash; } } });
@@ -72,7 +90,9 @@ test('My Account loads the correct role, retries failed preferences, saves separ
   await setupAccount({ profile });
   assert.equal(document.querySelector('#panel-security').hidden, false);
   assert.equal(document.querySelector('#panel-profile').hidden, true);
-  assert.equal(document.querySelector('#administration-link').hidden, true);
+  for (const page of ['admin/account.html', 'driver/account.html']) {
+    assert.doesNotMatch(readFileSync(page, 'utf8'), /How your access works/i);
+  }
   assert.match(document.querySelector('#driver-account-details').textContent, /ABC-123/);
   assert.equal(document.querySelector('#preference-fields').disabled, true);
   assert.match(document.querySelector('#preferences-status').textContent, /Offline/);

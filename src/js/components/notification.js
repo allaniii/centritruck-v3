@@ -32,11 +32,12 @@ export function renderNotification(notification, profile, onOpen) {
   header.append(heading, status);
   card.append(header);
   if (notification.body) card.append(el('p', 'notification-body', notification.body));
+  const controls = el('div', 'notification-card-actions');
   if (notification.backgroundContext) {
     const context = el('details', 'notification-context');
     if (notification.kind === 'cancellation') context.open = true;
     context.append(el('summary', '', 'Background context'), el('p', '', notification.backgroundContext));
-    card.append(context);
+    controls.append(context);
   }
   const metadata = el('div', 'notification-metadata');
   metadata.append(el('span', 'notification-tidbit', notification.tidbit));
@@ -44,8 +45,6 @@ export function renderNotification(notification, profile, onOpen) {
   if (notification.timestamp) time.setAttribute('datetime', notification.timestamp);
   metadata.append(time);
   if (notification.unread) metadata.append(el('span', 'notification-unread', 'Unread'));
-  card.append(metadata);
-
   const href = recordHref(notification, profile);
   const action = /** @type {HTMLElement} */ (el(href ? 'a' : 'button', 'notification-open', href ? (notification.kind === 'cancellation' ? 'View cancellation request' : 'View record') : 'Mark as read'));
   if (href) action.setAttribute('href', href);
@@ -80,7 +79,9 @@ export function renderNotification(notification, profile, onOpen) {
       action.removeAttribute('aria-disabled');
     }
   });
-  if (href || notification.unread) card.append(action);
+  if (href || notification.unread) controls.append(action);
+  if (controls.childElementCount) card.append(controls);
+  card.append(metadata);
   return card;
 }
 

@@ -10,6 +10,17 @@ const sources = {
   maintenance: ['service_overview', 'Maintenance service'],
   cancellation: ['cancellation_requests', 'Cancellation request'],
 };
+const longFields = new Set(['explanation', 'decision_note', 'vehicle_note', 'description', 'action_taken', 'notes']);
+
+function recordDetails(fields) {
+  const grid = el('div', 'record-summary-fields');
+  details(grid, fields);
+  fields.forEach(([, value, wide], index) => {
+    if (wide && value) grid.children[index].classList.add('record-summary-field-wide');
+  });
+  return grid;
+}
+
 export async function openLinkedRecord(params = new URLSearchParams(location.search)) {
   const id = params.get('record');
   const source = sources[params.get('kind')];
@@ -21,11 +32,20 @@ export async function openLinkedRecord(params = new URLSearchParams(location.sea
       toast('This record is unavailable or you no longer have access.', true);
       return;
     }
-    const dialog = el('dialog', 'dialog');
-    dialog.setAttribute('aria-label', source[1]);
-    const body = el('div', 'dialog-body');
-    body.append(el('h2', '', `${source[1]} ${record.code || record.dispatch_code || ''}`));
-    const grid = el('div', 'detail-grid');
+    const title = `${source[1]} ${record.code || record.dispatch_code || ''}`.trim();
+    const dialog = el('dialog', 'dialog record-summary-dialog');
+    dialog.setAttribute('aria-label', title);
+    const header = el('div', 'dialog-head record-summary-head');
+    const close = button('Close', () => dialog.close(), 'record-summary-close');
+    close.setAttribute('autofocus', '');
+    header.append(el('h2', '', title), close);
+    if (document.body.dataset.role === 'admin') {
+      header.append(button('Change history', async () => {
+        const { showRecordAudit } = await import('../components/record-audit.js');
+        await showRecordAudit(id);
+      }, 'record-summary-history'));
+    }
+    const body = el('div', 'dialog-body record-summary-body');
     const fields = [
       ['driver_name', 'Driver'], ['truck_code', 'Truck'], ['plate', 'Plate'],
       ['status', 'Status'], ['origin', 'Origin'], ['pickup', 'Pickup'], ['destination', 'Destination'],
@@ -34,25 +54,25 @@ export async function openLinkedRecord(params = new URLSearchParams(location.sea
       ['area', 'Coding area'], ['category', 'Issue'], ['service_type', 'Service'],
       ['priority', 'Priority'], ['description', 'Description'], ['action_taken', 'Action taken'],
       ['notes', 'Notes'], ['mechanic', 'Mechanic'],
-    ].filter(([key]) => record[key] != null).map(([key, label]) => [label, record[key]]);
+    ].filter(([key]) => record[key] != null).map(([key, label]) => [label, record[key], longFields.has(key)]);
     for (const [key, label] of [['starts_at', 'Scheduled start'], ['ends_at', 'Planned end'], ['departed_at', 'Departure recorded'], ['completed_at', 'Completion / cancellation recorded'], ['time_in', 'Time in'], ['time_out', 'Time out'], ['created_at', 'Created'], ['decided_at', 'Decision recorded']]) {
       if (record[key]) fields.push([label, dateTime(record[key])]);
     }
-    details(grid, fields);
-    if (document.body.dataset.role === 'admin') body.append(button('Change history', async () => { const { showRecordAudit } = await import('../components/record-audit.js'); await showRecordAudit(id); }));
+    body.append(recordDetails(fields));
     // Older generic cancellation notifications still open the dispatch. Include its approval context.
     if (params.get('kind') === 'dispatch' && record.status === 'Cancelled') {
       const { rows } = await list('cancellation_requests', { filters: [['eq', 'dispatch_id', id], ['eq', 'status', 'Approved']], order: 'decided_at', pageSize: 1 });
       if (rows[0]) {
-        const approval = el('div', 'callout');
+        const approval = el('div', 'callout record-summary-approval');
         approval.append(el('strong', '', `Cancellation request approved · ${record.code}`));
-        const context = el('div', 'detail-grid');
-        details(context, [['Reason', rows[0].reason], ['Driver explanation', rows[0].explanation], ['Admin note', rows[0].decision_note], ['Approved at', dateTime(rows[0].decided_at)]]);
-        approval.append(context); body.append(approval);
+        approval.append(recordDetails([
+          ['Reason', rows[0].reason], ['Approved at', dateTime(rows[0].decided_at)],
+          ['Driver explanation', rows[0].explanation, true], ['Admin note', rows[0].decision_note, true],
+        ]));
+        body.append(approval);
       }
     }
-    body.append(grid, el('p', 'muted', 'This summary refers only to the record above. Close it to return to the page.'), button('Close', () => dialog.close()));
-    dialog.append(body);
+    dialog.append(header, body);
     document.body.append(dialog);
     const previous = document.activeElement;
     dialog.addEventListener('close', () => {

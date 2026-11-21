@@ -18,10 +18,6 @@ export async function setupAccount(context) {
   window.addEventListener('hashchange', selectHash);
   fillForm(nameForm, profile);
   details($('#account-identity'), [['Role', profile.role === 'admin' ? 'Administrator' : 'Driver'], ['Account created', dateTime(profile.created_at)]]);
-  $('#access-description').textContent = profile.role === 'admin'
-    ? 'Administrators manage the fleet, driver accounts, dispatch schedules and maintenance, review cancellation requests, and view operational reports. Personal notification settings affect only your account.'
-    : 'Drivers can view their assigned work, record attendance, update eligible deliveries, submit maintenance reports, and request cancellation. Administrators manage assignments, license details and cancellation decisions.';
-  $('#administration-link').hidden = profile.role !== 'admin';
   handleForm(nameForm, async (data, key) => {
     const full_name = data.full_name.trim();
     await command('profile', { full_name }, key);

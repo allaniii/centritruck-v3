@@ -11,8 +11,11 @@ enabled = true
 site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173/reset-password.html", "http://127.0.0.1:5173/reset-password.html"]
 enable_signup = false
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
 [functions.manage-driver]
-# The handler validates the USER JWT with Auth.getUser and checks active admin role.
+# The handler checks the user JWT, the active admin role and MFA assurance.
 verify_jwt = false
 [functions.route-proxy]
 # The handler validates the USER JWT with Auth.getUser and checks active profile.

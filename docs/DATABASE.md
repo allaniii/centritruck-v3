@@ -102,7 +102,7 @@ To review objects older than seven days, set these process environment values us
 node scripts/cleanup-uploads.mjs
 ```
 
-This is a dry run. Review its object paths. Cleanup must take place in a controlled maintenance window with report submissions paused: a linked-image policy is not a complete concurrent upload/link/delete protocol. Set `CT_STORAGE_MAINTENANCE_WINDOW=yes` only after that operational precondition is satisfied. Only then run:
+If the administrator has enabled MFA, enter a current code from their enrolled authenticator when prompted. This is a dry run. Review its object paths. Cleanup must take place in a controlled maintenance window with report submissions paused: a linked-image policy is not a complete concurrent upload/link/delete protocol. Set `CT_STORAGE_MAINTENANCE_WINDOW=yes` only after that operational precondition is satisfied. Only then run:
 
 ```powershell
 node scripts/cleanup-uploads.mjs --delete
@@ -114,7 +114,7 @@ The script signs in as an administrator user, **not** service_role, so the linke
 
 The migration adds selected application tables to `supabase_realtime`. Subscribers use their authenticated session; SELECT RLS filters delivery. No public broadcast channels are used. The client subscribes, reconciles on subscription/reconnection, debounces changes and refetches aggregates. Visible tabs also reconcile every 30 seconds; requests do not overlap. Page exit removes channels/listeners. Failed refreshes display stale/retry feedback instead of claiming a live success.
 
-A notification channel and bounded polling update unread messages. Each inbox page fetches 30 notifications plus an independent full-history unread count. Previous/Next and Unread only make older records reachable. Realtime events received during a request queue another refresh; stale responses cannot replace newer results. Expanded context/focus survive reconciliation. Offline/last-synced feedback distinguishes stale data; back/forward restoration reconnects operational subscriptions.
+A notification channel and bounded polling update unread messages. Each inbox page fetches up to 10 notifications and displays their range within the current result set, such as `1–10 of 59`. The bell uses an independent full-history unread count. Previous/Next and Unread only make older records reachable. Realtime events received during a request queue another refresh; stale responses cannot replace newer results. Expanded context/focus survive reconciliation. Offline/last-synced feedback distinguishes stale data; back/forward restoration reconnects operational subscriptions.
 
 Historical dispatch/report/service views use minimal vehicle identity snapshots when the reader no longer has access to the current truck. New records capture code, plate and type; existing records were backfilled from the vehicle identity available at migration time, which cannot reconstruct earlier unrecorded plate/name changes. Former drivers cannot read the truck's later mutable details or unrelated maintenance. Operational audit triggers use a field allowlist and never copy passwords, tokens or unrestricted request payloads.
 

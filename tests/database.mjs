@@ -10,7 +10,9 @@ await db.exec(`
   create role anon; create role authenticated; create role service_role bypassrls;
   create schema auth; create schema storage;
   create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
+  create table auth.mfa_factors(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,status text not null);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+  create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
   grant usage on schema auth to authenticated,anon,service_role;
   grant execute on function auth.uid() to authenticated,anon,service_role;
   create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -68,9 +70,9 @@ await db.query(
 );
 await db.query(`update public.profiles set role='admin' where id=$1`, [admin]);
 let current = admin;
-async function as(id, role = 'authenticated') {
+async function as(id, role = 'authenticated', aal = id === admin ? 'aal2' : 'aal1', amr = []) {
   await db.exec('reset role');
-  await db.query(`select set_config('request.jwt.claim.sub',$1,false)`, [id || '']);
+  await db.query(`select set_config('request.jwt.claim.sub',$1,false), set_config('request.jwt.claims',$2,false)`, [id || '', JSON.stringify({ aal, amr })]);
   await db.exec(`set role ${role}`);
   current = id;
 }
@@ -93,7 +95,54 @@ async function fails(fn, pattern) {
   }
   assert.ok(failed, 'Expected rejection');
 }
+await db.query("insert into storage.objects(bucket_id,name) values('maintenance-images',$1)", [`${driver}/mfa-fixture.png`]);
+const mfaState = async () => (await db.query('select public.admin_mfa_state() as state')).rows[0].state;
+const primaryFactor = (await db.query("insert into auth.mfa_factors(user_id,status) values($1,'unverified') returning id", [admin])).rows[0].id;
+await as(admin, 'authenticated', 'aal1');
+assert.equal(await mfaState(), 'off');
+assert.equal((await db.query('select count(*)::int n from public.profiles')).rows[0].n, 3);
+await db.exec('reset role');
+await db.query("update auth.mfa_factors set status='verified' where id=$1", [primaryFactor]);
+for (const aal of ['aal1', null]) {
+  await as(admin, 'authenticated', aal);
+  assert.equal(await mfaState(), 'verify');
+  assert.deepEqual((await db.query('select id from public.profiles')).rows, [{ id: admin }]);
+  assert.equal((await db.query('select count(*)::int n from public.company_settings')).rows[0].n, 0);
+  assert.equal((await db.query('select count(*)::int n from storage.objects')).rows[0].n, 0);
+  await fails(() => cmd('area_save', { name: 'MFA required', policy: 'unrestricted', active: true }), /active account is required/i);
+  await fails(() => db.query("select public.export_snapshot('truck_overview')"), /Administrator access required/);
+}
 await as(admin);
+assert.equal(await mfaState(), 'on');
+assert.equal((await db.query('select count(*)::int n from public.profiles')).rows[0].n, 3);
+assert.equal((await db.query("select count(*)::int n from storage.objects where name like '%mfa-fixture.png'")).rows[0].n, 1);
+await db.query("delete from storage.objects where name like '%mfa-fixture.png'");
+await fails(() => db.query('select public.authorize_admin_mfa_disable()'), /fresh authenticator code/);
+await db.exec('reset role');
+await db.query('delete from auth.mfa_factors where id=$1', [primaryFactor]);
+await as(admin);
+assert.equal(await mfaState(), 'recovery');
+await fails(() => db.query("select public.export_snapshot('truck_overview')"), /Administrator access required/);
+await db.exec('reset role');
+await db.query("insert into auth.mfa_factors(id,user_id,status) values($1,$2,'verified')", [primaryFactor, admin]);
+const backupFactor = (await db.query("insert into auth.mfa_factors(user_id,status) values($1,'verified') returning id", [admin])).rows[0].id;
+const freshCode = [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }];
+await as(driver, 'authenticated', 'aal2', freshCode);
+await fails(() => db.query('select public.authorize_admin_mfa_disable()'), /active administrator/);
+await as(admin, 'authenticated', 'aal2', [{ method: 'totp', timestamp: freshCode[0].timestamp - 300 }]);
+await fails(() => db.query('select public.authorize_admin_mfa_disable()'), /fresh authenticator code/);
+await as(admin, 'authenticated', 'aal2', freshCode);
+await db.query('select public.authorize_admin_mfa_disable()');
+await db.exec('reset role');
+await db.query('delete from auth.mfa_factors where id=$1', [backupFactor]);
+await as(admin, 'authenticated', 'aal1');
+assert.equal(await mfaState(), 'verify');
+await db.exec('reset role');
+await db.query('delete from auth.mfa_factors where id=$1', [primaryFactor]);
+await as(admin, 'authenticated', 'aal1');
+assert.equal(await mfaState(), 'off');
+assert.equal((await db.query('select count(*)::int n from public.profiles')).rows[0].n, 3);
+console.log('PASS optional admin MFA, enrollment enforcement, lost-factor recovery, fresh verification and complete disable');
 await cmd('area_save', { name: 'Test unrestricted', policy: 'unrestricted', active: true });
 await cmd('settings', {
   name: 'Test Fleet',

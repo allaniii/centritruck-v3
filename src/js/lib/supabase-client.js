@@ -17,3 +17,14 @@ export function requireClient() {
     );
   return supabase;
 }
+
+export function passwordVerificationClient() {
+  return createClient(config.url, config.key, {
+    auth: {
+      storageKey: 'centritruck-password-verification',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

@@ -35,6 +35,42 @@ Use distinct development and production Supabase projects. Give the company owne
 - Confirm notifications link to the correct role-specific module and read state is saved.
 - Remove or clearly identify test data through supported archive/cancel flows; do not delete operational history to hide a test failure.
 
+## Administrator MFA rollout
+
+Apply the migrations through `20261120000000_optional_admin_mfa.sql` and use the matching frontend and both Edge Functions in staging first. Verify that authenticator-app enrollment and verification are enabled in Supabase Auth. Administrator accounts start with MFA off. Existing verified factors stay enabled. For an enrolled administrator, fleet data, commands, exports, private images, and Edge operations require an MFA-verified session.
+
+Exercise password-only sign-in before setup, opt-in, later sign-in, a rejected code, a backup authenticator, and **Turn off MFA** under **My Account → Password & Security**. Turning it off requires a fresh authenticator code and removes all factors. Sign in with just the password afterward and re-enroll to confirm the full cycle. Test password recovery, direct admin links, and database/API denial for an opted-in admin before verification. Confirm a driver can still sign in and work with a password.
+
+For an existing production installation, coordinate application of the migrations, deployment of both Edge Functions, and publication of the matching frontend. The new frontend and functions call the database's MFA state RPC, so apply the migration before publishing them. Then verify both password-only and opted-in accounts on the deployed build.
+
+### Hand off administrator access
+
+1. Confirm that a company owner can independently access the production Supabase project, Netlify and the Git repository. Keep each administrator's CentriTruck sign-in and authenticators tied to their own company account.
+2. Have the company project owner create a dedicated user under **Supabase Authentication → Users → Add user** using their verified company email and a strong, randomly generated initial password. Have the recipient use **Forgot password** in CentriTruck to set their own password via company email. Check production SMTP and the recovery redirect first.
+3. On an existing installation, the company project owner assigns the admin role in the SQL Editor after confirming the exact Auth user ID and email. Replace the placeholder below with that ID. Confirm one row returns the intended email. Use `scripts/bootstrap-admin.sql` for the first administrator of an empty installation.
+
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = 'REPLACE_WITH_AUTH_USER_ID'::uuid and role = 'driver' and active
+   returning id, email, role;
+   ```
+
+4. Have the incoming administrator sign in. If they opt in under **Password & Security**, have them verify their own authenticator, add a backup on a separate device, then sign out and sign back in using the backup.
+5. Rehearse recovery with the company owner. An administrator can sign in with their verified backup if they lose one device. After confirming identity, the project owner can remove a lost factor through the [Supabase Auth Admin API](https://supabase.com/docs/reference/javascript/auth-admin-deletefactor) from a trusted server environment. If all factors are lost, the owner verifies identity, removes the lost factors, then clears the opt-in flag for that exact administrator in the SQL Editor so they can sign in and enroll again. Where theft is suspected, suspend access while investigating and re-establish credentials before restoring access.
+
+   ```sql
+   update public.profiles p
+   set admin_mfa_opted_in = false, admin_mfa_disable_until = null
+   where p.id = 'REPLACE_WITH_AUTH_USER_ID'::uuid and p.role = 'admin'
+     and not exists (
+       select 1 from auth.mfa_factors f where f.user_id = p.id and f.status = 'verified'
+     )
+   returning p.id, p.email;
+   ```
+
+6. Once the company confirms its access and recovery path, retire the outgoing person's CentriTruck access and remove their production provider access as appropriate.
+
 ## Quotas and service choices
 
 Current provider terms and quotas must be checked before choosing a plan. This deliverable supplies a Netlify deployment target, not a promise of unlimited free hosting. Monitor build/bandwidth credits, Supabase database and Storage usage, egress, Auth/email limits, function invocations, realtime messages/connections, project pausing and backup availability.

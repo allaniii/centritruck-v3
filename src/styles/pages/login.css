@@ -18,6 +18,13 @@
   border: 0;
   padding: 0;
   height: auto;
+  color: #ffd36b;
+  font-family: var(--font);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 75%), 0 1px 2px rgb(0 0 0 / 85%);
 }
 .scene-copy {
   margin-top: auto;
@@ -54,7 +61,7 @@
   font-size: 24px;
   margin-bottom: 8px;
 }
-body[data-auth='login'] .login-card h1 {
+body[data-auth='login'] .login-card:not([data-auth-step='mfa']) h1 {
   margin-bottom: 24px;
 }
 .login-card > p {
@@ -151,8 +158,24 @@ body[data-auth='login'] .login-card h1 {
 .login-card form { gap: 18px; }
 .login-card form > .button.primary { min-height: 56px; border-radius: 8px; }
 .login-card input:not([type='checkbox']) { min-height: 48px; }
+.mfa-sign-in, .mfa-sign-in-content {
+  display: grid;
+  gap: 12px;
+}
+.mfa-sign-in-content { gap: 20px; }
+.mfa-sign-in .mfa-code-fields {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.mfa-sign-in .dialog-footer { padding: 0; }
+.mfa-sign-in .dialog-footer .button { width: 100%; min-height: 48px; }
+.mfa-sign-in > .button.link { justify-self: center; min-height: 44px; }
+.mfa-sign-in-help { font-size: 13px; line-height: 1.5; text-align: center; }
 .login-scene { background-position: right center; }
-.login-scene .brand { font-family: var(--font); color: var(--gold); font-weight: 700; }
 .scene-copy { max-width: 480px; padding-bottom: 0; }
 .scene-copy p { max-width: 420px; color: #eee; }
 .recovery { border-top: 1px solid #f4f4f4; padding-top: 16px; margin-top: 24px; }

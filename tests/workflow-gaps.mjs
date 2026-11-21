@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function testWorkflowGaps({ db, as, cmd, fails: assertFails }) {
+export async function testWorkflowGaps({ db, as: setActor, cmd, fails: assertFails }) {
   await db.exec('reset role; begin');
   const fails = async (operation, pattern) => {
     await db.exec('savepoint expected_rejection');
@@ -9,6 +9,7 @@ export async function testWorkflowGaps({ db, as, cmd, fails: assertFails }) {
   };
   try {
     const admin = crypto.randomUUID(), driver = crypto.randomUUID(), former = crypto.randomUUID();
+    const as = id => setActor(id, 'authenticated', id === admin ? 'aal2' : 'aal1');
     await db.query(`insert into auth.users(id,email,raw_user_meta_data) values
       ($1,'gap-admin@example.test','{"full_name":"Gap Admin"}'),($2,'gap-driver@example.test','{"full_name":"Gap Driver"}'),($3,'gap-former@example.test','{"full_name":"Former Driver"}')`, [admin, driver, former]);
     await db.query("update public.profiles set role='admin' where id=$1", [admin]);
@@ -134,5 +135,5 @@ export async function testWorkflowGaps({ db, as, cmd, fails: assertFails }) {
     await db.query('delete from auth.users where id=$1', [provisioned]);
     assert.equal((await db.query("select actor_id from public.audit_logs where action='driver_delete' and record_id=$1", [provisioned])).rows[0].actor_id, admin);
     console.log('PASS trusted provisioning and Auth deletion retain the initiating administrator in audit history');
-  } finally { await db.exec('reset role; rollback'); }
+  } finally { await db.exec('rollback; reset role'); }
 }
