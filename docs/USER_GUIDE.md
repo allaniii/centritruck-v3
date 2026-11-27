@@ -70,7 +70,7 @@ Coding Now is an evaluation for the displayed area and time. A new dispatch is c
 
 ### Activity by Time
 
-The heatmap shows your recorded time driving and delivering during the last seven days. Each column has a date and weekday. Each row is a four-hour window in Manila time.
+The heatmap shows your recorded time driving and delivering in the current week, Sunday through Saturday. All seven dates update together when the dashboard refreshes after midnight on Sunday in Manila. Each row is a four-hour window.
 
 | Tile | Recorded time in its four-hour window |
 | --- | --- |

@@ -155,17 +155,25 @@ test('the inbox displays the current range and filtered total while retaining th
   const rows = Array.from({ length: 59 }, (_, index) => ({ ...row,
     id: crypto.randomUUID(), read_at: index < 2 ? null : row.created_at,
   }));
+  const commands = [];
+  let failWrite = false, failRefresh = false;
   globalThis.notificationPageTestList = async (_table, options) => {
+    if (failRefresh) throw new Error('Offline');
     const matching = options.filters.some(filter => filter[1] === 'read_at') ? rows.filter(item => !item.read_at) : rows;
     const start = (options.page || 0) * options.pageSize;
     return { rows: matching.slice(start, start + options.pageSize), count: matching.length };
+  };
+  globalThis.notificationPageTestCommand = async (...args) => {
+    commands.push(args);
+    if (failWrite) throw new Error('Offline');
+    rows.forEach(item => { item.read_at ||= item.created_at; });
   };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const result = next(specifier, context);
       if (context.parentURL?.endsWith('/components/layout.js?inbox-pages-test') && result.url.endsWith('/services/api.js')) {
         return {
-          url: 'data:text/javascript,' + encodeURIComponent('export const list = globalThis.notificationPageTestList; export const command = async () => {};'),
+          url: 'data:text/javascript,' + encodeURIComponent('export const list = globalThis.notificationPageTestList; export const command = globalThis.notificationPageTestCommand;'),
           shortCircuit: true,
         };
       }
@@ -204,12 +212,41 @@ test('the inbox displays the current range and filtered total while retaining th
     assert.equal(page.textContent, '1–2 of 2');
     assert.equal(previous.disabled, true);
     assert.equal(next.disabled, true);
-    rows.forEach(item => { item.read_at = item.created_at; });
+    rows.slice(0, 23).forEach(item => { item.read_at = null; });
     await notifications(profile);
+    assert.equal(page.textContent, '1–10 of 23');
+    next.click();
+    await tick();
+    assert.equal(page.textContent, '11–20 of 23');
+
+    const markAll = document.querySelector('#notification-read-all');
+    failWrite = true;
+    markAll.click();
+    markAll.click();
+    await tick();
+    assert.equal(commands.length, 1);
+    assert.equal(document.querySelector('#notification-count').textContent, '23');
+    assert.match(document.querySelector('.notification-read-status').textContent, /Could not mark/);
+
+    failWrite = false;
+    failRefresh = true;
+    markAll.click();
+    await tick();
+    assert.deepEqual(commands[1], ['notification_read_all', {}, commands[0][2]]);
+    assert.equal(markAll.textContent, 'Retry refresh');
+
+    failRefresh = false;
+    markAll.click();
+    await tick();
+    assert.equal(commands.length, 2);
     assert.equal(page.textContent, '0 notifications');
+    assert.equal(document.querySelector('#notification-count').hidden, true);
+    assert.equal(markAll.disabled, true);
+    assert.ok(rows.every(item => item.read_at));
   } finally {
     hooks.deregister();
     delete globalThis.notificationPageTestList;
+    delete globalThis.notificationPageTestCommand;
   }
 });
 

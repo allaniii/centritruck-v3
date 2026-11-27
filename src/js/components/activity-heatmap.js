@@ -21,14 +21,17 @@ export function renderActivity(target, activity) {
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', `${activity.scopeLabel ? `${activity.scopeLabel}: ` : ''}${activity.fleet ? 'Combined driver time' : 'Recorded time on trips'} by date and four-hour interval, Manila time`);
   grid.append(el('span'));
-  activityDays.forEach((day, index) => {
+  const columns = activity.dates.map(date => ({
+    date,
+    label: activityDateLabel(date),
+    weekday: activityDays[new Date(`${date}T00:00:00Z`).getUTCDay()],
+  }));
+  columns.forEach(({ date, label, weekday }) => {
     const header = el('span', 'heatmap-day');
-    const dates = activity.dates[index];
-    const label = el('span', 'heatmap-date');
-    label.append(el('span', '', activityDateLabel(dates[0])));
-    if (dates.length > 1) label.append(el('span', '', `–${activityDateLabel(dates.at(-1))}`));
-    header.append(label, el('span', '', day));
-    header.title = dates.join(', ');
+    const dateLabel = el('span', 'heatmap-date');
+    dateLabel.append(el('span', '', label));
+    header.append(dateLabel, el('span', '', weekday));
+    header.title = date;
     grid.append(header);
   });
   const readout = el('p', 'heatmap-readout', 'Hover, tap or use arrow keys on a cell to see exact activity.');
@@ -40,9 +43,8 @@ export function renderActivity(target, activity) {
       const cell = el('button', 'heatmap-cell');
       cell.type = 'button';
       cell.dataset.level = String(activityLevel(minutes));
-      const dates = activity.dates[day];
-      const dateLabel = dates.length === 1 ? activityDateLabel(dates[0]) : `${activityDateLabel(dates[0])}–${activityDateLabel(dates.at(-1))}`;
-      const text = `${activity.scopeLabel ? `${activity.scopeLabel} · ` : ''}${dateLabel} (${activityDays[day]}), ${activityTimes[time]} Manila: ${activityDuration(minutes)} ${activity.fleet ? 'combined driver time.' : `on trip · ${Math.round(minutes / 240 * 100)}% of this 4-hour window.`}`;
+      const { label, weekday } = columns[day];
+      const text = `${activity.scopeLabel ? `${activity.scopeLabel} · ` : ''}${label} (${weekday}), ${activityTimes[time]} Manila: ${activityDuration(minutes)} ${activity.fleet ? 'combined driver time.' : `on trip · ${Math.round(minutes / 240 * 100)}% of this 4-hour window.`}`;
       cell.setAttribute('aria-label', text);
       cell.setAttribute('aria-pressed', 'false');
       cell.title = text;

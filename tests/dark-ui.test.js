@@ -35,12 +35,12 @@ test('Activity splits actual trip duration across Manila four-hour windows and m
 
 test('Activity clips trips to the visible week, counts time before cancellation and never double-counts overlaps', () => {
   const { minutes, totalMinutes } = aggregateActivity([
-    { departed_at: '2026-10-23T23:00:00+08:00', completed_at: '2026-10-24T01:00:00+08:00', status: 'Cancelled' },
+    { departed_at: '2026-10-24T23:00:00+08:00', completed_at: '2026-10-25T01:00:00+08:00', status: 'Cancelled' },
     { departed_at: '2026-10-26T00:00:00+08:00', completed_at: '2026-10-26T10:00:00+08:00', status: 'Delivered' },
     { departed_at: '2026-10-26T02:00:00+08:00', completed_at: '2026-10-26T06:00:00+08:00', status: 'Delivered' },
     { departed_at: '2026-10-27T02:00:00+08:00', completed_at: null, status: 'Delivered' },
   ], now);
-  assert.equal(minutes[0][6], 60);
+  assert.equal(minutes[0][0], 60);
   assert.deepEqual([minutes[0][1], minutes[1][1], minutes[2][1]], [240, 240, 120]);
   assert.ok(minutes.flat().every(value => value <= 240));
   assert.equal(totalMinutes, 660);
@@ -77,14 +77,25 @@ test('Activity brightness follows fixed time thresholds and dates, regardless of
   assert.match(target.querySelector('.heatmap-caption').textContent, /10m recorded on trips/);
 });
 
-test('The November 8 Sunday column comes first and retains its recorded activity', () => {
+test('Activity headers stay fixed through Saturday and all switch to the next week on Sunday in Manila', () => {
   const document = dom('<div id="heatmap"></div>');
   const target = document.querySelector('#heatmap');
-  renderActivity(target, aggregateActivity([{ departed_at: '2026-11-08T09:00:00+08:00', completed_at: '2026-11-08T10:00:00+08:00', status: 'Delivered' }], new Date('2026-11-14T18:00:00+08:00')));
-  assert.deepEqual([...target.querySelectorAll('.heatmap-day')].map(header => header.textContent), ['Nov. 8Sun', 'Nov. 9Mon', 'Nov. 10Tue', 'Nov. 11Wed', 'Nov. 12Thu', 'Nov. 13Fri', 'Nov. 14Sat']);
-  const sunday = target.querySelectorAll('button')[14];
-  assert.match(sunday.title, /Nov\. 8 \(Sun\).*1h on trip/);
-  assert.equal(sunday.dataset.level, '1');
+  const rows = [
+    { departed_at: '2026-11-27T12:00:00+08:00', completed_at: '2026-11-27T12:07:00+08:00', status: 'Delivered' },
+    { departed_at: '2026-11-28T23:30:00+08:00', completed_at: null, status: 'On the Way' },
+  ];
+  const headers = () => [...target.querySelectorAll('.heatmap-day')].map(header => header.textContent);
+  const thisWeek = ['Nov. 22Sun', 'Nov. 23Mon', 'Nov. 24Tue', 'Nov. 25Wed', 'Nov. 26Thu', 'Nov. 27Fri', 'Nov. 28Sat'];
+  renderActivity(target, aggregateActivity(rows, new Date('2026-11-27T18:00:00+08:00')));
+  assert.deepEqual(headers(), thisWeek);
+  assert.match(target.querySelectorAll('button')[26].title, /Nov\. 27 \(Fri\).*7m on trip/);
+  assert.match(target.querySelectorAll('button')[41].title, /Nov\. 28 \(Sat\).*0m on trip/);
+  renderActivity(target, aggregateActivity(rows, new Date('2026-11-28T15:59:00Z')));
+  assert.deepEqual(headers(), thisWeek);
+  assert.match(target.querySelectorAll('button')[41].title, /Nov\. 28 \(Sat\).*29m on trip/);
+  renderActivity(target, aggregateActivity(rows, new Date('2026-11-28T16:15:00Z')));
+  assert.deepEqual(headers(), ['Nov. 29Sun', 'Nov. 30Mon', 'Dec. 1Tue', 'Dec. 2Wed', 'Dec. 3Thu', 'Dec. 4Fri', 'Dec. 5Sat']);
+  assert.match(target.querySelector('button').title, /Nov\. 29 \(Sun\).*15m on trip/);
 });
 
 test('Quick search filters authorized navigation and opens/closes with focus restoration', () => {

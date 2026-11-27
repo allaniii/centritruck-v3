@@ -1,19 +1,28 @@
-import { operationPeriod } from './operations.js';
+import { localDay } from './format.js';
 
 export const activityDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const activityTimes = ['00–04', '04–08', '08–12', '12–16', '16–20', '20–24'];
+const dayLength = 24 * 3600000;
+
+export function activityWeek(now) {
+  const today = new Date(`${localDay(now)}T00:00:00Z`);
+  const sunday = today.getTime() - today.getUTCDay() * dayLength;
+  const dateAt = index => new Date(sunday + index * dayLength).toISOString().slice(0, 10);
+  const dates = activityDays.map((_, index) => dateAt(index));
+  return {
+    dates,
+    from: `${dates[0]}T00:00:00+08:00`,
+    to: `${dateAt(dates.length)}T00:00:00+08:00`,
+  };
+}
 
 // Recorded time on a trip includes delivery stops. Merge overlaps so a driver
 // cannot accumulate more than four hours in a four-hour tile.
 export function aggregateActivity(rows, now = new Date(), { fleet = false, scopeLabel = '' } = {}) {
-  const range = operationPeriod('week', now);
-  const from = Date.parse(range.from), to = Date.parse(range.to);
-  const minutes = Array.from({ length: 6 }, () => Array(7).fill(0));
-  const dates = Array.from({ length: 7 }, () => []);
-  for (let instant = from; instant < to; instant += 86400000) {
-    const manila = new Date(instant + 8 * 60 * 60 * 1000);
-    dates[manila.getUTCDay()].push(manila.toISOString().slice(0, 10));
-  }
+  const week = activityWeek(now);
+  const from = Date.parse(week.from), to = Date.parse(week.to);
+  const { dates } = week;
+  const minutes = activityTimes.map(() => Array(dates.length).fill(0));
   const intervals = new Map();
   for (const row of rows) {
     const departure = Date.parse(row.departed_at);
@@ -44,11 +53,12 @@ export function aggregateActivity(rows, now = new Date(), { fleet = false, scope
     for (let cursor = start; cursor < end;) {
       const manila = new Date(cursor + offset);
       const next = Math.min(end, (Math.floor((cursor + offset) / window) + 1) * window - offset);
-      minutes[Math.floor(manila.getUTCHours() / 4)][manila.getUTCDay()] += (next - cursor) / 60000;
+      const column = Math.floor((cursor - from) / dayLength);
+      minutes[Math.floor(manila.getUTCHours() / 4)][column] += (next - cursor) / 60000;
       cursor = next;
     }
   }
-  return { minutes, dates, fleet, scopeLabel, description: range.description, totalMinutes: minutes.flat().reduce((a, b) => a + b, 0) };
+  return { minutes, dates, fleet, scopeLabel, description: 'the current week', totalMinutes: minutes.flat().reduce((a, b) => a + b, 0) };
 }
 
 export const activityLevels = ['0', '≤1h', '≤2h', '≤3h', '≤4h'];

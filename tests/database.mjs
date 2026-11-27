@@ -313,6 +313,31 @@ await as(driver);
 assert.equal((await db.query('select tidbit from public.notifications where id=$1', [dispatchNotice.id])).rows[0].tidbit, dispatchNotice.tidbit);
 await as(admin);
 console.log('PASS notification event snapshots, severity, idempotency, read tracking and recipient isolation');
+await db.exec('begin');
+await db.exec('reset role');
+await db.query(`
+  insert into public.notifications(recipient_id,title,kind)
+  select $1::uuid, 'Bulk read fixture', 'attendance' from generate_series(1,15)
+  union all select $2::uuid, 'Bulk read fixture', 'attendance'
+`, [driver, other]);
+const existingRead = (await db.query(`
+  insert into public.notifications(recipient_id,title,kind,read_at)
+  values($1,'Read before bulk action','attendance','2000-01-01T00:00:00Z') returning id
+`, [driver])).rows[0];
+await as(driver);
+const bulkReadKey = crypto.randomUUID();
+const bulkRead = await cmd('notification_read_all', {}, bulkReadKey);
+assert.equal((await db.query('select count(*)::int n from public.notifications where read_at is null')).rows[0].n, 0);
+assert.equal((await db.query('select extract(year from read_at)::int as year from public.notifications where id=$1', [existingRead.id])).rows[0].year, 2000);
+await db.exec('reset role');
+assert.equal((await db.query('select count(*)::int n from public.notifications where recipient_id=$1 and read_at is null', [other])).rows[0].n, 1);
+await db.query("insert into public.notifications(recipient_id,title,kind) values($1,'Arrived after bulk action','attendance')", [driver]);
+await as(driver);
+assert.deepEqual(await cmd('notification_read_all', {}, bulkReadKey), bulkRead);
+assert.equal((await db.query('select count(*)::int n from public.notifications where read_at is null')).rows[0].n, 1);
+await db.exec('rollback');
+await as(admin);
+console.log('PASS bulk notification read covers every page, preserves recipient isolation and leaves newer notifications unread on retry');
 const reportRevision = async () => (await db.query('select revision from public.report_overview where id=$1', [report.id])).rows[0].revision;
 const assessment = { id: report.id, status: 'Reviewed', priority: 'Urgent', action_taken: 'Assessed with evidence' };
 await fails(() => cmd('report_review', assessment), /report changed/);

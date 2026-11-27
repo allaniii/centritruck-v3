@@ -34,7 +34,7 @@
         <div>
           <h1>Dashboard</h1>
         </div>
-        <div class="page-actions"></div>
+        <p id="sync-status" class="muted sync-status" role="status"></p>
       </div>
       <div class="stack dashboard-content">
         <div class="dashboard-layout">
@@ -44,7 +44,7 @@
               <div class="card-head"><h2>Current / Next Delivery</h2></div>
               <div data-delivery-progress hidden></div>
               <div id="current-delivery" class="details"></div>
-              <div class="actions" style="margin-top: 18px">
+              <div class="actions delivery-status-action">
                 <a class="button primary" href="delivery-status.html">Update Delivery Status</a>
               </div>
               <details class="trip-queue"><summary>Upcoming trips</summary><div id="upcoming-trips"></div></details>
@@ -78,7 +78,7 @@
             </section>
             <section class="card activity-card">
               <div class="card-head"><h2>Activity by Time</h2></div>
-              <p class="muted activity-description">Time driving and delivering over the last 7 days. Brighter tiles mean more of the four-hour window spent on a trip.</p>
+              <p class="muted activity-description">Time driving and delivering this week, Sunday through Saturday in Manila. Brighter tiles mean more time on a trip.</p>
               <div id="activity-heatmap"><p class="muted">Loading activity…</p></div>
             </section>
             <section class="card driver-info-card">

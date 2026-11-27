@@ -1,8 +1,7 @@
 import { el, button } from './ui.js';
 import { exportRows } from '../services/api.js';
 import { errorMessage } from '../utils/format.js';
-import { operationPeriod } from '../utils/operations.js';
-import { aggregateActivity } from '../utils/activity.js';
+import { activityWeek, aggregateActivity } from '../utils/activity.js';
 import { renderActivity } from './activity-heatmap.js';
 
 export function drivingActivity(target, {
@@ -43,7 +42,7 @@ export function drivingActivity(target, {
   async function refresh(now = serverNow, reloadDrivers = true) {
     serverNow = now;
     const instant = now ? new Date(now) : new Date();
-    const range = operationPeriod('week', instant);
+    const range = activityWeek(instant);
     const request = ++sequence;
     const driver = selectedDriver;
     target.setAttribute('aria-busy', 'true');

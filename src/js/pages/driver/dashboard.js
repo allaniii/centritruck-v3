@@ -11,7 +11,7 @@ import {
 } from '../../services/driver.js';
 import { rpc, list } from '../../services/api.js';
 import { liveUpdates } from '../../services/realtime.js';
-import { date, time } from '../../utils/format.js';
+import { date, dateTime, localDay, time } from '../../utils/format.js';
 const context = await startPage();
 if (context) {
   const operations = operationsChart({ canvas: $('#weekly-chart'), summary: $('#weekly-summary') });
@@ -22,7 +22,11 @@ if (context) {
     const [next, summary, attendance] = await Promise.all([
       driverState(),
       rpc('dashboard_summary'),
-      list('attendance_overview', { order: 'time_in', pageSize: 1 }),
+      list('attendance_overview', {
+        filters: [['notNull', 'time_out']],
+        order: 'time_out',
+        pageSize: 1,
+      }),
     ]);
     state = next;
     details($('#driver-info'), [
@@ -38,14 +42,24 @@ if (context) {
     renderDelivery($('#current-delivery'), state.delivery, { compact: true });
     renderUpcomingTrips($('#upcoming-trips'), state.upcoming);
     renderAttendance(state);
-    await renderCoding(state.truck, context.company, state.delivery, { includeTruckDetails: true });
-    const latest = attendance.rows[0];
+
+    const today = localDay(summary.server_time);
+    const lastClosedShift = attendance.rows[0];
+    const closedToday = lastClosedShift && localDay(lastClosedShift.time_out) === today;
+    const shift = state.shift || (closedToday ? lastClosedShift : null);
     const recent = $('#recent-attendance');
-    if (latest) {
-      const heading = el('div', 'attendance-latest');
-      heading.append(el('span', 'muted', `Latest · ${date(latest.local_date)}`), badge(latest.status));
-      recent.replaceChildren(heading, el('p', 'attendance-times', `In ${time(latest.time_in)} · Out ${latest.time_out ? time(latest.time_out) : '—'}`));
-    } else recent.replaceChildren(el('p', 'muted', 'No attendance recorded yet.'));
+    const heading = el('div', 'attendance-latest');
+    heading.append(
+      el('span', 'muted', `Today · ${date(today)}`),
+      badge(state.shift ? 'Active' : closedToday ? 'Completed' : 'Ready to time in'),
+    );
+    recent.replaceChildren(heading);
+    if (shift) {
+      const started = shift.local_date === today ? time(shift.time_in) : dateTime(shift.time_in);
+      recent.append(el('p', 'attendance-times', `In ${started} · Out ${time(shift.time_out)}`));
+    }
+
+    await renderCoding(state.truck, context.company, state.delivery, { includeTruckDetails: true });
     await Promise.all([
       operations.refresh(summary.server_time),
       activity.refresh(summary.server_time),

@@ -111,12 +111,15 @@ test('Driving activity loads overlapping completed and active trips and retains 
       if (deferred) return new Promise(resolve => { deferred.push(resolve); });
       return options.filters.some(filter => filter[0] === 'is')
         ? [{ departed_at: '2026-11-06T10:00:00+08:00', completed_at: null, status: 'On the Way' }]
-        : [{ departed_at: '2026-10-30T23:00:00+08:00', completed_at: '2026-10-31T01:00:00+08:00', status: 'Delivered' }];
+        : [{ departed_at: '2026-10-31T23:00:00+08:00', completed_at: '2026-11-01T01:00:00+08:00', status: 'Delivered' }];
     },
   });
   await controller.refresh(now.toISOString());
   assert.equal(calls.length, 2);
-  assert.deepEqual(calls[0].options.filters.at(-1), ['gte', 'completed_at', '2026-10-31T00:00:00+08:00']);
+  assert.deepEqual(calls[0].options.filters, [
+    ['lt', 'departed_at', '2026-11-08T00:00:00+08:00'],
+    ['gte', 'completed_at', '2026-11-01T00:00:00+08:00'],
+  ]);
   assert.deepEqual(calls[1].options.filters.at(-1), ['in', 'status', ['On the Way', 'Not Yet Delivered']]);
   assert.match(target.querySelector('.heatmap-caption').textContent, /^3h recorded on trips/);
   const before = target.querySelector('.activity-content').innerHTML;

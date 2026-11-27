@@ -107,12 +107,14 @@ test('Admin dashboard actually initializes the activity module and keeps its dri
   assert.equal(select.disabled, false);
   assert.equal(select.querySelectorAll('option').length, 3);
   assert.match(target.querySelector('.heatmap-caption').textContent, /^All drivers · 6h combined driver time/);
-  assert.equal(target.querySelectorAll('.heatmap-grid button')[19].title.includes('%'), false);
+  const fridayMorning = () => [...target.querySelectorAll('.heatmap-grid button')]
+    .find(cell => cell.title.includes('Nov. 6 (Fri), 08–12 Manila'));
+  assert.equal(fridayMorning().title.includes('%'), false);
   selectDriver(select, 'driver-a'); await tick();
   const filtered = calls.slice(-2);
   assert.ok(filtered.every(call => call.options.filters.some(filter => filter[0] === 'eq' && filter[1] === 'driver_id' && filter[2] === 'driver-a')));
   assert.match(target.querySelector('.heatmap-caption').textContent, /^Driver A · 2h recorded on trips/);
-  assert.match(target.querySelectorAll('.heatmap-grid button')[19].title, /50%/);
+  assert.match(fridayMorning().title, /50%/);
   await refreshDashboard();
   assert.equal(select.value, 'driver-a');
   assert.match(target.querySelector('.heatmap-caption').textContent, /^Driver A · 2h/);

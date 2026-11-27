@@ -173,14 +173,45 @@ export function mountLayout(profile, company) {
   nd.id = 'notifications-dialog';
   nd.setAttribute('aria-label', 'Notifications');
   const head = el('div', 'dialog-head');
-  head.append(
-    el('h2', '', 'Notifications'),
-    button('Close', () => nd.close()),
-  );
+  const headerActions = el('div', 'actions notification-header-actions');
+  const markAll = el('button', 'button', 'Mark all as read');
+  markAll.id = 'notification-read-all';
+  markAll.type = 'button';
+  markAll.disabled = true;
+  headerActions.append(markAll, button('Close', () => nd.close()));
+  head.append(el('h2', '', 'Notifications'), headerActions);
   const body = el('div', 'dialog-body notice-list');
   body.id = 'notifications-list';
   body.append(el('p', 'muted', 'Loading notifications…'));
   const tools = el('div', 'notification-tools');
+  const readStatus = el('p', 'notification-read-status');
+  readStatus.setAttribute('role', 'status');
+  let markAllRequestId;
+  markAll.addEventListener('click', async () => {
+    if (markAll.disabled) return;
+    markAll.setAttribute('aria-busy', 'true');
+    syncMarkAllButton();
+    readStatus.textContent = '';
+    try {
+      if (!markAll.dataset.refreshPending) {
+        markAllRequestId ||= crypto.randomUUID();
+        await command('notification_read_all', {}, markAllRequestId);
+        markAll.dataset.refreshPending = 'true';
+      }
+      if (unreadOnly) notificationPage = 0;
+      await notifications(profile);
+      markAllRequestId = undefined;
+      delete markAll.dataset.refreshPending;
+      readStatus.textContent = unreadNotifications ? 'Marked as read. New notifications are available.' : 'All notifications marked as read.';
+    } catch {
+      readStatus.textContent = markAll.dataset.refreshPending
+        ? 'Marked as read. Could not refresh the list. Select Retry refresh.'
+        : 'Could not mark notifications as read. Please try again.';
+    } finally {
+      markAll.removeAttribute('aria-busy');
+      syncMarkAllButton();
+    }
+  });
   const unreadLabel = el('label', '', 'Unread only');
   const unread = el('input'); unread.type = 'checkbox';
   async function changeFeed(page, onlyUnread) {
@@ -215,7 +246,7 @@ export function mountLayout(profile, company) {
   const page = el('span', 'notification-page'); page.id = 'notification-page'; page.setAttribute('aria-live', 'polite');
   const paging = el('div', 'notification-paging');
   paging.append(pageButton('notification-previous', 'Previous', -1), pageButton('notification-next', 'Next', 1));
-  tools.append(unreadLabel, page, paging);
+  tools.append(unreadLabel, page, paging, readStatus);
   nd.append(head, tools, body);
   document.body.append(nd);
   nd.addEventListener('close', () => {
@@ -225,11 +256,22 @@ export function mountLayout(profile, company) {
   document.addEventListener('dialog-open', (event) => enter(event.detail));
 }
 let unreadNotifications = 0;
+function syncMarkAllButton() {
+  const control = $('#notification-read-all');
+  if (!control) return;
+  const busy = control.getAttribute('aria-busy') === 'true';
+  const refreshPending = control.dataset.refreshPending === 'true';
+  control.disabled = busy || (!unreadNotifications && !refreshPending);
+  control.textContent = busy
+    ? (refreshPending ? 'Refreshing…' : 'Marking as read…')
+    : (refreshPending ? 'Retry refresh' : 'Mark all as read');
+}
 function updateNotificationCount(count) {
   unreadNotifications = count;
   setText('#notification-count', count > 99 ? '99+' : count);
   $('#notification-count').hidden = !count;
   $('.notification-toggle')?.setAttribute('aria-label', count ? `Notifications, ${count} unread` : 'Notifications');
+  syncMarkAllButton();
 }
 export const notifications = createNotificationLoader(profile => fetchNotifications(profile, list, { page: notificationPage, unreadOnly }), (feed, profile) => {
   const target = $('#notifications-list');
