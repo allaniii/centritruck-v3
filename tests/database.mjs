@@ -313,8 +313,15 @@ await as(driver);
 assert.equal((await db.query('select tidbit from public.notifications where id=$1', [dispatchNotice.id])).rows[0].tidbit, dispatchNotice.tidbit);
 await as(admin);
 console.log('PASS notification event snapshots, severity, idempotency, read tracking and recipient isolation');
-await fails(() => cmd('report_review', { id: report.id, status: 'Reviewed', action_taken: 'Assessed with evidence' }), /Confirm the report priority/);
-await cmd('report_review', { id: report.id, status: 'Reviewed', priority: 'Urgent', action_taken: 'Assessed with evidence' });
+const reportRevision = async () => (await db.query('select revision from public.report_overview where id=$1', [report.id])).rows[0].revision;
+const assessment = { id: report.id, status: 'Reviewed', priority: 'Urgent', action_taken: 'Assessed with evidence' };
+await fails(() => cmd('report_review', assessment), /report changed/);
+const reviewPayload = { ...assessment, expected_report_revision: await reportRevision() };
+await fails(() => cmd('report_review', { ...reviewPayload, priority: null }), /Confirm the report priority/);
+const reviewKey = crypto.randomUUID();
+const reviewed = await cmd('report_review', reviewPayload, reviewKey);
+assert.deepEqual(await cmd('report_review', reviewPayload, reviewKey), reviewed);
+await fails(() => cmd('report_review', { ...reviewPayload, action_taken: 'Older assessment' }), /report changed/);
 const confirmedReport = (await db.query('select priority,suggested_priority,priority_reviewed_by from public.report_overview where id=$1', [report.id])).rows[0];
 assert.deepEqual(confirmedReport, { priority: 'Urgent', suggested_priority: 'High', priority_reviewed_by: admin });
 console.log('PASS maintenance photo required, driver priority ignored, admin priority confirmation and preserved suggestion');
@@ -443,33 +450,45 @@ await db.exec('begin');
 const scheduledRepair = {
   truck_id: truck.id,
   report_id: report.id,
+  expected_report_revision: await reportRevision(),
   service_type: 'Brakes',
   starts_at: start,
   ends_at: end,
   status: 'Scheduled',
   priority: 'Urgent',
 };
+const serviceRevision = async id => (await db.query('select revision from public.service_overview where id=$1', [id])).rows[0].revision;
 const scheduledService = await cmd('service_save', scheduledRepair);
+const scheduledEdit = { ...scheduledRepair, id: scheduledService.id, expected_service_revision: await serviceRevision(scheduledService.id) };
 assert.equal((await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0].status, 'Scheduled');
 assert.equal((await db.query("select count(*)::int n from public.report_overview where id=$1 and status in ('Open','Reviewed')", [report.id])).rows[0].n, 0);
 await db.exec('savepoint completion_before_start');
 await fails(() => cmd('service_save', {
-  ...scheduledRepair, id: scheduledService.id, status: 'Completed',
+  ...scheduledEdit, status: 'Completed',
 }), /Start the service before marking it complete/);
 await db.exec('rollback to savepoint completion_before_start');
 assert.equal((await db.query('select status from public.maintenance_schedules where id=$1', [scheduledService.id])).rows[0].status, 'Scheduled');
 assert.equal((await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0].status, 'Scheduled');
-await cmd('service_save', { ...scheduledRepair, id: scheduledService.id, status: 'Cancelled' });
+await cmd('service_save', { ...scheduledEdit, status: 'Cancelled' });
 assert.equal((await db.query("select count(*)::int n from public.report_overview where id=$1 and status in ('Open','Reviewed')", [report.id])).rows[0].n, 1);
+await db.exec('savepoint old_booking');
+await fails(() => cmd('service_save', scheduledRepair), /report changed/);
+await db.exec('rollback to savepoint old_booking');
 await db.exec('rollback');
 console.log('PASS scheduling removes reports from the pending queue; cancellation restores them');
 
 const service = await cmd('service_save', scheduledRepair);
-await cmd('service_save', { ...scheduledRepair, id: service.id, status: 'In Progress' });
+const serviceEdit = { ...scheduledRepair, id: service.id, expected_service_revision: await serviceRevision(service.id) };
+await fails(() => cmd('service_save', { ...serviceEdit, expected_service_revision: undefined }), /service changed/);
+await cmd('service_save', { ...serviceEdit, mechanic: 'Assigned mechanic' });
+await fails(() => cmd('service_save', { ...serviceEdit, notes: 'Older service edit' }), /service changed/);
+assert.equal((await db.query('select mechanic from public.service_overview where id=$1', [service.id])).rows[0].mechanic, 'Assigned mechanic');
+await cmd('service_save', { ...serviceEdit, expected_service_revision: await serviceRevision(service.id), status: 'In Progress' });
 await fails(() => cmd('dispatch_save', payload), /maintenance/);
 const nextMaintenanceDate = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
 await cmd('service_save', {
   id: service.id,
+  expected_service_revision: await serviceRevision(service.id),
   truck_id: truck.id,
   report_id: report.id,
   service_type: 'Brakes',
@@ -488,11 +507,30 @@ assert.equal(serviceNotices.find(n => n.body === 'Brakes · Completed').type, 's
 assert.match(serviceNotices[0].background_context, /Linked to report MR-/);
 await as(admin);
 assert.equal((await db.query('select next_maintenance::text from public.trucks where id=$1', [truck.id])).rows[0].next_maintenance, nextMaintenanceDate);
-assert.equal(
-  (await db.query('select status from public.maintenance_reports where id=$1', [report.id])).rows[0]
-    .status,
-  'Resolved',
-);
+await fails(() => cmd('report_review', { ...assessment, expected_report_revision: scheduledRepair.expected_report_revision }), /report changed/);
+await fails(() => cmd('service_save', scheduledRepair), /report changed/);
+const resolvedRevision = await reportRevision();
+await fails(() => cmd('report_review', { ...assessment, expected_report_revision: resolvedRevision }), /Only an open report/);
+await fails(() => cmd('service_save', { ...scheduledRepair, expected_report_revision: resolvedRevision }), /Only an open report/);
+const resolution = (await db.query('select status,action_taken,resolved_at from public.report_overview where id=$1', [report.id])).rows[0];
+assert.equal(resolution.status, 'Resolved');
+assert.equal(resolution.action_taken, 'Repaired');
+assert.ok(resolution.resolved_at);
+console.log('PASS stale maintenance assessments, bookings and edits are rejected without changing the newest state');
+for (const nextDate of ['', undefined]) {
+  const standalone = { ...scheduledRepair, report_id: undefined, status: 'In Progress' };
+  const repair = await cmd('service_save', standalone);
+  await cmd('service_save', {
+    ...standalone,
+    id: repair.id,
+    expected_service_revision: await serviceRevision(repair.id),
+    status: 'Completed',
+    next_maintenance: nextDate,
+  });
+  const { next_maintenance } = (await db.query('select next_maintenance::text from public.trucks where id=$1', [truck.id])).rows[0];
+  assert.equal(next_maintenance, nextMaintenanceDate);
+}
+console.log('PASS service completion preserves the current next maintenance date when the field is blank or omitted');
 await cmd('truck_archive', { id: truck.id });
 await fails(() => cmd('truck_delete', { id: truck.id }), /operational history/);
 await cmd('truck_restore', { id: truck.id });

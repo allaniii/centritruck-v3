@@ -180,7 +180,7 @@ export function initDialogs() {
     enableBackdropDismiss(dialog);
   });
 }
-export async function confirmAction(title, message, actionLabel = 'Confirm') {
+export async function confirmAction(title, message, actionLabel = 'Confirm', { dismissLabel = 'Cancel' } = {}) {
   return new Promise((resolve) => {
     const dialog = el('dialog', 'dialog');
     const body = el('div', 'dialog-body');
@@ -190,7 +190,7 @@ export async function confirmAction(title, message, actionLabel = 'Confirm') {
     body.append(heading, el('p', 'muted', message));
     const footer = el('div', 'dialog-footer');
     footer.append(
-      button('Cancel', () => dialog.close()),
+      button(dismissLabel, () => dialog.close()),
       button(actionLabel, () => dialog.close('confirm'), 'primary'),
     );
     body.append(footer);

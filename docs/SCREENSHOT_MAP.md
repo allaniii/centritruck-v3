@@ -1,6 +1,6 @@
 # Screenshot mapping and visual decisions
 
-All 25 images were opened and inspected as labeled contact sheets, preserving the numbered source paths to distinguish duplicate basenames. Originals are in `docs/reference/`; they are excluded from the website build. They are references, not flattened functional screens.
+All 25 images were opened and inspected as labeled contact sheets, preserving the numbered source paths to distinguish duplicate basenames. The implementation references in `docs/reference/` use Tiger Trucking Services branding and are excluded from the website build.
 
 The application uses the black sidebar, gold active navigation, white header/cards, gray canvas, compact tables, status badges and original page hierarchy. Arial/Helvetica is the documented system-font fallback because no licensed font files were supplied. A locally generated truck photograph replaces the login's decorative photo; interface text and controls remain HTML/CSS.
 
@@ -50,4 +50,4 @@ The application uses the black sidebar, gold active navigation, white header/car
 
 ## Image asset
 
-`public/images/login-truck.png` was produced using the built-in image-generation tool for this project. Prompt: realistic red freight tractor-trailer approaching on an empty Philippine mountain highway at warm golden sunset; truck low in portrait frame, hazy hills, ochre sky, charcoal road; natural photography; no logos, text or UI. A dark CSS overlay and editable heading are applied separately. It does not depict a verified company vehicle or route.
+The login page uses `public/images/login-truck.jpg`, a landscape photo with Tiger Trucking Services lettering on the truck. The lettering was updated using built-in image generation. The dark overlay and heading are applied separately by the page.

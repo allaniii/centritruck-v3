@@ -222,7 +222,7 @@ Scheduling a linked report moves it out of the pending-report queue. Cancelling 
 
 Choose the truck, service type, date, priority, mechanic, cost, and notes. The scheduled date reserves a full Manila calendar day for new or rescheduled services. Existing legacy intervals retain their recorded times when only their details/status are edited on the same date.
 
-Use In Progress when work begins and Complete when it finishes. Enter the next maintenance date when applicable. Cancel preserves the service record. Closed service controls are disabled.
+Use In Progress when work begins and Complete when it finishes. Enter a new next maintenance date to replace the truck’s current date. Leave the field blank to keep the current date. Cancel preserves the service record. Closed service controls are disabled.
 
 Future maintenance cannot be started before its scheduled start; reschedule it first if work must begin earlier. Cancelling a linked service restores its report to Open. Starting or cancelling maintenance never silently cancels affected deliveries.
 

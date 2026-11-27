@@ -88,6 +88,8 @@ Leaflet renders the map; OpenStreetMap supplies tiles; OpenRouteService supplies
 
 Do not modify applied migrations or run a remote reset. Schema updates should be reviewed with both old and new frontend versions in mind, especially when a user may still have a previous browser tab open.
 
+Apply both maintenance migrations through `20261121010000_preserve_next_maintenance_date.sql` before publishing the matching frontend. After the migrations, older Maintenance forms must be reloaded on the new frontend before they can review a report, book a linked service, or edit a service.
+
 ## Backup and restoration
 
 README.md includes CLI export commands and the required Docker/PostgreSQL-client prerequisites. Keep backups encrypted and outside Git. Test restoration in an isolated project. Preserve Auth users, application records, migration history and the customization that creates profiles when Auth users are inserted. During data restoration disable triggers in the restore session according to the official Supabase instructions to avoid duplicate profile creation.

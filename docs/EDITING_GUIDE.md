@@ -33,7 +33,7 @@ Every page has its own HTML and JavaScript. The HTML contains editable headings,
 | Desktop/sidebar/mobile grid layout         | `src/styles/layout.css`                                       |
 | Buttons, cards, tables, badges, dialogs    | `src/styles/components.css`                                   |
 | Fade/pressed states and reduced motion     | `src/styles/animations.css`                                   |
-| Login photo/layout                         | `src/styles/pages/login.css`, `public/images/login-truck.png` |
+| Login photo/layout                         | `src/styles/pages/login.css`, `public/images/login-truck.jpg` |
 | Sidebar links, brand text, user header     | `src/js/components/layout.js`                                 |
 | Basic icon paths, modal/form helpers       | `src/js/components/ui.js`                                     |
 | Pagination and table cells                 | `src/js/components/table.js`                                  |

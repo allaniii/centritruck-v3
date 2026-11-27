@@ -8,6 +8,7 @@ import {
   fillForm,
   showDialog,
   closeDialog,
+  confirmAction,
   handleForm,
   options,
   tabs,
@@ -25,6 +26,7 @@ import { maintenanceInterval, configureServiceActions, serviceOpensLater } from 
 import { reportPriority, renderFleetAttention, viewMaintenancePhoto } from '../../components/maintenance-workflow.js';
 import { maintenanceQuery, maintenanceAlertRecords, fleetAttentionTrucks, filterFleetAttention } from '../../utils/maintenance-filters.js';
 if (await startPage()) {
+  const serviceDialog = $('#service-dialog');
   const form = $('#service-dialog-form');
   const review = $('#review-dialog-form');
   const filters = $('#filters');
@@ -70,6 +72,8 @@ if (await startPage()) {
       status: 'Scheduled',
       priority: 'Medium',
       ...row,
+      expected_service_revision: row.revision,
+      expected_report_revision: report?.revision,
       scheduled_date: row.starts_at ? localDay(row.starts_at) : '',
     });
     if (report) {
@@ -81,8 +85,8 @@ if (await startPage()) {
     }
     originalService = row;
     setText('#service-dialog-title', row.id ? `${row.code} · ${row.service_type}` : 'Schedule Maintenance');
-    configureServiceActions($('#service-dialog'), row);
-    showDialog($('#service-dialog'));
+    configureServiceActions(serviceDialog, row);
+    showDialog(serviceDialog);
   }
   function serviceActions(row) {
     let label = 'View service';
@@ -95,7 +99,13 @@ if (await startPage()) {
     const assessed = Boolean(row.priority_reviewed_at || row.status === 'Reviewed');
     if (pendingReportStatuses.includes(row.status)) node.append(
       button(assessed ? 'Edit assessment' : 'Review report', () => {
-        fillForm(review, { id: row.id, status: 'Reviewed', action_taken: row.action_taken, priority: row.priority });
+        fillForm(review, {
+          id: row.id,
+          status: 'Reviewed',
+          action_taken: row.action_taken,
+          priority: row.priority,
+          expected_report_revision: row.revision,
+        });
         const context = $('#review-report-context');
         context.replaceChildren(el('strong', '', `${row.code} · ${row.truck_code} · ${row.category}`), el('p', '', row.description), el('p', 'muted', `Suggested priority: ${row.suggested_priority || row.priority}. Confirm or change it after assessment.`));
         if (row.image_path) context.append(button('View photo', () => viewMaintenancePhoto(row)));
@@ -208,10 +218,45 @@ if (await startPage()) {
   }
   $('#new-service').onclick = () => openService().catch((e) => toast(errorMessage(e), true));
   form.elements.scheduled_date.addEventListener('input', event => {
-    configureServiceActions($('#service-dialog'), originalService, event.target.value);
+    configureServiceActions(serviceDialog, originalService, event.target.value);
   });
-  form.addEventListener('submit', (event) => {
-    const status = event.submitter?.dataset.serviceStatus || originalService.status || 'Scheduled';
+  const serviceConfirmations = {
+    Scheduled: ['Schedule service?', 'Confirm schedule', 'The service will be added to Active Services.'],
+    'In Progress': ['Start service?', 'Confirm start', 'The service will be marked In Progress.'],
+    Completed: ['Complete service?', 'Confirm completion', 'The service will be marked Completed and moved to History.'],
+    Cancelled: ['Cancel service?', 'Confirm cancellation', 'The service will be marked Cancelled and moved to History.', 'Keep service'],
+  };
+  let confirmationState;
+  form.addEventListener('submit', async (event) => {
+    const submitter = event.submitter;
+    const status = submitter?.dataset.serviceStatus || originalService.status || 'Scheduled';
+    const confirmation = !originalService.id || status !== originalService.status
+      ? serviceConfirmations[status] : null;
+    if (confirmationState === 'pending' || (confirmation && confirmationState !== 'confirmed')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (confirmationState === 'pending' || form.dataset.pending === 'true' || !form.reportValidity()) return;
+
+      confirmationState = 'pending';
+      try {
+        const [title, label, effect, dismissLabel] = confirmation;
+        const truck = form.elements.truck_id.selectedOptions[0]?.textContent;
+        const service = [originalService.code, form.elements.service_type.value.trim(), truck].filter(Boolean).join(' · ');
+        const scheduled = status === 'Scheduled' ? ` Scheduled for ${date(form.elements.scheduled_date.value)} (Manila time).` : '';
+        const report = status === 'Cancelled' && originalService.report_id
+          ? ' The linked driver report will reopen for scheduling.' : '';
+        if (await confirmAction(title, `${service}.${scheduled} ${effect}${report}`, label, { dismissLabel }) && serviceDialog.open && !submitter?.disabled) {
+          // Replay through native validation and the existing save and retry handler.
+          confirmationState = 'confirmed';
+          form.requestSubmit(submitter ?? undefined);
+        }
+      } catch (error) {
+        toast(errorMessage(error), true);
+      } finally {
+        confirmationState = null;
+      }
+      return;
+    }
     if (status !== form.elements.status.value && form.dataset.pending !== 'true') {
       form.elements.status.value = status;
       form.dataset.requestId = crypto.randomUUID();
@@ -226,7 +271,7 @@ if (await startPage()) {
         id,
       ),
     async () => {
-      closeDialog($('#service-dialog'));
+      closeDialog(serviceDialog);
       await refresh();
     },
   );

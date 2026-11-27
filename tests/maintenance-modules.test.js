@@ -11,6 +11,8 @@ let instance = 0;
 async function setup({ hash = '', search = '' } = {}) {
   const { document, window } = parseHTML(readFileSync('admin/maintenance.html', 'utf8'));
   const location = { hash, search };
+  const confirmations = [];
+  const submissions = [];
   Object.assign(globalThis, { document, window, Node: window.Node, location });
   window.scrollY = 0;
   window.scrollTo = ({ top }) => { window.scrollY = top; };
@@ -23,9 +25,18 @@ async function setup({ hash = '', search = '' } = {}) {
       if (field.tagName === 'SELECT') {
         let value = '';
         Object.defineProperty(field, 'value', { get: () => value, set: next => { value = next; }, configurable: true });
+        Object.defineProperty(field, 'selectedOptions', {
+          get: () => [...field.querySelectorAll('option')].filter(option => option.value === value),
+        });
       }
     }
     form.elements = fields;
+    form.reportValidity = () => true;
+    form.requestSubmit = submitter => {
+      const event = new window.Event('submit', { cancelable: true });
+      Object.defineProperty(event, 'submitter', { value: submitter });
+      form.dispatchEvent(event);
+    };
     form.reset = () => {
       if (!form.dispatchEvent(new window.Event('reset', { cancelable: true }))) return;
       fields.forEach(field => { if (field.name) field.value = ''; });
@@ -60,7 +71,23 @@ async function setup({ hash = '', search = '' } = {}) {
   const id = ++instance, key = `__maintenanceTabs${id}`;
   globalThis[key] = {
     app: { startPage: async () => ({}) },
-    ui: { ...ui, handleForm: () => {}, options: () => {}, showDialog: dialog => { dialog.open = true; } },
+    ui: {
+      ...ui,
+      confirmAction: (title, message, label, { dismissLabel } = {}) => new Promise(resolve => {
+        confirmations.push({ title, message, label, dismissLabel, resolve });
+      }),
+      handleForm: form => form.addEventListener('submit', () => {
+        if (form.id === 'service-dialog-form') submissions.push({ status: form.elements.status.value, key: form.dataset.requestId });
+      }),
+      options: (select, rows, label) => {
+        select.replaceChildren(...rows.map(row => {
+          const option = ui.el('option', '', label(row));
+          option.value = row.id;
+          return option;
+        }));
+      },
+      showDialog: dialog => { dialog.open = true; },
+    },
     api: {
       exportRows: async (table, options) => load(table, options),
       list: async (table, options) => { const rows = load(table, options); const start = (options.page || 0) * options.pageSize; return { rows: rows.slice(start, start + options.pageSize), count: rows.length }; },
@@ -73,7 +100,7 @@ async function setup({ hash = '', search = '' } = {}) {
   };
   const replacements = {
     '/app.js': ['app', 'startPage'],
-    '/components/ui.js': ['ui', '$,el,button,badge,fillForm,showDialog,closeDialog,handleForm,options,tabs,setText,toast,empty,icon'],
+    '/components/ui.js': ['ui', '$,el,button,badge,fillForm,showDialog,closeDialog,confirmAction,handleForm,options,tabs,setText,toast,empty,icon'],
     '/services/api.js': ['api', 'list,command,exportRows,one'],
     '/services/maintenance.js': ['maintenance', 'maintenanceSummary,pendingReportStatuses'],
     '/lib/supabase-client.js': ['client', 'requireClient'],
@@ -97,7 +124,7 @@ async function setup({ hash = '', search = '' } = {}) {
   finally { hooks.deregister(); }
   const filters = document.querySelector('#filters');
   return {
-    document, window, reads, filters, data, refresh: () => refresh(), failReports: value => { failReports = value; },
+    document, window, reads, filters, data, confirmations, submissions, refresh: () => refresh(), failReports: value => { failReports = value; },
     select: value => document.querySelector(`[data-tab="${value}"]`).click(),
     filter: async values => { for (const [name, value] of Object.entries(values)) filters.elements[name].value = value; filters.dispatchEvent(new window.Event('change')); await tick(); },
   };
@@ -126,6 +153,45 @@ test('Maintenance has four exclusive views, global counts and consolidated truck
   document.querySelector('#reports-tab').dispatchEvent(event);
   assert.equal(document.querySelector('#schedule-tab').getAttribute('aria-selected'), 'true');
   assert.equal(document.querySelector('#schedule').hidden, false);
+});
+
+test('Maintenance forms keep the revision they opened with and clear it for standalone bookings', async () => {
+  const { document, data, refresh, select } = await setup();
+  const [report] = data.report_overview;
+  report.revision = 3;
+  data.service_overview.forEach(service => { service.revision = 6; });
+  await refresh();
+  select('reports');
+  const clickReportAction = label => {
+    [...document.querySelectorAll('.maintenance-report-row button')].find(control => control.textContent === label).click();
+  };
+  const review = document.querySelector('#review-dialog-form');
+  const service = document.querySelector('#service-dialog-form');
+
+  clickReportAction('Review report');
+  assert.equal(review.elements.expected_report_revision.value, '3');
+  report.revision = 4;
+  await refresh();
+  assert.equal(review.elements.expected_report_revision.value, '3');
+  document.querySelector('#review-dialog').open = false;
+
+  clickReportAction('Schedule service');
+  await tick();
+  assert.equal(service.elements.expected_report_revision.value, '4');
+  assert.equal(service.elements.expected_service_revision.value, '');
+  document.querySelector('#service-dialog').open = false;
+
+  select('schedule');
+  document.querySelector('#maintenance-table tbody button').click();
+  await tick();
+  assert.equal(service.elements.expected_report_revision.value, '');
+  assert.equal(service.elements.expected_service_revision.value, '6');
+  document.querySelector('#service-dialog').open = false;
+
+  document.querySelector('#new-service').click();
+  await tick();
+  assert.equal(service.elements.expected_report_revision.value, '');
+  assert.equal(service.elements.expected_service_revision.value, '');
 });
 
 test('Tab filters, pagination and scroll survive switching and realtime refresh', async () => {
@@ -219,8 +285,8 @@ test('Report anchors and record links select the right view before opening dialo
   assert.equal(context.document.querySelector('#save-service').disabled, true);
 });
 
-test('Active services surface the next action and saving details keeps the stored status', async () => {
-  const { document, window, select, filter } = await setup();
+test('Completing a service requires confirmation and saving details keeps the stored status', async () => {
+  const { document, select, filter, confirmations, submissions } = await setup();
   select('schedule');
   assert.equal(document.querySelector('#schedule-tab').textContent, 'Active Services');
   await filter({ scope: 'In Progress' });
@@ -235,17 +301,97 @@ test('Active services surface the next action and saving details keeps the store
   const save = dialog.querySelector('#save-service');
   assert.equal(dialog.open, true);
   assert.equal(form.elements.status.value, 'In Progress');
-  function submitWith(button) {
-    const event = new window.Event('submit', { cancelable: true });
-    Object.defineProperty(event, 'submitter', { value: button });
-    form.dispatchEvent(event);
-  }
-  submitWith(complete);
+  const originalKey = form.dataset.requestId;
+  form.elements.notes.value = 'Inspection recorded';
+  form.requestSubmit(complete);
+  form.requestSubmit(complete);
+  assert.equal(confirmations.length, 1, 'repeated clicks must share one confirmation');
+  assert.equal(confirmations[0].label, 'Confirm completion');
+  assert.match(confirmations[0].message, /Engine service.*TRK-SERVICE.*History/);
+  assert.equal(form.elements.status.value, 'In Progress');
+  assert.deepEqual(submissions, []);
+  confirmations[0].resolve(false);
+  await tick();
+  assert.equal(dialog.open, true);
+  assert.equal(form.elements.notes.value, 'Inspection recorded');
+  assert.equal(form.dataset.requestId, originalKey);
+
+  form.requestSubmit(complete);
+  confirmations[1].resolve(true);
+  await tick();
   assert.equal(form.elements.status.value, 'Completed');
   const attemptedKey = form.dataset.requestId;
-  submitWith(complete);
+  assert.deepEqual(submissions, [{ status: 'Completed', key: attemptedKey }]);
+  form.requestSubmit(complete);
+  confirmations[2].resolve(true);
+  await tick();
   assert.equal(form.dataset.requestId, attemptedKey);
-  submitWith(save);
+  form.requestSubmit(save);
   assert.equal(form.elements.status.value, 'In Progress');
   assert.notEqual(form.dataset.requestId, attemptedKey);
+  assert.equal(confirmations.length, 3, 'saving details does not require confirmation');
+});
+
+test('Scheduling and starting a service require a valid form and separate confirmation', async () => {
+  const { document, window, confirmations, submissions } = await setup();
+  document.querySelector('#new-service').click();
+  await tick();
+  const form = document.querySelector('#service-dialog-form');
+  const schedule = document.querySelector('#save-service');
+  const start = document.querySelector('[data-service-status="In Progress"]');
+  form.reportValidity = () => Boolean(form.elements.scheduled_date.value);
+  form.requestSubmit(schedule);
+  assert.deepEqual(confirmations, []);
+  assert.deepEqual(submissions, []);
+
+  form.elements.truck_id.value = 'service';
+  form.elements.service_type.value = 'Engine service';
+  form.elements.scheduled_date.value = '2025-01-03';
+  form.elements.scheduled_date.dispatchEvent(new window.Event('input'));
+  form.requestSubmit(schedule);
+  assert.equal(confirmations[0].label, 'Confirm schedule');
+  assert.match(confirmations[0].message, /Engine service.*TRK-SERVICE.*Jan 3, 2025/);
+  assert.deepEqual(submissions, []);
+  confirmations[0].resolve(true);
+  await tick();
+  assert.deepEqual(submissions.map(item => item.status), ['Scheduled']);
+
+  form.requestSubmit(start);
+  assert.equal(confirmations[1].label, 'Confirm start');
+  assert.deepEqual(submissions.map(item => item.status), ['Scheduled']);
+  confirmations[1].resolve(true);
+  await tick();
+  assert.deepEqual(submissions.map(item => item.status), ['Scheduled', 'In Progress']);
+});
+
+test('Cancelling a service requires confirmation and keeping it preserves the form', async () => {
+  const { document, data, refresh, select, confirmations, submissions } = await setup();
+  data.service_overview[0].report_id = 'report-0';
+  await refresh();
+  select('schedule');
+  document.querySelector('#maintenance-table tbody button').click();
+  await tick();
+
+  const dialog = document.querySelector('#service-dialog');
+  const form = dialog.querySelector('form');
+  const cancel = dialog.querySelector('[data-service-status="Cancelled"]');
+  form.elements.notes.value = 'Retain this note';
+  form.requestSubmit(cancel);
+  assert.equal(confirmations[0].title, 'Cancel service?');
+  assert.equal(confirmations[0].label, 'Confirm cancellation');
+  assert.equal(confirmations[0].dismissLabel, 'Keep service');
+  assert.match(confirmations[0].message, /History.*report will reopen/);
+  assert.deepEqual(submissions, []);
+
+  confirmations[0].resolve(false);
+  await tick();
+  assert.equal(dialog.open, true);
+  assert.equal(form.elements.status.value, 'Scheduled');
+  assert.equal(form.elements.notes.value, 'Retain this note');
+  assert.deepEqual(submissions, []);
+
+  form.requestSubmit(cancel);
+  confirmations[1].resolve(true);
+  await tick();
+  assert.deepEqual(submissions.map(item => item.status), ['Cancelled']);
 });

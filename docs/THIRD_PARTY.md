@@ -12,7 +12,7 @@ Dependencies are pinned and resolved in `package-lock.json`. Source releases and
 | @electric-sql/pglite  | 0.3.14  | Apache-2.0; PostgreSQL test runtime  |
 | linkedom              | 0.18.12 | ISC; DOM unit tests                  |
 
-The generated truck photo lives in `public/images/login-truck.png`; see SCREENSHOT_MAP.md for its prompt and intended use. The SVG icon paths were authored in this project. The original screenshot files were supplied by the user and are included as implementation references, not production content or evidence of company ownership of depicted assets.
+The login truck photo with the updated company lettering lives in `public/images/login-truck.jpg`. See `SCREENSHOT_MAP.md` for its use in the login layout. The SVG icon paths were authored in this project. The implementation screenshots are based on user-supplied references, with company branding updated where visible.
 
 OpenStreetMap data/tiles and OpenRouteService responses have separate attribution and usage requirements. Keep the visible map attribution and the provider credit in route estimates. Neither maps nor charts are fabricated screenshot images.
 
