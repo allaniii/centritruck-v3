@@ -158,7 +158,7 @@ test('Route proxy sends autocomplete to the Philippine geocoder and respects the
   });
   await assert.rejects(() => serve(request('a')), /3–160/);
   assert.deepEqual(await serve(request('aya')), { features: [] });
-  assert.equal(urls[0].origin + urls[0].pathname, 'https://api.openrouteservice.org/geocode/autocomplete');
+  assert.equal(urls[0].origin + urls[0].pathname, 'https://api.heigit.org/pelias/v1/autocomplete');
   assert.equal(urls[0].searchParams.get('boundary.country'), 'PH');
   assert.equal(urls[0].searchParams.get('text'), 'aya');
   allowed = false;
