@@ -16,8 +16,8 @@ Deno.serve(
       if (text.length < 3 || text.length > 160)
         throw new HttpError(400, 'Search text must be 3–160 characters');
       url = new URL(data.operation === 'autocomplete'
-        ? 'https://api.openrouteservice.org/geocode/autocomplete'
-        : 'https://api.openrouteservice.org/geocode/search');
+        ? 'https://api.heigit.org/pelias/v1/autocomplete'
+        : 'https://api.heigit.org/pelias/v1/search');
       url.searchParams.set('api_key', apiKey);
       url.searchParams.set('text', text);
       url.searchParams.set('boundary.country', 'PH');
@@ -41,7 +41,7 @@ Deno.serve(
         )
       )
         throw new HttpError(400, 'Select two locations in the Philippines');
-      url = new URL('https://api.openrouteservice.org/v2/directions/driving-hgv/geojson');
+      url = new URL('https://api.heigit.org/openrouteservice/v2/directions/driving-hgv/geojson');
       options = {
         method: 'POST',
         headers: { Authorization: apiKey, 'Content-Type': 'application/json' },

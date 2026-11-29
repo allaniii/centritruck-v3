@@ -310,6 +310,9 @@ td .button {
 .dialog-body {
   padding: 20px;
 }
+.reason-action-context {
+  margin: 0 0 16px;
+}
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
@@ -332,6 +335,9 @@ td .button {
 }
 .dialog form > .form-message {
   margin: 0 22px 20px;
+}
+.dialog .reason-action-form > .form-message {
+  margin: 8px 0 0;
 }
 .toast-region {
   position: fixed;
