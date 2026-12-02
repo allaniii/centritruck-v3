@@ -9,7 +9,7 @@ export function selectDriverDeliveries(rows, now = new Date()) {
 export function deliveryActions(delivery, activeId, now = new Date(), pendingCancellation = false, blockReason = '') {
   if (!delivery) return { canStart: false, canFinish: false, reason: 'No trip is available to update.' };
   const running = ['On the Way', 'Not Yet Delivered'].includes(delivery.status);
-  if (running && (!activeId || delivery.id === activeId)) return { canStart: false, canFinish: true, reason: 'This trip is On Route. Confirm Delivered when the delivery is complete.' };
+  if (running && (!activeId || delivery.id === activeId)) return { canStart: false, canFinish: true, reason: 'This trip is On Route. Choose Delivered to add a proof-of-delivery photo and confirm.' };
   if (delivery.status !== 'Scheduled') return { canStart: false, canFinish: false, reason: 'This trip is closed. Its milestone history is preserved.' };
   if (pendingCancellation) return { canStart: false, canFinish: false, reason: 'Cancellation review is pending or loading. Withdraw the request or wait for the administrator decision before starting this trip.' };
   if (activeId && delivery.id !== activeId) return { canStart: false, canFinish: false, reason: 'Another trip is On Route. Complete it before starting this schedule.' };

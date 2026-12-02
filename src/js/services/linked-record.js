@@ -1,6 +1,7 @@
 import { one, list } from './api.js';
 import { el, button, details, showDialog, toast } from '../components/ui.js';
 import { dateTime, errorMessage } from '../utils/format.js';
+import { viewDeliveryProof } from '../components/delivery-proof.js';
 
 // A notification resolves its exact record through the same RLS-protected views as the page.
 const sources = {
@@ -59,6 +60,7 @@ export async function openLinkedRecord(params = new URLSearchParams(location.sea
       if (record[key]) fields.push([label, dateTime(record[key])]);
     }
     body.append(recordDetails(fields));
+    if (record.proof_image_path) body.append(button('View proof photo', () => viewDeliveryProof(record)));
     // Older generic cancellation notifications still open the dispatch. Include its approval context.
     if (params.get('kind') === 'dispatch' && record.status === 'Cancelled') {
       const { rows } = await list('cancellation_requests', { filters: [['eq', 'dispatch_id', id], ['eq', 'status', 'Approved']], order: 'decided_at', pageSize: 1 });

@@ -11,6 +11,7 @@ import { renderDeliveryProgress } from '../../components/delivery-progress.js';
 import { deliveryStack } from '../../components/delivery-stack.js';
 import { cancellationRequest } from '../../components/cancellation-request.js';
 import { driverHistory } from '../../components/driver-history.js';
+import { confirmDeliveryWithPhoto } from '../../components/delivery-proof.js';
 const context = await startPage();
 if (context) {
   const historyTarget = el('section'); $('#main').append(historyTarget);
@@ -46,9 +47,15 @@ if (context) {
     $('#show-current-trip').disabled = true;
     try {
       const code = selectedDelivery?.code || data.id;
-      if (!(await confirmAction('Confirm delivery update?', `Record “${deliveryStatus(data.status)}” for ${selectedDelivery?.code || data.id}?`)))
-        throw new Error('Update cancelled; no changes were made.');
-      await command('delivery', data, id);
+      if (data.status === 'Delivered') {
+        const completed = await confirmDeliveryWithPhoto({ id: data.id, code }, (path, key) =>
+          command('delivery', { ...data, proof_image_path: path }, key));
+        if (!completed) throw new Error('Delivery update cancelled.');
+      } else {
+        if (!(await confirmAction('Confirm delivery update?', `Record “${deliveryStatus(data.status)}” for ${code}?`)))
+          throw new Error('Update cancelled; no changes were made.');
+        await command('delivery', data, id);
+      }
       selectedId = data.id;
       if (data.status === 'Delivered') {
         completedDeliveryId = data.id;
@@ -65,6 +72,9 @@ if (context) {
       saving = false;
       stack.setLocked(false);
       $('#show-current-trip').disabled = false;
+      // The status form unlocks after this callback returns.
+      if (data.status === 'Delivered' && completedDeliveryId !== data.id)
+        setTimeout(() => form.querySelector('[type="submit"]').focus(), 0);
     }
   }, async () => {
     form.reset();

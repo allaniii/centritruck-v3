@@ -234,14 +234,33 @@ assert.equal(
   (await db.query(`select status from public.dispatches`)).rows[0].status,
   'Not Yet Delivered',
 );
-await cmd('delivery', { id: dispatch.id, status: 'Delivered' });
+const proofPath = `${driver}/${dispatch.id}/${crypto.randomUUID()}.png`;
+const insertProof = path => db.query("insert into storage.objects(bucket_id,name) values('delivery-proofs',$1)", [path]);
+const complete = { id: dispatch.id, status: 'Delivered', proof_image_path: proofPath };
+await fails(() => cmd('delivery', { id: dispatch.id, status: 'Delivered' }), /proof-of-delivery photo/);
+await fails(() => cmd('delivery', complete), /proof-of-delivery photo/);
+await fails(() => insertProof(`${driver}/${crypto.randomUUID()}/${crypto.randomUUID()}.png`), /row-level security/);
+await as(other);
+await fails(() => insertProof(proofPath), /row-level security/);
+await as(driver);
+await insertProof(proofPath);
+await fails(() => cmd('delivery', { ...complete, proof_image_path: proofPath.replace(driver, other) }), /proof-of-delivery photo/);
+const finishKey = crypto.randomUUID();
+assert.deepEqual(await cmd('delivery', complete, finishKey), await cmd('delivery', complete, finishKey));
+assert.equal((await db.query('select proof_image_path from public.dispatch_overview where id=$1', [dispatch.id])).rows[0].proof_image_path, proofPath);
+await as(other);
+assert.equal((await db.query('select name from storage.objects where name=$1', [proofPath])).rows.length, 0);
+await as(admin);
+assert.equal((await db.query('select name from storage.objects where name=$1', [proofPath])).rows[0].name, proofPath);
+assert.equal((await db.query('delete from storage.objects where name=$1 returning id', [proofPath])).rows.length, 0);
+await as(driver);
 await fails(() => cmd('delivery', { id: dispatch.id, status: 'On the Way' }), /already closed/);
 assert.equal(
   (await db.query('select count(*)::int n from public.delivery_status_logs')).rows[0].n,
   4,
 );
 console.log(
-  'PASS dispatch overlap, assignment/service conflicts, ownership, lifecycle and atomic idempotent history',
+  'PASS dispatch overlap, assignment/service conflicts, lifecycle and idempotent completion with private trip-scoped photo',
 );
 const reportKey = crypto.randomUUID();
 await fails(() => cmd('report', { category: 'Brakes', description: 'Missing photo report', priority: 'Urgent' }), /photo is required/);

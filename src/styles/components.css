@@ -310,6 +310,13 @@ td .button {
 .dialog-body {
   padding: 20px;
 }
+.delivery-proof-image:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 45dvh;
+  margin-top: 12px;
+  object-fit: contain;
+}
 .reason-action-context {
   margin: 0 0 16px;
 }
@@ -526,6 +533,37 @@ td .button { min-height: 36px; }
 .card-head .button.link { min-height: 24px; padding: 0; font-size: 12px; }
 .dialog-head { padding: 18px 24px; }
 .dialog-body { padding: 20px 24px 24px; }
+.delivery-proof-dialog {
+  --proof-padding: clamp(16px, 4vw, 24px);
+  width: min(540px, calc(100vw - 24px));
+}
+.delivery-proof-dialog > :is(.dialog-head, .dialog-body, .dialog-footer) {
+  padding-inline: var(--proof-padding);
+}
+.delivery-proof-dialog .dialog-body { padding-block: 20px; }
+.delivery-proof-dialog .dialog-body > p + .muted { margin-top: 6px; }
+.delivery-proof-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.delivery-proof-dialog .button { min-height: 44px; text-align: center; }
+.delivery-proof-dialog .delivery-proof-image:not([hidden]) {
+  margin-top: 16px;
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+.delivery-proof-dialog :is([role='status'], [role='alert']) { margin: 0; }
+.delivery-proof-dialog :is([role='status'], [role='alert']):not(:empty) { margin-top: 12px; }
+.delivery-proof-dialog > .dialog-footer {
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+}
+@media (max-width: 380px) {
+  .delivery-proof-choices { grid-template-columns: 1fr; }
+  .delivery-proof-dialog > .dialog-footer > .button { flex: 1 1 auto; }
+}
 .dialog-footer .button.primary,
 body[data-page='settings'] form .button.primary {
   background: var(--gold); border-color: var(--gold); color: white;

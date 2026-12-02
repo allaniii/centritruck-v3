@@ -6,12 +6,28 @@ import { parseHTML } from 'linkedom';
 import * as ui from '../src/js/components/ui.js';
 import { renderDelivery } from '../src/js/services/driver.js';
 import { selectDriverDeliveries } from '../src/js/utils/delivery.js';
+import { validateImage } from '../src/js/services/uploads.js';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('Delivery Status selects the requested trip, updates its map/form/history, and submits that dispatch ID', { timeout: 5000 }, async () => {
   const { document, window } = parseHTML(readFileSync('driver/delivery-status.html', 'utf8'));
   Object.assign(globalThis, { document, window, Node: window.Node });
+  const createElement = document.createElement.bind(document);
+  const encodedPhoto = new Blob(['compressed proof'], { type: 'image/jpeg' });
+  const canvasSizes = [];
+  document.createElement = (tag, options) => {
+    const node = createElement(tag, options);
+    if (tag === 'canvas') {
+      node.getContext = () => ({ fillRect() {}, drawImage() {} });
+      node.toBlob = (callback, type) => {
+        assert.equal(type, 'image/jpeg');
+        canvasSizes.push([node.width, node.height]);
+        callback(encodedPhoto);
+      };
+    }
+    return node;
+  };
   const now = Date.now();
   const trips = [
     { id: 'past', code: 'DSP-PAST', status: 'Scheduled', starts_at: new Date(now - 3 * 3600000).toISOString(), ends_at: new Date(now - 2 * 3600000).toISOString() },
@@ -25,7 +41,8 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   form.reset = () => { fields.forEach(field => { if (field.type === 'radio') field.checked = false; }); };
   const maps = [], history = [], writes = [];
   const notices = [];
-  let failSave = false;
+  let failSave = false, failUpload = false;
+  const uploads = [];
   let stateLoads = 0;
   let holdRoute = true, releaseRoute;
   let submit, afterSave, refreshPage;
@@ -35,6 +52,19 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
       ...ui,
       handleForm: (_form, save, after, options) => { submit = save; afterSave = after; assert.equal(options.notifySuccess, false); },
       confirmAction: async () => true,
+      showDialog: dialog => {
+        dialog.open = true;
+        dialog.close = () => {
+          dialog.open = false;
+          dialog.dispatchEvent(new window.Event('close'));
+        };
+        const preview = dialog.querySelector('img');
+        preview.decode = async () => {};
+        Object.defineProperties(preview, {
+          naturalWidth: { value: 3000 },
+          naturalHeight: { value: 4000 },
+        });
+      },
       toast: (...args) => notices.push(args),
     },
     driver: {
@@ -60,6 +90,16 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
     map: { routeMap: () => async row => { maps.push(row?.id); if (holdRoute) await new Promise(resolve => { releaseRoute = resolve; }); } },
     realtime: { liveUpdates: async (_tables, refresh) => { refreshPage = refresh; await refresh(); } },
     cancellation: { cancellationRequest: () => ({ update: async () => false }) },
+    uploads: {
+      validateImage,
+      deliveryProofBucket: 'delivery-proofs',
+      uploadDeliveryProof: async (file, id, key, progress) => {
+        uploads.push({ file, id, key });
+        if (failUpload) throw new Error('Upload interrupted');
+        progress(100);
+        return `driver/${id}/${key}.jpg`;
+      },
+    },
   };
   const replacements = {
     '/app.js': ['app', 'startPage'], '/components/ui.js': ['ui', '$,badge,handleForm,confirmAction,toast,el,details,button,empty,showDialog'],
@@ -67,6 +107,7 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
     '/services/api.js': ['api', 'command,list,one,exportRows'],
     '/components/route-map.js': ['map', 'routeMap'], '/services/realtime.js': ['realtime', 'liveUpdates'],
     '/components/cancellation-request.js': ['cancellation', 'cancellationRequest'],
+    '/services/uploads.js': ['uploads', 'validateImage,deliveryProofBucket,uploadDeliveryProof'],
   };
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -126,13 +167,55 @@ test('Delivery Status selects the requested trip, updates its map/form/history, 
   assert.match(document.querySelector('#delivery-selection-notice').textContent, /DSP-LATER was cancelled\. Now showing DSP-READY/);
   const completionNotice = document.querySelector('#delivery-selection-notice');
   assert.equal(completionNotice.classList.contains('delivery-completed'), false);
-  failSave = true;
+  const complete = () => submit({ id: 'ready', status: 'Delivered' }, form.dataset.requestId);
+  const findButton = (dialog, text) => [...dialog.querySelectorAll('button')].find(btn => btn.textContent === text);
+  const cancelled = complete();
+  const cancelledCheck = assert.rejects(cancelled, /cancelled/);
+  findButton(document.querySelector('dialog'), 'Cancel').click();
+  await cancelledCheck;
+  assert.equal(writes.length, 1);
+
+  const completion = complete();
+  const proofDialog = document.querySelector('dialog');
+  const confirm = findButton(proofDialog, 'Confirm delivery');
+  const gallery = proofDialog.querySelector('input[type="file"]:not([capture])');
+  assert.equal(proofDialog.querySelector('input[capture]').getAttribute('capture'), 'environment');
+  assert.equal(confirm.disabled, true);
+  gallery.files = [new File(['invalid'], 'note.txt', { type: 'text/plain' })];
+  gallery.dispatchEvent(new window.Event('change'));
+  assert.match(proofDialog.querySelector('[role="alert"]').textContent, /Choose a JPG/);
+  assert.equal(confirm.disabled, true);
+  const photo = new File([new Uint8Array(6 * 1024 * 1024)], 'proof.jpg', { type: 'image/jpeg' });
+  gallery.files = [photo];
+  gallery.dispatchEvent(new window.Event('change'));
+  await tick();
+  assert.equal(proofDialog.querySelector('img').hidden, false);
+  assert.deepEqual(canvasSizes, [[1200, 1600]]);
+
+  failUpload = true;
   const beforeFailedSave = notices.length;
-  await assert.rejects(submit({ id: 'ready', status: 'Delivered' }, form.dataset.requestId), /Connection lost/);
+  confirm.click(); await tick();
+  assert.match(proofDialog.querySelector('[role="alert"]').textContent, /Upload interrupted/);
+  assert.equal(writes.length, 1);
+
+  failUpload = false;
+  failSave = true;
+  confirm.click(); await tick();
+  assert.deepEqual(uploads[0], uploads[1], 'upload retry reuses the same file and key');
+  assert.equal(uploads[0].file, encodedPhoto);
+  assert.match(proofDialog.querySelector('[role="alert"]').textContent, /Connection lost/);
+  assert.equal(proofDialog.querySelector('img').hidden, false);
   assert.equal(notices.length, beforeFailedSave, 'failed saves must not announce completion');
   assert.equal(completionNotice.classList.contains('delivery-completed'), false);
+
   failSave = false;
-  await submit({ id: 'ready', status: 'Delivered' }, form.dataset.requestId);
+  confirm.click();
+  await completion;
+  assert.equal(uploads.length, 2, 'a saved photo is reused when retrying the status update');
+  assert.deepEqual(writes.at(-1), {
+    action: 'delivery', key: uploads[0].key,
+    payload: { id: 'ready', status: 'Delivered', proof_image_path: `driver/ready/${uploads[0].key}.jpg` },
+  });
   assert.deepEqual(notices.at(-1), ['Delivery DSP-READY completed successfully.', false, 'success']);
   await afterSave();
   assert.equal(completionNotice.hidden, false);

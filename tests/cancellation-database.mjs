@@ -52,7 +52,9 @@ export async function testCancellations({ db, as, cmd, fails, admin, driver, oth
   await fails(() => cmd('cancellation_request', payload), /already closed/);
   trip = await createTrip('On the Way');
   const underway = await cmd('cancellation_request', { ...payload, dispatch_id: trip });
-  await cmd('delivery', { id: trip, status: 'Delivered' });
+  const proofPath = `${driver}/${trip}/${crypto.randomUUID()}.jpg`;
+  await db.query("insert into storage.objects(bucket_id,name) values('delivery-proofs',$1)", [proofPath]);
+  await cmd('delivery', { id: trip, status: 'Delivered', proof_image_path: proofPath });
   assert.equal((await db.query('select status from public.cancellation_requests where id=$1', [underway.id])).rows[0].status, 'No longer needed');
   await as(admin);
   await fails(() => cmd('cancellation_review', { ...decision, id: underway.id }), /already been decided/);

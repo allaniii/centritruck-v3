@@ -33,7 +33,7 @@ Drivers cannot switch themselves to Administrator. An inactive or archived accou
 2. Select Time In when you begin your shift, then confirm.
 3. Open Delivery Status. Check the dispatch ID, route, and schedule before updating anything.
 4. When you actually depart, choose On Route and confirm the update.
-5. When the delivery is complete, choose Delivered and confirm.
+5. When the delivery is complete, choose Delivered, take or upload a proof photo, and confirm.
 6. Review your next scheduled trip. A future assignment does not start automatically.
 7. Report any truck problem through Maintenance, attaching a photo.
 8. Select Time Out when your shift ends, then confirm.
@@ -100,7 +100,7 @@ Future dates are unavailable. A single date can be inspected by choosing the sam
 1. Use the delivery cards, Next/Previous, or View all deliveries to choose the assigned trip. Check the dispatch ID, route, and Update Status context.
 2. Choose On Route when departure actually occurs. The option is unavailable before the scheduled start or if the trip is already on route.
 3. Select Confirm Status Update and approve the confirmation dialog.
-4. At completion, choose Delivered, submit, and confirm again.
+4. At completion, choose Delivered and submit. Select Take photo or Choose from gallery, check the preview, then select Confirm delivery. If saving fails, retry with the selected photo.
 5. Check the milestone line and recorded history for the saved update.
 
 Arrival on the route map never completes a delivery automatically. Driver confirmation is required. A completed trip cannot be reopened with the normal status controls. Cancellation remains an administrator action and is preserved separately in history.
@@ -185,7 +185,7 @@ Scheduled Trips counts open scheduled dispatch records, not distinct trucks. On 
 
 The schedule's filters are inside the records card. Search by route, dispatch ID, plate, truck, or driver; optionally choose a date, truck, and status. Reset clears the filters. Metrics describe their overall populations and do not become filtered table totals.
 
-Dispatch Schedule contains open trips. Trip History contains delivered/cancelled trips. Choose the appropriate tab before applying a terminal status filter.
+Dispatch Schedule contains open trips. Trip History contains delivered/cancelled trips. Choose the appropriate tab before applying a terminal status filter. Select View proof photo on a delivered trip to see its saved photo when available.
 
 ### Creating a dispatch
 

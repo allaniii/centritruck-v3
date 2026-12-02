@@ -24,6 +24,7 @@ import { reasonAction } from '../../components/reason-action.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { routeMap, suggestPlaces } from '../../components/route-map.js';
 import { dispatchLocation } from '../../components/dispatch-location.js';
+import { viewDeliveryProof } from '../../components/delivery-proof.js';
 import { dateTime, localInput, toInstant, localDay, errorMessage } from '../../utils/format.js';
 const context = await startPage();
 if (context) {
@@ -92,6 +93,7 @@ if (context) {
             }),
           );
           if (r.status === 'Scheduled') actions.append(button('Edit', () => open(r)));
+          if (r.proof_image_path) actions.append(button('View proof photo', () => viewDeliveryProof(r)));
           if (!['Delivered', 'Cancelled'].includes(r.status))
             actions.append(
               button(

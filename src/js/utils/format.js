@@ -72,12 +72,16 @@ export function downloadCSV(name, columns, rows) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export const terminalStatuses = ['Delivered', 'Cancelled'];
+export function isNetworkError(error) {
+  return (error?.name === 'AuthRetryableFetchError' && error.status === 0)
+    || /Failed to fetch|NetworkError|\bLoad failed/i.test(error?.message || '');
+}
 export function errorMessage(error) {
   const message = error?.message || 'Something went wrong. Please try again.';
   if (/JWT|token.*expired/i.test(message)) return 'Your session expired. Please sign in again.';
   if (/duplicate key/i.test(message))
     return 'This identifier or record already exists. Use a different value.';
-  if (/Failed to fetch|NetworkError/i.test(message))
+  if (isNetworkError(error))
     return 'Connection lost. Your input is preserved. Reconnect and retry.';
   return message;
 }
