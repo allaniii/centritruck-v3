@@ -2,7 +2,7 @@ import { button, el, showDialog } from './ui.js';
 import { requireClient } from '../lib/supabase-client.js';
 import { deliveryProofBucket, uploadDeliveryProof, validateImage } from '../services/uploads.js';
 import { errorMessage } from '../utils/format.js';
-import { compressDeliveryPhoto } from '../utils/delivery-photo.js';
+import { compressPhoto, maxOriginalPhotoMegabytes } from '../utils/photo-compression.js';
 
 export function confirmDeliveryWithPhoto(dispatch, save) {
   return new Promise(resolve => {
@@ -45,7 +45,7 @@ export function confirmDeliveryWithPhoto(dispatch, save) {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
         try {
-          validateImage(file, 20);
+          validateImage(file, maxOriginalPhotoMegabytes);
         } catch (error) {
           message.textContent = errorMessage(error);
           return;
@@ -65,7 +65,7 @@ export function confirmDeliveryWithPhoto(dispatch, save) {
         }
         if (previewUrl !== url || !dialog.open) return;
         try {
-          const photo = await compressDeliveryPhoto(file, preview);
+          const photo = await compressPhoto(file, preview);
           if (previewUrl !== url || !dialog.open) return;
           validateImage(photo);
           if (photo !== file) {

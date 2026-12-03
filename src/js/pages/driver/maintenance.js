@@ -21,12 +21,15 @@ import { uploadImage, uploadPath, validateImage } from '../../services/uploads.j
 import { formDraft } from '../../services/form-draft.js';
 import { liveUpdates } from '../../services/realtime.js';
 import { dateTime, errorMessage } from '../../utils/format.js';
+import { compressPhoto, maxOriginalPhotoMegabytes } from '../../utils/photo-compression.js';
 import { reportPriority } from '../../components/maintenance-workflow.js';
 const context = await startPage();
 if (context) {
   const form = $('#report-form');
+  const imageInput = form.elements.image;
+  const preview = $('#image-preview');
   let uploadedPath = null;
-  let uploadedFile = null;
+  let preparedPhoto = null;
   let uploadConfirmed = false;
   let previewUrl;
   const cancellationId = new URLSearchParams(location.search).get('cancel_dispatch');
@@ -59,25 +62,6 @@ if (context) {
     $('#contact-owner').hidden = false;
     $('#contact-owner').href = `tel:${context.company.phone.replace(/[^+\d]/g, '')}`;
   }
-  form.elements.image.addEventListener('change', () => {
-    const file = form.elements.image.files[0];
-    uploadedPath = null; uploadedFile = null; uploadConfirmed = false;
-    draft.save({ imagePath: null });
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    $('#image-preview').hidden = true;
-    try {
-      validateImage(file);
-      if (file) {
-        previewUrl = URL.createObjectURL(file);
-        $('#image-preview').src = previewUrl;
-        $('#image-preview').hidden = false;
-      }
-      setText('#upload-status', '');
-    } catch (error) {
-      setText('#upload-status', error.message);
-      form.elements.image.value = '';
-    }
-  });
   const progressNotice = $('#report-progress-notice');
   const table = dataTable($('#report-history'), {
     table: 'report_overview',
@@ -138,23 +122,32 @@ if (context) {
   handleForm(
     form,
     async (data, id) => {
-      const file = form.elements.image.files[0];
+      const file = imageInput.files[0];
       if (!file && !uploadConfirmed) throw new Error('Attach a photo before submitting your maintenance report.');
-      validateImage(file);
-      if (file && uploadedPath && uploadedFile && uploadedFile !== file) {
-        await requireClient().storage.from('maintenance-images').remove([uploadedPath]);
-        uploadedPath = null;
-        uploadConfirmed = false;
-      }
-      if (file && (!uploadedPath || !uploadConfirmed || uploadedFile !== file)) {
+      if (file && !uploadConfirmed) {
+        if (!preparedPhoto) {
+          setText('#upload-status', 'Preparing photo…');
+          try {
+            validateImage(file, maxOriginalPhotoMegabytes);
+            await preview.decode().catch(() => {
+              throw new Error('This photo could not be opened. Choose another image.');
+            });
+            const photo = await compressPhoto(file, preview);
+            validateImage(photo);
+            preparedPhoto = photo;
+          } finally {
+            setText('#upload-status', '');
+          }
+        }
+        uploadedPath ||= uploadPath(context.profile.id, preparedPhoto);
         setText('#upload-status', 'Uploading 0%');
-        if (!uploadedPath || uploadedFile !== file) uploadedPath = uploadPath(context.profile.id, file);
-        uploadedFile = file;
         draft.save({ imagePath: uploadedPath });
-        await uploadImage(file, (value) =>
-          setText('#upload-status', `Uploading ${value}%`),
-          uploadedPath,
-        );
+        try {
+          await uploadImage(preparedPhoto, value => setText('#upload-status', `Uploading ${value}%`), uploadedPath);
+        } catch (error) {
+          setText('#upload-status', '');
+          throw error;
+        }
         uploadConfirmed = true;
       }
       setText('#upload-status', uploadedPath ? 'Photo uploaded. Saving report…' : 'Saving report…');
@@ -181,10 +174,13 @@ if (context) {
       }
       form.reset();
       uploadedPath = null;
-      uploadedFile = null;
+      preparedPhoto = null;
       uploadConfirmed = false;
+      imageInput.required = true;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      $('#image-preview').hidden = true;
+      previewUrl = null;
+      preview.removeAttribute('src');
+      preview.hidden = true;
       setText('#upload-status', 'Report submitted');
       await refresh();
     },
@@ -199,12 +195,38 @@ if (context) {
     restored: async extra => {
       if (!extra.imagePath?.startsWith(`${context.profile.id}/`)) return;
       const { data, error } = await requireClient().storage.from('maintenance-images').createSignedUrl(extra.imagePath, 60);
+      if (imageInput.files[0]) return;
       if (!error && data?.signedUrl) {
         uploadedPath = extra.imagePath; uploadConfirmed = true;
-        $('#image-preview').src = data.signedUrl; $('#image-preview').hidden = false;
+        imageInput.required = false;
+        preview.src = data.signedUrl;
+        preview.hidden = false;
         setText('#upload-status', 'Uploaded draft photo restored. Review the report before submitting.');
       } else setText('#upload-status', 'Text restored. Attach the photo again before submitting.');
     },
+  });
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    uploadedPath = null;
+    preparedPhoto = null;
+    uploadConfirmed = false;
+    imageInput.required = true;
+    draft.save({ imagePath: null });
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    preview.removeAttribute('src');
+    preview.hidden = true;
+    setText('#upload-status', '');
+    try {
+      validateImage(file, maxOriginalPhotoMegabytes);
+      if (!file) return;
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      preview.hidden = false;
+    } catch (error) {
+      setText('#upload-status', errorMessage(error));
+      imageInput.value = '';
+    }
   });
   async function refresh() {
     const state = initialState || await driverState(); initialState = null;

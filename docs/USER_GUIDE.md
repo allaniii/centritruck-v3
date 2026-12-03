@@ -140,7 +140,7 @@ Attendance contains your time-in/time-out controls and a paginated history with 
 1. Open Maintenance and confirm the truck displayed in the report form.
 2. Choose the problem category.
 3. Enter a useful description and your location or route.
-4. Attach a photo. JPG, PNG, and WebP are supported, up to 5 MB.
+4. Attach a JPG, PNG, or WebP photo up to 20 MB. The app compresses it before uploading to meet the 5 MB storage limit.
 5. Check the image preview and select Submit Maintenance Report.
 6. Wait for the upload and save to complete. Read any error before retrying.
 
@@ -297,7 +297,7 @@ Last synced indicates when operational information last refreshed. Offline/stale
 | --- | --- |
 | A delivery milestone is disabled | Verify the displayed trip, select Show current trip, and check the start time/current stage. |
 | Departure is blocked | Ask the administrator to resolve coding, maintenance, unavailable-truck, or unfinished-trip conflicts. |
-| A maintenance report cannot submit | Attach a supported photo under 5 MB, complete the description, and check the truck assignment. |
+| A maintenance report cannot submit | Attach a JPG, PNG, or WebP photo up to 20 MB, complete the description, and check the truck assignment. If the compressed photo still exceeds 5 MB, choose a smaller image. |
 | A report says Needs review | Its priority is still a system suggestion; an administrator must assess it. |
 | A weekly coding save fails | Check the area, weekday digits, complete/different window times, and open dispatch conflicts. The old schedule remains if the transaction fails. |
 | A truck cannot return to service | Complete its in-progress maintenance, then reassess and retry. |

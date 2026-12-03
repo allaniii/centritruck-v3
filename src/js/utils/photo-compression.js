@@ -1,7 +1,8 @@
 const maxEdge = 1600;
 const targetBytes = 500_000;
+export const maxOriginalPhotoMegabytes = 20;
 
-export async function compressDeliveryPhoto(file, image) {
+export async function compressPhoto(file, image) {
   const edge = Math.max(image.naturalWidth, image.naturalHeight);
   if (edge <= maxEdge && file.size <= targetBytes) return file;
 
