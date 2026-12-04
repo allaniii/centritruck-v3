@@ -60,7 +60,7 @@ html .attention-card { border-top: 3px solid var(--amber); }
 .attention-row[data-kind='truck'], .attention-category[data-kind='truck'] { --attention-tone: var(--attention-blue); }
 .attention-row[data-kind='attendance'], .attention-category[data-kind='attendance'] { --attention-tone: var(--attention-teal); }
 .dashboard-content .attention-card .card-head { margin-bottom: 0; }
-.attention-list { display: grid; gap: 6px; list-style: none; padding: 0; margin: 8px 0 0; }
+.attention-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; list-style: none; padding: 0; margin: 8px 0 0; }
 .attention-row { display: flex; align-items: center; gap: 16px; padding: 8px 12px; border-left: 3px solid var(--attention-tone); border-radius: 10px; background: color-mix(in srgb, var(--attention-tone) 6%, var(--surface)); }
 .attention-content { flex: 1; min-width: 0; }
 .attention-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
@@ -169,7 +169,8 @@ body[data-role='driver'] #current-delivery > .empty > .icon svg { width: 40px; h
   body[data-role='admin'] .dashboard-metrics .stat { flex-direction: column; align-items: flex-start; gap: 8px; }
   .attention-row { flex-wrap: wrap; gap: 8px; }
   .attention-content { flex-basis: 100%; }
-  .attention-summary { display: grid; }
+  .attention-summary { display: grid; justify-items: start; }
+  .attention-detail { white-space: normal; overflow-wrap: anywhere; }
   body[data-page='dashboard'] .main { padding: 16px 12px; }
   body[data-page='dashboard'] .dashboard-metrics .stat { min-height: 88px; }
   .dashboard-layout .chart-box:not(.status-chart-box) { height: 220px; }
